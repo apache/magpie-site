@@ -102,11 +102,12 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node scripts/pr-changes.mjs
 
-  # The browser suites, as their own workflow so their 22 matrix jobs are
-  # grouped under one "browser" entry in the checks list. They start once
-  # `changes` has decided, not after lint: they are the longest part of the
-  # run, and `build` still waits for both. Skipped on a pull request that
-  # changes neither the site nor the suites; the weekly run covers main.
+  # The browser suites, as their own workflow so their jobs are grouped under
+  # one "browser" entry in the checks list. They start once `changes` has
+  # decided, not after lint: they are the longest part of the run. `build`
+  # does not wait for them, so the preview is ready while they run;
+  # ci-passed still requires them. Skipped on a pull request that changes
+  # neither the site nor the suites; the weekly run covers main.
   browser:
     needs: changes
     if: ${{ !cancelled() && github.event_name != 'push' && (github.event_name != 'pull_request' || needs.changes.outputs.browser == 'true') }}
@@ -115,10 +116,12 @@ jobs:
     uses: $/.github/workflows/browser-tests.yml
 
   build:
-    # `changes` is a need of its own: if it fails, browser is skipped rather
-    # than failed, and only this keeps a broken decision from passing the PR.
-    needs: [changes, lint, browser]
-    # Run when lint and browser passed, or were skipped. A shard that hits its
+    # `changes` is a need of its own: if it fails, its dependents are skipped
+    # rather than failed, and only this keeps a broken decision from passing
+    # the PR. The browser suites are not a need: they gate ci-passed, not the
+    # build or its preview.
+    needs: [changes, lint]
+    # Run when changes and lint passed, or were skipped. A job that hits its
     # timeout ends "cancelled", not "failure", so !failure() alone would let
     # the build through.
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
@@ -245,8 +248,8 @@ jobs:
 
   deploy:
     needs: build
-    # The skipped lint and browser jobs upstream of build would otherwise skip
-    # this job too.
+    # The skipped lint job upstream of build would otherwise skip this job
+    # too.
     if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-slim
     timeout-minutes: 10

@@ -80,7 +80,7 @@ test("previews are offered only for site changes, on both sides", async () => {
   const publish = await workflow("preview-publish.yml");
   const upload = /- name: Upload the preview\n\s+if: (.*)\n\s+uses: apache\/infrastructure-actions\/website-comment\/preview-artifact@/.exec(build)?.[1];
   assert.equal(upload, "github.event_name == 'pull_request' && needs.changes.outputs.site == 'true'");
-  assert.match(build, /^ {2}build:\n(?: *\n| {4}.*\n)*? {4}needs: \[changes, lint, browser\]$/m, "build waits for the decision");
+  assert.match(build, /^ {2}build:\n(?: *\n| {4}.*\n)*? {4}needs: \[changes, lint\]$/m, "build waits for the decision, not for the browser suites");
   assert.match(publish, /^\s+howto: with-preview-artifact$/m);
 });
 
@@ -93,6 +93,25 @@ test("the browser suites run on what `changes` decided, and on every other event
     /^ {4}if: \$\{\{ !cancelled\(\) && github\.event_name != 'push' && \(github\.event_name != 'pull_request' \|\| needs\.changes\.outputs\.browser == 'true'\) \}\}$/m,
     "skipped only on a pull request that changes neither the site nor the suites",
   );
+});
+
+test("the browser suites build the site once and fit ASF's concurrency limit", async () => {
+  // ASF Infra: a workflow MUST run at most 20 jobs at once and SHOULD run at
+  // most 15. `build` no longer waits for the suites, so it runs beside them.
+  const suites = await workflow("browser-tests.yml");
+  const job = (name) => new RegExp(`^ {2}${name}:\\n((?: *\\n| {4}.*\\n)+)`, "m").exec(suites)?.[1] ?? "";
+  const shard = job("shard");
+  const matrix = JSON.parse(/^ {8}shard: (\[.*\])$/m.exec(shard)?.[1] ?? "[]");
+  const total = matrix.length;
+  assert.ok(total > 0, "the shard matrix is found");
+  assert.deepEqual(matrix, Array.from({ length: total }, (_, i) => `${i + 1}/${total}`), "the matrix names every shard of one total");
+  const maxParallel = Number(/^ {6}max-parallel: (\d+)$/m.exec(shard)?.[1]);
+  assert.ok(maxParallel <= total, "max-parallel caps the shards");
+  assert.ok(maxParallel + 1 /* dev */ + 1 /* build */ <= 15, "shards, dev and build stay within ASF's recommended 15 concurrent jobs");
+  assert.match(shard, /^ {4}needs: site$/m, "shards test the one prepared build");
+  assert.match(shard, /--prebuilt=\.builds\/site --balanced-shard="\$\{SHARD\}"/, "shards use the prepared build and the round-robin split");
+  assert.doesNotMatch(shard, /sync-docs|--shard=/, "shards neither rebuild nor use Playwright's contiguous split");
+  assert.match(job("site"), /--prepare=\.builds\/site/, "site builds and audits once");
 });
 
 test("ci-passed, the one required check, waits for every job and always runs", async () => {
