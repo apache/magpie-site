@@ -75,6 +75,13 @@ export async function auditBuild(tree, publicNames = []) {
       for (const name of publicNames) if (text.includes(`/${name}`)) referenced.add(name);
     }
   }
+  // Every docs page must be reachable from the shared docs sidebar, not only
+  // through some in-body link: the sidebar is the docs' table of contents.
+  const sidebar = new Set();
+  for (const [file, { $ }] of pages) $('#docs-sidebar a[href]').each((_, node) => {
+    try { const target = resolveTarget($(node).attr('href'), pages.get(file).route, names); if (target?.file) sidebar.add(target.file); } catch { /* reported above */ }
+  });
+  if (sidebar.size) for (const [file, page] of pages) if (!page.redirect && /^\/docs(?:\/|$)/.test(page.route) && !sidebar.has(file)) errors.push(`${file}: docs page is not linked from the docs sidebar`);
   const reached = new Set(), queue = ['index.html'];
   while (queue.length) { const file = queue.shift(); if (reached.has(file)) continue; reached.add(file); queue.push(...(edges.get(file) ?? [])); }
   for (const [file, page] of pages) if (!page.redirect && file !== '404.html' && !reached.has(file)) errors.push(`${file}: public page has no navigation path from /`);

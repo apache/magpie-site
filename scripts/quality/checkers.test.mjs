@@ -55,6 +55,14 @@ test('route checker rejects a disconnected cycle, even with mutual inbound links
   input.set('b/index.html', page('<a href="/a">A</a>'));
   assert.equal((await auditBuild(input)).errors.filter(e => e.includes('no navigation path')).length, 2);
 });
+test('docs sidebar checker rejects a docs page reachable only through body links', async () => {
+  const docsPage = body => page(body).replace('<a href="#main-content">', '<aside id="docs-sidebar"><a href="/docs">Introduction</a><a href="/docs/listed">Listed</a></aside><a href="#main-content">');
+  const input = tree('<a href="/docs">Docs</a>');
+  input.set('docs/index.html', docsPage('<a href="/docs/unlisted">Unlisted</a>'));
+  input.set('docs/listed.html', docsPage(''));
+  input.set('docs/unlisted.html', docsPage(''));
+  assert.deepEqual((await auditBuild(input)).errors, ['docs/unlisted.html: docs page is not linked from the docs sidebar']);
+});
 test('asset checker rejects an unreferenced resource', async () => {
   const input = tree(''); input.set('unused.svg','<svg/>');
   assert.match((await auditBuild(input, ['unused.svg'])).errors.join('\n'), /orphan asset/);
