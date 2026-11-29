@@ -48,6 +48,12 @@ import SectionHeading from "./SectionHeading";
       </div>
     </MagpieCard>
   </div>
+  <ul class="isolation-tradeoffs" aria-label="Sandbox trade-offs">
+    <li><strong>What you gain:</strong> a wrong or hijacked command cannot read <code>~/.ssh</code>, your other projects or cloud credentials, or send data to a host you did not allow. The action guard still stops allowed but unwanted public writes.</li>
+    <li><strong>What it costs:</strong> a one-time setup, and an occasional allowlist entry when a legitimate step, such as an SSH push, a socket or a path outside the project, is blocked.</li>
+    <li><strong>Day to day:</strong> run the sandbox with auto-allow. Commands that stay inside it run without prompts; anything that leaves it still asks. Deny rules still block, and a specific ask rule still prompts.</li>
+    <li><strong>Avoid:</strong> <code>--dangerously-skip-permissions</code> (<code>bypassPermissions</code>) and Copilot <code>--yolo</code>. They run everything your rules do not name at once, including file writes, protected paths and MCP tools such as mail or Slack, and a rephrased or scripted command slips past rules that match only the command as written. Codex <code>--dangerously-bypass-approvals-and-sandbox</code> drops the sandbox too. Magpie reads text from strangers, so one prompt injection could act in your name.{" "}<a href="/docs/quick-start#choosing-how-much-it-asks" target="_blank" rel="noreferrer">Choose how much it asks</a></li>
+  </ul>
   <div class="section-followup"><a class="button button-soft" href="/docs/setup/readme#agent-isolation" target="_blank" rel="noreferrer"><span>Set up agent isolation</span><ArrowRight className="cta-arrow" aria-hidden="true" /></a></div>
 </section>
 
