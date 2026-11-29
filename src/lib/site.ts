@@ -17,7 +17,9 @@
  * under the License.
  */
 
+import { readFileSync } from "node:fs";
 import { getCollection, type CollectionEntry } from "astro:content";
+import { leadingFrontmatter } from "../../scripts/markdown-frontmatter.mjs";
 
 export const SITE_URL = "https://magpie.apache.org";
 export const SITE_NAME = "Apache Magpie";
@@ -116,14 +118,18 @@ export async function allDocs(): Promise<DocEntry[]> {
  * The Markdown twin body. Mirrors the convention on iggy.apache.org: title,
  * one-line description as a blockquote, the rendered and source URLs, then
  * the body exactly as synced. If the body already opens with an H1 it becomes
- * the title rather than being printed twice.
+ * the title rather than being printed twice. A source that opens with
+ * frontmatter keeps it verbatim at the very top, where tools that read the
+ * copied file (the pilot-report validator) expect it; entry.body drops it.
  */
 export function docMarkdown(entry: DocEntry): string {
   let body = (entry.body ?? "").trim();
   if (!entry.data.title && leadingHeading(body)) {
     body = body.replace(/^#\s+.+?\s*$\n?/m, "").trimEnd();
   }
-  const lines = [`# ${docTitle(entry)}`, ""];
+  const frontmatter = entry.filePath && leadingFrontmatter(readFileSync(entry.filePath, "utf8"));
+  const lines = frontmatter ? [frontmatter, ""] : [];
+  lines.push(`# ${docTitle(entry)}`, "");
   if (entry.data.description) lines.push(`> ${entry.data.description}`, "");
   lines.push(`Rendered page: ${SITE_URL}${docHtmlPath(entry)}`, "", `Source: ${docSourceUrl(entry)}`, "", body, "");
   return lines.join("\n");

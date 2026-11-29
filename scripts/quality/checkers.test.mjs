@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { auditBuild } from './check-built.mjs';
+import { auditBuild, auditFrontmatter } from './check-built.mjs';
 import { auditStyles, sourceTokens } from './check-styles.mjs';
 
 test('Lucide runtime class requires its component import, without a prefix exemption', () => {
@@ -156,4 +156,12 @@ test('server owns a random port, identifies its build, serves real 404s and bloc
     assert.equal((await fetch(url + '/missing')).status,404);
     assert.equal((await fetch(url + '/..%2f..%2fsecret')).status,403);
   } finally { await new Promise(ok => server.close(ok)); await rm(dir,{ recursive:true }); }
+});
+test('frontmatter checker requires the source block in the page and at the top of the Markdown twin', () => {
+  const source = new Map([['Template.md', '---\nskill: x\n---\n\n# Template\n'], ['plain.md', '# Plain\n'], ['hidden.md', '---\nkey: v\n---\n']]);
+  const built = (html, twin) => new Map([['docs/template/index.html', `<article>${html}</article>`], ['docs/template.md', twin], ['docs/plain/index.html', '<article></article>'], ['docs/plain.md', '# Plain\n']]);
+  assert.deepEqual(auditFrontmatter(built('<h1>Template</h1><pre><code>---\nskill: x\n---\n</code></pre>', '---\nskill: x\n---\n\n# Template\n'), source), []);
+  const errors = auditFrontmatter(built('<h1>Template</h1>', '# Template\n\n---\nskill: x\n---\n'), source).join('\n');
+  assert.match(errors, /docs\/template\.md: Markdown twin does not open/);
+  assert.match(errors, /docs\/template\/index\.html: source frontmatter is not shown/);
 });

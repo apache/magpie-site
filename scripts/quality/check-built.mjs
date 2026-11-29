@@ -3,6 +3,7 @@ import { HtmlValidate } from 'html-validate';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { files, readTree, fail } from './files.mjs';
+import { leadingFrontmatter } from '../markdown-frontmatter.mjs';
 
 const origin = 'https://magpie.apache.org';
 export function routeOf(file) {
@@ -89,6 +90,21 @@ export async function auditBuild(tree, publicNames = []) {
   return { errors: [...new Set(errors)], pages: [...pages].filter(([, p]) => !p.redirect).map(([file, p]) => ({ file, route: p.route })) };
 }
 
+// A synced doc's frontmatter is content (the pilot-report validator reads it),
+// so its page shows it and its Markdown twin opens with it, byte for byte.
+export function auditFrontmatter(tree, sources) {
+  const errors = [];
+  for (const [rel, text] of sources) {
+    const block = leadingFrontmatter(text);
+    const slug = rel.replace(/\.md$/, '').toLowerCase(), html = tree.get(`docs/${slug}/index.html`);
+    if (!block || html === undefined) continue;
+    if (!tree.get(`docs/${slug}.md`)?.startsWith(`${block}\n`)) errors.push(`docs/${slug}.md: Markdown twin does not open with the source frontmatter`);
+    const $ = load(html);
+    if (!$('article pre').toArray().some(node => $(node).text().trim() === block)) errors.push(`docs/${slug}/index.html: source frontmatter is not shown as a code block`);
+  }
+  return errors;
+}
+
 export async function checkBuilt(root = process.cwd(), buildDir = resolve(root, 'dist')) {
   const tree = await readTree(buildDir, p => /\.(html|css|js|json|txt|md|svg)$/.test(p));
   // Binary resources participate in target resolution without being decoded.
@@ -98,6 +114,7 @@ export async function checkBuilt(root = process.cwd(), buildDir = resolve(root, 
   const publicNames = (await files(resolve(root, 'public'))).map(p => p.slice(resolve(root, 'public').length + 1)).filter(p => !p.startsWith('docs-assets/') && !/(?:^|\/)(?:README|SOURCES)\.md$/.test(p) && !['_headers', '.htaccess', 'robots.txt'].includes(p));
   publicNames.push(...[...tree.keys()].filter(p => p.startsWith('docs-assets/')));
   const result = await auditBuild(tree, publicNames);
+  result.errors.push(...auditFrontmatter(tree, await readTree(resolve(root, 'src/content/docs'), p => p.endsWith('.md'))));
   fail(result.errors, 'Build integrity');
   console.log(`Build integrity: ${result.pages.length} HTML pages; links, fragments, structure, reachability and ${publicNames.length} assets passed.`);
   return result;
