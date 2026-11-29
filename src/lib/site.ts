@@ -49,13 +49,23 @@ export const STATIC_ROUTES: { path: string; title: string; description: string }
  * appear on the public site. src/pages/docs/[...slug].astro, llms.txt and the
  * Markdown twins all filter on this one set.
  */
-export const HIDDEN_DOCS = new Set(["board-resolution-draft", "index"]);
+export const HIDDEN_DOCS = new Set(["board-resolution-draft"]);
+
+/**
+ * Synced docs published under a route other than their file name. docs/index.md
+ * would otherwise claim /docs/index beside the hand-written /docs landing, so
+ * the framework overview lives at /docs/about. Its edit and Source links still
+ * name docs/index.md (they use entry.filePath). Links to it in the synced docs
+ * are rewritten to match by scripts/rewrite-doc-links.mjs.
+ */
+const DOC_ROUTES = new Map([["index", "about"]]);
 
 export type DocEntry = CollectionEntry<"docs">;
 
-/** Entry id with any trailing .md removed, as the docs page uses for its slug. */
-export function docSlug(entry: DocEntry): string {
-  return entry.id.replace(/\.md$/, "");
+/** The page's route under /docs: the entry id without .md, or its DOC_ROUTES name. */
+export function docSlug(entry: { id: string }): string {
+  const id = entry.id.replace(/\.md$/, "");
+  return DOC_ROUTES.get(id) ?? id;
 }
 
 /** Path of the rendered HTML page, exactly as src/pages/docs/[...slug].astro emits it. */

@@ -8,7 +8,7 @@ import { SiteFooter } from "../components/landing/SiteFooter";
 import DocsNavTree from "../components/docs/DocsNavTree.astro";
 import type { TreeNode } from "../components/docs/DocsNavTree.astro";
 import toolsData from "../data/tools.json";
-import { HIDDEN_DOCS } from "../lib/site";
+import { HIDDEN_DOCS, docSlug } from "../lib/site";
 
 interface Props {
   title?: string;
@@ -280,7 +280,9 @@ for (const entry of all) {
     (seg === "index" || seg === "readme"
       ? dir === groupKey && !SELF_NAMED_SECTIONS.has(groupKey)
       : slug === groupKey);
-  if (isOverview) {
+  // Concepts follows its curated PAGE_ORDER, not the order its overview
+  // (docs/index.md) happens to link pages in.
+  if (isOverview && groupKey !== "_root") {
     group.overviewBody = entry.body;
   }
   // Tool pages (tools/<name>/readme) are one overview per tool — label them by
@@ -288,7 +290,7 @@ for (const entry of all) {
   const lesson = groupKey === "education/training" ? lessonMatch(entry) : null;
   const label = isOverview && groupKey === "_root"
     ? // Not this section's overview any more (/docs is) — so it is listed as
-      // the document it is, "What is Apache Magpie?".
+      // the document it is, "What is Apache Magpie?", at /docs/about.
       (firstH1(entry.body) ?? pageLabel(entry))
     : isOverview
     ? // A section's overview is always "Overview", whatever naming scheme the
@@ -320,14 +322,17 @@ for (const entry of all) {
     (H1_LABEL_SECTIONS.has(groupKey) && sectionTitle(entry, groupKey) !== null) ||
     !!lesson ||
     groupKey === "rfcs" ||
-    groupKey === "designs";
+    groupKey === "designs" ||
+    (isOverview && groupKey === "_root");
   // rank is filled in after the loop, once every group's overview body is known.
-  group.items.push({ slug, label, rank: 0, raw, overview: isOverview });
+  // The item links to the page's route, which is not always its file name.
+  group.items.push({ slug: docSlug(entry), label, rank: 0, raw, overview: isOverview });
 }
 const sortedGroups = Array.from(groups.values()).sort(
   (a, b) => a.order - b.order || a.name.localeCompare(b.name),
 );
 for (const g of sortedGroups) {
+  // pageRank puts an overview first whatever its route is called.
   for (const it of g.items) it.rank = pageRank(g.name, it, g.overviewBody);
   g.items.sort((a, b) => a.rank - b.rank || a.label.localeCompare(b.label));
 }
@@ -354,6 +359,8 @@ const TOOL_KIND = new Map<string, string>(
 // Returns the section's child rows plus the page its own header opens. An
 // overview is never a row of its own: clicking the section (or a tool name)
 // loads it, so listing it again underneath would just repeat the header.
+// Concepts is the exception: its header opens nothing (Introduction is the
+// docs landing page), so its overview is listed as its first row.
 const buildSection = (
   group: NavGroup,
 ): { roots: BuildNode[]; href?: string } => {
@@ -362,7 +369,7 @@ const buildSection = (
   let href: string | undefined;
   for (const item of group.items) {
     const rel = item.slug.split("/").slice(strip);
-    if (item.overview || rel.length === 0) {
+    if ((item.overview && group.name !== "_root") || rel.length === 0) {
       href = item.slug;
       continue;
     }

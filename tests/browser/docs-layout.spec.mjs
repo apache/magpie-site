@@ -28,6 +28,32 @@ test('documentation shares the site grid, card anatomy and reading rhythm', asyn
   expect(await page.evaluate(measureLayout)).toEqual([]);
 });
 
+test('the framework overview, upstream docs/index.md, is published at /docs/about', async ({page}) => {
+  const response = await page.goto('/docs/about/');
+  expect(response.status()).toBe(200);
+  await expect(page.locator('main h1')).toHaveText('What is Apache Magpie?');
+  // Concepts opens with it, labelled by its own title, and marks it current.
+  const concepts = page.locator('#docs-sidebar details').filter({has: page.locator('> summary', {hasText: /^Concepts$/})});
+  const first = concepts.locator('> ul > li > a').first();
+  await expect(first).toHaveText('What is Apache Magpie?');
+  await expect(first).toHaveAttribute('href', '/docs/about');
+  await expect(first).toHaveAttribute('aria-current', 'page');
+  // Renaming the route must not break the way back to the upstream file.
+  await expect(page.locator('a.suggest-change')).toHaveAttribute('href', 'https://github.com/apache/magpie/edit/main/docs/index.md');
+  const twin = await (await page.request.get('/docs/about.md')).text();
+  expect(twin).toMatch(/^# What is Apache Magpie\?\n/);
+  expect(twin).toContain('Rendered page: https://magpie.apache.org/docs/about/');
+  expect(twin).toContain('Source: https://github.com/apache/magpie/blob/main/docs/index.md');
+  expect(await (await page.request.get('/llms.txt')).text()).toContain('(https://magpie.apache.org/docs/about.md)');
+  // The docs landing links it once, and the old overview URLs lead to it.
+  await page.goto('/docs');
+  await expect(page.locator('main a[href="/docs/about"]')).toHaveCount(1);
+  for (const old of ['/docs/index', '/docs/index.md', '/skills/index']) {
+    await page.goto(old);
+    await expect(page).toHaveURL(/\/docs\/about\/?$/);
+  }
+});
+
 test('heading links reveal their icon on hover and keyboard focus without moving text', async ({page}) => {
   await page.goto('/#agent-isolation');
   const link=page.locator('#setup-utilities-title a'), icon=link.locator('svg');
