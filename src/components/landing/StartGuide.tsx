@@ -40,7 +40,7 @@ export default function StartGuide({ agents }: { agents: InstallOption[] }) {
       <h2 id="prepare-title">Let Magpie prepare your workspace</h2>
       <p>Open your project in the agent and send this request. Magpie checks what is missing and proposes the setup for you to review.</p>
       <CopyBlock text={setupPrompt} label="Copy workspace setup request" />
-      <p>You approve the configuration and installation changes. <a href={withBase('/docs/setup/secure-agent-setup')} target="_blank" rel="noreferrer">See how isolation works</a>. Use sandbox auto-allow for fewer prompts. Never <code>--dangerously-skip-permissions</code>: it waves through everything your rules do not name, and Magpie reads text from strangers. <a href={withBase('/docs/quick-start#choosing-how-much-it-asks')} target="_blank" rel="noreferrer">Choose how much it asks</a>.</p>
+      <p>You approve the configuration and installation changes. <a href={withBase('/docs/setup/secure-agent-setup')} target="_blank" rel="noreferrer">See how isolation works</a>. Use sandbox auto-allow for fewer prompts. Never <code>--dangerously-skip-permissions</code>: it waves through everything your rules do not name, and Magpie reads text from strangers. <a href={withBase('/docs/quick-start/security#choosing-how-much-it-asks')} target="_blank" rel="noreferrer">Choose how much it asks</a>.</p>
     </section>
     <section id="try" className="start-step" aria-labelledby="try-title">
       <h2 id="try-title">Try it on a pull request</h2>
