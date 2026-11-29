@@ -32,9 +32,15 @@ async function sampleSlide(panel, progress) {
 // after the puzzle introduction: it plays once, on the first panel that is both
 // active and seen, and on a slow runner the observer reporting "seen" can come
 // after the next click, which moves the introduction onto the next panel.
+// The introduction also waits until its puzzle is seen. In a layout that is not
+// scroll-driven, a tab click scrolls only the tab into view, and a walkthrough
+// above that is still settling can leave the puzzle below the fold, so bring it
+// into view. A scroll-driven layout already pins it in view, and stays put.
 async function settle(workbench) {
-  if(await workbench.locator('.puzzle-flow').count())
+  if(await workbench.locator('.puzzle-flow').count()) {
+    await workbench.locator('[role=tabpanel]:not([inert]) .puzzle-flow').scrollIntoViewIfNeeded();
     await expect(workbench.locator('[role=tabpanel]:not([inert]) .puzzle-flow[data-puzzle-ready]')).toHaveCount(1);
+  }
   await workbench.evaluate(el=>Promise.all(el.getAnimations({subtree:true})
     .filter(a=>(a.transitionProperty==='transform'||a.animationName?.startsWith('puzzle-'))&&a.playState==='running').map(a=>a.finished)));
 }
