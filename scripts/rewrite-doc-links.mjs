@@ -14,18 +14,17 @@
 // Usage: node scripts/rewrite-doc-links.mjs <magpie-root> <docs-dir> [base]
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { githubSourceUrl } from "./github-source.mjs";
 
-const root = process.argv[2];
-const docsDir = process.argv[3];
-const base = (process.argv[4] || process.env.SITE_BASE || "/").replace(/\/$/, "");
-
-if (!root || !docsDir) {
-  console.error("usage: rewrite-doc-links.mjs <magpie-root> <docs-dir> [base]");
-  process.exit(1);
-}
-
-function rewriteTarget(target, currentDir) {
+/**
+ * The site URL for one link in a synced doc, or null to leave the link as is.
+ * @param {string} target  the link as written, e.g. `../modes.md#triage`
+ * @param {string} currentDir  the linking file's directory, relative to docs/
+ * @param {{ root: string, base: string }} opts  the magpie checkout, and the
+ *   site base without its trailing slash
+ */
+export function rewriteTarget(target, currentDir, { root, base }) {
   if (!target || /^(https?:|mailto:|tel:|#|\/)/i.test(target)) return null;
   const hashAt = target.indexOf("#");
   const rawPath = hashAt === -1 ? target : target.slice(0, hashAt);
@@ -43,36 +42,49 @@ function rewriteTarget(target, currentDir) {
       .slice("docs/".length)
       .replace(/\.md$/i, "")
       .toLowerCase();
-    // The retired overview's headings do not exist on the docs landing page.
-    if (slug === "index") return `${base}/docs`;
+    // The framework overview is published at /docs/about, beside the /docs
+    // landing page (DOC_ROUTES in src/lib/site.ts).
+    if (slug === "index") return `${base}/docs/about${hash}`;
     return `${base}/docs/${slug}${hash}`;
   }
   return githubSourceUrl(root, repoPath, hash);
 }
 
-function walk(dir) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(full);
-    else if (entry.isFile() && entry.name.endsWith(".md")) rewriteFile(full);
+function main() {
+  const root = process.argv[2];
+  const docsDir = process.argv[3];
+  const base = (process.argv[4] || process.env.SITE_BASE || "/").replace(/\/$/, "");
+
+  if (!root || !docsDir) {
+    console.error("usage: rewrite-doc-links.mjs <magpie-root> <docs-dir> [base]");
+    process.exit(1);
   }
+
+  let changed = 0;
+  const rewriteFile = (file) => {
+    const rel = path.relative(docsDir, file).split(path.sep).join("/");
+    const currentDir = path.posix.dirname(rel) === "." ? "" : path.posix.dirname(rel);
+    const src = fs.readFileSync(file, "utf8");
+    // inline markdown links: ](target) — targets here never contain spaces/parens
+    const out = src.replace(/\]\(([^)\s]+)\)/g, (m, target) => {
+      const next = rewriteTarget(target, currentDir, { root, base });
+      return next ? `](${next})` : m;
+    });
+    if (out !== src) {
+      fs.writeFileSync(file, out);
+      changed += 1;
+    }
+  };
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile() && entry.name.endsWith(".md")) rewriteFile(full);
+    }
+  };
+
+  walk(docsDir);
+  console.log(`✓ rewrote internal .md links in ${changed} doc file(s)`);
 }
 
-let changed = 0;
-function rewriteFile(file) {
-  const rel = path.relative(docsDir, file).split(path.sep).join("/");
-  const currentDir = path.posix.dirname(rel) === "." ? "" : path.posix.dirname(rel);
-  const src = fs.readFileSync(file, "utf8");
-  // inline markdown links: ](target) — targets here never contain spaces/parens
-  const out = src.replace(/\]\(([^)\s]+)\)/g, (m, target) => {
-    const next = rewriteTarget(target, currentDir);
-    return next ? `](${next})` : m;
-  });
-  if (out !== src) {
-    fs.writeFileSync(file, out);
-    changed += 1;
-  }
-}
-
-walk(docsDir);
-console.log(`✓ rewrote internal .md links in ${changed} doc file(s)`);
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main();

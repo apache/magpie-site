@@ -41,10 +41,11 @@ const cache = process.env.MAGPIE_CACHE_DIR ?? `node_modules/.cache/magpie-${proc
 // Note: /tools is now a real page (the tools browser, src/pages/tools.astro), so
 // it is no longer redirected to /architecture.
 const redirects = {
-  // The documentation landing page replaces the redundant framework overview.
-  "/docs/index": "/docs",
-  "/docs/index.md": "/docs",
-  "/skills/index": "/docs",
+  // The framework overview, docs/index.md, is published at /docs/about
+  // (DOC_ROUTES in src/lib/site.ts); its old URLs follow it there.
+  "/docs/index": "/docs/about",
+  "/docs/index.md": "/docs/about",
+  "/skills/index": "/docs/about",
   "/skills": "/docs",
   "/skills/[...slug]": "/docs/[...slug]",
 };
