@@ -1,11 +1,11 @@
-import { test, expect } from './fixtures.mjs';
+import { test, expect, installPausedClock } from './fixtures.mjs';
 
 for (const seed of [.55,.999]) test.describe(`hero visit seeded ${seed}`, () => {
   test.use({heroRandom:seed});
   test('random initial example advances from its visible state', async ({page}) => {
     await page.setViewportSize({width:1440,height:1100});
     await page.emulateMedia({reducedMotion:'no-preference'});
-    await page.clock.install();
+    await installPausedClock(page);
     await page.goto('/');
     await expect(page.locator('astro-island[ssr][client=load]')).toHaveCount(0);
     const dots = page.locator('.reel-dot'), count = await dots.count();
