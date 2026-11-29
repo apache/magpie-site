@@ -21,6 +21,7 @@
     "hooks:verify": "node scripts/quality/verify-hooks.mjs",
     "check:fast": "npm run check:unused && npm run check:styles && npm run check:types && npm test",
     "test:browser": "node scripts/quality/browser.mjs",
+    "test:browser:container": "node scripts/quality/browser.mjs --container",
     "test:dev": "ASTRO_TELEMETRY_DISABLED=1 playwright test --config playwright.dev.config.mjs",
     "check": "npm run check:fast && npm run test:browser && npm run test:dev"
   },

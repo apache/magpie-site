@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { checkBuilt } from './check-built.mjs';
 import { serveBuild } from './server.mjs';
+import { startBrowserContainer } from './browser-container.mjs';
 import { assignShard, listedTests, parseShard, testKey, testListFile } from './shard.mjs';
 
 // With no option: build, audit, serve and test one fresh isolated build.
@@ -12,12 +13,15 @@ import { assignShard, listedTests, parseShard, testKey, testListFile } from './s
 //   --prebuilt=DIR  serve the build that --prepare left in DIR and test it.
 //   --balanced-shard=I/N  run the I-th of N round-robin shards (see shard.mjs)
 //                   instead of Playwright's contiguous --shard.
+//   --container     run Chromium in the official Playwright image (see
+//                   browser-container.mjs); everything else stays on the host.
 // Every other argument goes to Playwright.
 const ownOptions = ['prepare', 'prebuilt', 'balanced-shard'];
 const option = name => process.argv.slice(2).find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const prepare = option('prepare'), prebuilt = option('prebuilt'), balancedShard = option('balanced-shard');
+const container = process.argv.slice(2).includes('--container');
 if (prepare && prebuilt) throw new Error('Use --prepare or --prebuilt, not both.');
-const playwrightArgs = process.argv.slice(2).filter(arg => !ownOptions.some(name => arg.startsWith(`--${name}=`)));
+const playwrightArgs = process.argv.slice(2).filter(arg => arg !== '--container' && !ownOptions.some(name => arg.startsWith(`--${name}=`)));
 if (balancedShard && playwrightArgs.some(arg => arg.startsWith('--shard'))) throw new Error('Use --balanced-shard or --shard, not both.');
 
 function run(args, env = {}, { capture = false } = {}) {
@@ -54,7 +58,12 @@ const { server, url } = await serveBuild(dir, token);
 console.log('Testing ' + (prebuilt ? 'a prepared build' : 'a fresh isolated build') + ': ' + url + ' (' + token + ')');
 const testEnv = { MAGPIE_TEST_URL:url, MAGPIE_TEST_MANIFEST:manifest, MAGPIE_TEST_TOKEN:token };
 const playwright = 'node_modules/@playwright/test/cli.js';
+let browser;
 try {
+  if (container) {
+    browser = await startBrowserContainer({ name:`magpie-site-browser-${token.slice(0, 8)}` });
+    Object.assign(testEnv, browser.env);
+  }
   let selection = [];
   if (balancedShard) {
     const shard = parseShard(balancedShard);
@@ -72,4 +81,7 @@ try {
     console.log(`Balanced shard ${shard.current} of ${shard.total}: ${tests.length} test(s), listed in ${listFile}`);
   }
   await run([playwright, 'test', ...selection, ...playwrightArgs], testEnv);
-} finally { await new Promise(ok => server.close(ok)); }
+} finally {
+  await browser?.stop();
+  await new Promise(ok => server.close(ok));
+}
