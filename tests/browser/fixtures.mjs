@@ -1,6 +1,18 @@
 import { test as base, expect } from '@playwright/test';
 
 export { expect };
+
+// page.clock.install() alone keeps fake time running at wall-clock speed, so on
+// a loaded runner an autoplay tick can fire between two steps of a test and
+// advance the hero once more than the test drove it. Pausing right after the
+// install leaves fastForward/runFor as the only way time moves. Call before
+// page.goto: clock calls are replayed into every new document.
+export const installPausedClock = async page => {
+  const start = Date.UTC(2026, 0, 1);
+  await page.clock.install({time: start});
+  await page.clock.pauseAt(start + 1000);
+};
+
 export const test = base.extend({
   heroRandom: [0, {option:true}],
   heroStart: [async ({page, heroRandom}, use) => {

@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures.mjs';
+import { test, expect, installPausedClock } from './fixtures.mjs';
 import { measureLayout } from './layout.mjs';
 
 export function criticalProgressionTests() {
@@ -145,7 +145,7 @@ export function criticalProgressionTests() {
   test('critical progression: every hero slide, autoplay loop, hover, focus and manual selection', async ({page}) => {
     await page.setViewportSize({width:1440,height:1100});
     await page.emulateMedia({reducedMotion:'no-preference'});
-    await page.clock.install();
+    await installPausedClock(page);
     await page.goto('/');
     await expect(page.locator('astro-island[ssr][client=load]')).toHaveCount(0);
     const reel = page.locator('.reel-window'), dots = page.locator('.reel-dot');

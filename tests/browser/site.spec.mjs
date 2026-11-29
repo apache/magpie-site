@@ -192,14 +192,23 @@ test('terminal simulation: decisions, form, busy state and restart', async ({ pa
   await expect(page.getByRole('log')).toContainText('Simulated approval recorded');
 });
 
-test('keyboard skip link, visible focus and visual review artifacts', async ({ page }) => {
+// One test per width and theme: 48 serial page loads in a single test outran
+// its timeout on a loaded runner, and separate tests also spread across shards.
+// The theme is stored before each page loads: setting it and then reloading
+// could abort an island's still-loading script, which runtimeHealth reports.
+for (const width of [375,1440]) for (const theme of ['light','dark']) test(`visual review artifacts at ${width}px in ${theme}`, async ({ page }) => {
   await mkdir('.builds/visual',{recursive:true});
-  for (const width of [375,1440]) for (const theme of ['light','dark']) for (const route of ['/','/docs/','/docs/security/readme/','/start/','/tools/','/architecture/','/resources/','/downloads/','/brand/','/stories/airflow/','/demo/','/404']) {
-    await page.setViewportSize({width,height:1000}); await page.goto(route);
-    await page.evaluate(theme => localStorage.setItem('magpie-theme',theme),theme); await page.reload();
+  await page.addInitScript(theme => localStorage.setItem('magpie-theme',theme),theme);
+  await page.setViewportSize({width,height:1000});
+  for (const route of ['/','/docs/','/docs/security/readme/','/start/','/tools/','/architecture/','/resources/','/downloads/','/brand/','/stories/airflow/','/demo/','/404']) {
+    await page.goto(route);
+    await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
     await page.evaluate(() => document.fonts.ready); await checkLayout(page);
     await page.screenshot({path:`.builds/visual/${route.replaceAll('/','-') || 'home'}-${width}-${theme}.png`});
   }
+});
+
+test('keyboard skip link and visible focus', async ({ page }) => {
   await page.goto('/'); await page.keyboard.press('Tab');
   const skip = page.getByRole('link',{name:'Skip to content'});
   await expect(skip).toBeFocused();
