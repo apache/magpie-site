@@ -82,6 +82,13 @@ continue with the original task.
   This needs network access and **overwrites** both; neither is tracked.
 - To rebuild without re-cloning (docs already synced), run `npx astro build`
   directly, skipping the `prebuild` step.
+- `npm run test:browser:container` — the browser suites with Chromium in a
+  container. Use it inside the macOS agent sandbox, where Chromium aborts at
+  startup with `bootstrap_check_in … Permission denied`. Only the browser runs
+  in the official Playwright image, reached through the container gateway; the
+  build, its server and the tests stay sandboxed. It needs Docker, or set
+  `MAGPIE_CONTAINER_CLI=podman`. Never exclude the test command from the
+  sandbox instead: it runs repository code that an agent can edit.
 
 ## Site conventions
 
