@@ -22,7 +22,7 @@ import { getCollection, type CollectionEntry } from "astro:content";
 export const SITE_URL = "https://magpie.apache.org";
 export const SITE_NAME = "Apache Magpie";
 export const SITE_DESCRIPTION =
-  "AI-powered assistant for open-source maintainers. Triage, mentor, draft, pair, and auto-merge under Apache Software Foundation governance.";
+  "AI-powered assistant for open-source maintainers. Triage, mentor, draft, and pair under Apache Software Foundation governance.";
 export const SOURCE_REPO = "https://github.com/apache/magpie";
 export const SITE_REPO = "https://github.com/apache/magpie-site";
 /** GitHub's editor for a file of this site, for the "Suggest a change" link. */
@@ -35,7 +35,7 @@ export const DEV_LIST = "dev@magpie.apache.org";
  * Keep the descriptions to one line: agents read them verbatim.
  */
 export const STATIC_ROUTES: { path: string; title: string; description: string }[] = [
-  { path: "/", title: "Home", description: "What Magpie is, the five agentic modes, and the ten skill families." },
+  { path: "/", title: "Home", description: "Example maintenance workflows, the Apache Airflow case study, and how Magpie fits your project." },
   { path: "/start/", title: "Get started", description: "Choose an agent, install Magpie, and try a workflow on your project." },
   { path: "/docs/", title: "Documentation", description: "Setup, skill families, education stream, principles and RFCs." },
   { path: "/architecture/", title: "Architecture", description: "Organizations, tools and capability contracts behind vendor neutrality." },
