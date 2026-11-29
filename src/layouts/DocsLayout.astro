@@ -45,9 +45,10 @@ const GROUP_META: Record<string, { label: string; order: number }> = {
   // docs/*.md pages like the concepts, split out of _root into their own
   // section (see UPDATING_PAGES).
   _updating: { label: "Updating Magpie", order: 0.25 },
-  // quick-start.md + docs/quick-start/ form one branch: the page is the
-  // section's overview and the three sub-pages hang off it. Labelled as the
-  // document names itself (see H1_LABEL_SECTIONS).
+  // quick-start.md + docs/quick-start/ form one branch: the walkthrough is the
+  // section's overview and the reference pages hang off it — including
+  // quick-start/README.md, which is a row of its own (see SELF_NAMED_SECTIONS).
+  // Labelled as the documents name themselves (see H1_LABEL_SECTIONS).
   "quick-start": { label: "Quick start", order: 0.5 },
   education: { label: "Education", order: 1 },
   // The training module is a self-contained sub-section of education (an
@@ -64,13 +65,13 @@ const GROUP_META: Record<string, { label: string; order: number }> = {
   mentoring: { label: "Mentoring", order: 8 },
   "contributor-growth": { label: "Committer readiness and onboarding", order: 9 },
   pairing: { label: "Local code review", order: 10 },
-  adapters: { label: "Harness Adapters", order: 11 },
+  adapters: { label: "Harness adapters", order: 11 },
   tools: { label: "Tools", order: 12 },
   rfcs: { label: "RFCs", order: 13 },
   // Without an entry here a section falls back to its prettified directory
   // name, which renders lowercase in the sidebar (section headings, unlike
   // page links, are not title-cased by CSS).
-  "skill-sources": { label: "External Skill Sources", order: 14 },
+  "skill-sources": { label: "External skill sources", order: 14 },
   utilities: { label: "Skill tools", order: 15 },
   designs: { label: "Designs", order: 16 },
 };
@@ -92,7 +93,9 @@ const PAGE_ORDER: Record<string, string[]> = {
   ],
   education: ["readme", "your-first-skill", "pattern-catalogue", "eval-driven-development", "workshops"],
   "education/training": ["readme", "lesson-01-what-agents-are", "lesson-02-working-with-agents", "lesson-03-choosing-models", "lesson-04-your-first-skill", "lesson-05-writing-safe-skills"],
-  "quick-start": ["two-ways", "families", "other-install-methods", "prerequisites"],
+  // Fallback only: the walkthrough's own links set the order. Its reference
+  // index (README) is not linked from the walkthrough, so it comes last.
+  "quick-start": ["two-ways", "families", "security", "first-run", "other-install-methods", "prerequisites", "readme"],
   setup: ["readme", "marketplace", "individual-use", "team-adoption", "secure-agent-setup", "secure-agent-internals", "sandbox-troubleshooting", "agentic-overrides", "privacy-llm", "uninstall"],
   security: ["readme", "roles", "process", "threat-model", "how-the-security-team-works", "fixing-security-issues", "forwarder-routing-policy"],
   "release-management": ["readme", "process", "spec"],
@@ -139,6 +142,16 @@ const h1Fit = (entry: { body?: string }): string | null => {
   const h1 = firstH1(entry.body);
   return h1 && h1.length <= SIDEBAR_LABEL_MAX ? h1 : null;
 };
+// Within a section, its own name is implied: "Quick start — reference pages"
+// reads as "Reference pages" under the Quick start heading.
+const sectionTitle = (entry: { body?: string }, groupKey: string): string | null => {
+  const h1 = h1Fit(entry);
+  const section = GROUP_META[groupKey]?.label;
+  if (!h1 || !section) return h1;
+  return h1
+    .replace(new RegExp(`^${escapeRe(section)}\\s+[—–-]\\s+`, "i"), "")
+    .replace(/^./, (c) => c.toUpperCase());
+};
 // "Lesson 01: What agents are"  "01 · What agents are". The section is
 // already called Training, so repeating "Lesson" on every row spends sidebar
 // width saying nothing. Mirrors shortRfc.
@@ -173,10 +186,14 @@ const overviewOrder = (body: string | undefined, slug: string): number => {
 // in the order the section's README links them (so the sidebar tracks the doc's
 // own table of contents); then the curated PAGE_ORDER as a fallback for pages
 // the README doesn't link; then alphabetical. Mirrors the /docs index page.
-const pageRank = (groupKey: string, slug: string, overviewBody?: string) => {
+const pageRank = (groupKey: string, item: NavItem, overviewBody?: string) => {
+  const { slug } = item;
   const seg = lastSeg(slug);
-  if (seg === "index" || seg === "readme" || slug === groupKey ||
-      SECTION_LANDING_PAGES.get(seg) === groupKey) return -1;
+  // A deeper README (tools/<name>/readme) opens its directory row and ranks
+  // with it; the group's own README ranks like any page unless it is the
+  // overview (it is not when a self-named page is, as for quick-start).
+  if (item.overview ||
+      ((seg === "index" || seg === "readme") && slug !== `${groupKey}/${seg}`)) return -1;
   const i = (PAGE_ORDER[groupKey] ?? []).indexOf(seg);
   // Synthetic sections use the curated order; other sections track their
   // own README's table of contents.
@@ -221,6 +238,12 @@ const UPDATING_PAGES = new Set([
 const DIR_SECTIONS = new Set(
   all.filter((e) => e.id.includes("/")).map((e) => e.id.split("/")[0]),
 );
+// Sections whose overview is that self-named top-level page. A README inside
+// such a directory (quick-start/README.md, the reference-pages index) is then
+// an ordinary row rather than a second overview competing for the header.
+const SELF_NAMED_SECTIONS = new Set(
+  all.map((e) => e.id.replace(/\.md$/, "")).filter((id) => !id.includes("/") && DIR_SECTIONS.has(id)),
+);
 const groups = new Map<string, NavGroup>();
 for (const entry of all) {
   const parts = entry.id.split("/");
@@ -254,7 +277,9 @@ for (const entry of all) {
   // the page whose slug *is* the section.)
   const isOverview =
     SECTION_LANDING_PAGES.get(seg) === groupKey ||
-    (seg === "index" || seg === "readme" ? dir === groupKey : slug === groupKey);
+    (seg === "index" || seg === "readme"
+      ? dir === groupKey && !SELF_NAMED_SECTIONS.has(groupKey)
+      : slug === groupKey);
   if (isOverview) {
     group.overviewBody = entry.body;
   }
@@ -283,7 +308,7 @@ for (const entry of all) {
               ? `${lesson[1]} · ${lesson[2].trim()}`
               : prettify(seg.replace(/^lesson-/, "")))
           : H1_LABEL_SECTIONS.has(groupKey) && slug !== groupKey
-            ? (h1Fit(entry) ?? pageLabel(entry))
+            ? (sectionTitle(entry, groupKey) ?? pageLabel(entry))
             : pageLabel(entry);
   // Only a real document title renders verbatim; a slug-derived label still
   // wants the sidebar's title-casing.
@@ -292,7 +317,7 @@ for (const entry of all) {
   // setup" does not become "Secure Agents Setup".
   const raw =
     slug === "setup/agentic-overrides" ||
-    (H1_LABEL_SECTIONS.has(groupKey) && h1Fit(entry) !== null) ||
+    (H1_LABEL_SECTIONS.has(groupKey) && sectionTitle(entry, groupKey) !== null) ||
     !!lesson ||
     groupKey === "rfcs" ||
     groupKey === "designs";
@@ -303,7 +328,7 @@ const sortedGroups = Array.from(groups.values()).sort(
   (a, b) => a.order - b.order || a.name.localeCompare(b.name),
 );
 for (const g of sortedGroups) {
-  for (const it of g.items) it.rank = pageRank(g.name, it.slug, g.overviewBody);
+  for (const it of g.items) it.rank = pageRank(g.name, it, g.overviewBody);
   g.items.sort((a, b) => a.rank - b.rank || a.label.localeCompare(b.label));
 }
 
