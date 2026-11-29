@@ -107,7 +107,7 @@ export function measureLayout() {
     if (children.some(r=>Math.abs((r.left+r.right-box.left-box.right)/2)>tolerance) || getComputedStyle(workspace).textAlign!=='center') errors.push('workspace contents are not centered');
     if (children.length && Math.abs((Math.min(...children.map(r=>r.top))+Math.max(...children.map(r=>r.bottom))-box.top-box.bottom)/2)>tolerance) errors.push('workspace contents are not vertically centered');
   }
-  for (const grid of document.querySelectorAll('.reel-flow,.lifecycle-flow,.story-comparison,.isolation-sides,.learning-grid,.card-flow,.tool-list,.docs-card-grid,.brand-grid,.arch-flow')) {
+  for (const grid of document.querySelectorAll('.reel-flow,.lifecycle-flow,.story-comparison,.isolation-sides,.isolation-modes,.learning-grid,.card-flow,.tool-list,.docs-card-grid,.brand-grid,.arch-flow')) {
     if (!visible(grid)) continue;
     const children = [...grid.children].filter(el => visible(el) && el.tagName.toLowerCase() !== 'svg');
     // Visible process pieces share content-sized rows so their edges mate.

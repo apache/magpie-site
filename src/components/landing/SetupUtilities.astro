@@ -1,5 +1,5 @@
 ---
-import { ArrowRight, ShieldCheck, Bot, FolderCode, LockKeyhole, KeyRound, UserRound, FolderX, Globe, TriangleAlert, TreePalm } from "lucide-react";
+import { ArrowRight, ShieldCheck, Bot, FolderCode, LockKeyhole, KeyRound, UserRound, FolderX, Globe, TriangleAlert, TreePalm, Ban } from "lucide-react";
 import MagpieCard from "./MagpieCard";
 import WorkflowCard from "./WorkflowCard";
 import SectionHeading from "./SectionHeading";
@@ -7,7 +7,7 @@ import SectionHeading from "./SectionHeading";
 <section id="agent-isolation" class="setup-utilities container isolation-comparison" aria-labelledby="setup-utilities-title">
   <div class="setup-explanation">
     <SectionHeading id="setup-utilities-title" target="agent-isolation">Your agent reads strangers’ text. Keep it away from your keys.</SectionHeading>
-    <p>Issues, pull requests, mailing lists and pre-disclosure security reports reach the same session that holds your keys, push rights and mail, so a hijacked agent could post, push or leak in your name. Magpie makes isolation part of the default setup: a sandbox, a clean environment, an action guard and your approval for every public write, with no separate VM on macOS or Linux.</p>
+    <p>Issues, pull requests, mail and embargoed security reports are written by strangers, and your agent reads them right next to your keys and push rights. One hidden instruction is enough to post, push or leak in your name.</p>
   </div>
   <div class="isolation-choice" aria-label="Compare agent access">
     <button class="button button-soft" type="button" aria-pressed="true" data-isolation-choice="protected">With Magpie</button>
@@ -48,12 +48,16 @@ import SectionHeading from "./SectionHeading";
       </div>
     </MagpieCard>
   </div>
-  <ul class="isolation-tradeoffs" aria-label="Sandbox trade-offs">
-    <li><strong>What you gain:</strong> a wrong or hijacked command cannot read <code>~/.ssh</code>, your other projects or cloud credentials, or send data to a host you did not allow. The action guard still stops allowed but unwanted public writes.</li>
-    <li><strong>What it costs:</strong> a one-time setup, and an occasional allowlist entry when a legitimate step, such as an SSH push, a socket or a path outside the project, is blocked.</li>
-    <li><strong>Day to day:</strong> run the sandbox with auto-allow. Commands that stay inside it run without prompts; anything that leaves it still asks. Deny rules still block, and a specific ask rule still prompts.</li>
-    <li><strong>Avoid:</strong> <code>--dangerously-skip-permissions</code> (<code>bypassPermissions</code>) and Copilot <code>--yolo</code>. They run everything your rules do not name at once, including file writes, protected paths and MCP tools such as mail or Slack, and a rephrased or scripted command slips past rules that match only the command as written. Codex <code>--dangerously-bypass-approvals-and-sandbox</code> drops the sandbox too. Magpie reads text from strangers, so one prompt injection could act in your name.{" "}<a href="/docs/quick-start#choosing-how-much-it-asks" target="_blank" rel="noreferrer">Choose how much it asks</a></li>
-  </ul>
+  <div class="isolation-modes">
+    <WorkflowCard tone="risk" title="Never skip permissions" emphasis="Who posted that in my name?">
+      <Ban slot="icon" size={48} aria-hidden="true" />
+      <p><code>--dangerously-skip-permissions</code> and <code>--yolo</code> wave through everything your rules do not name.</p>
+    </WorkflowCard>
+    <WorkflowCard tone="result" title="Day to day: sandbox with auto-allow" emphasis="I only get asked when it matters.">
+      <ShieldCheck slot="icon" size={48} aria-hidden="true" />
+      <p>Commands inside the sandbox run without prompts. Anything that leaves it, like a push, still asks.</p>
+    </WorkflowCard>
+  </div>
   <div class="section-followup"><a class="button button-soft" href="/docs/setup/readme#agent-isolation" target="_blank" rel="noreferrer"><span>Set up agent isolation</span><ArrowRight className="cta-arrow" aria-hidden="true" /></a></div>
 </section>
 

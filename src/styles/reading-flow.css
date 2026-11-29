@@ -90,7 +90,7 @@
 .story-comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--card-gap); align-self:start; width:100%; max-width:calc(2 * var(--card-width) + var(--card-gap)); margin-inline:auto; }
 .lifecycle-detail { min-width:0; }
 .isolation-sides { --card-width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--card-gap); align-items:stretch; }
-.isolation-side .workflow-card-body { display:grid; gap:var(--content-gap); width:var(--card-measure); max-width:100%; margin-inline:auto; }
+:is(.isolation-side,.isolation-modes .workflow-card) .workflow-card-body { display:grid; gap:var(--content-gap); width:var(--card-measure); max-width:100%; margin-inline:auto; }
 .diagram-agent { display:flex; align-items:center; justify-content:center; gap:var(--space-3); font-size:var(--text-reading); }
 .open-access { height:32px; width:0; margin:18px auto 16px; border-left:2px solid var(--risk-ink); position:relative; }
 .open-access::after { content:''; position:absolute; bottom:0; left:-5px; width:8px; height:8px; border-right:2px solid var(--risk-ink); border-bottom:2px solid var(--risk-ink); transform:rotate(45deg); }
@@ -115,9 +115,9 @@
 .layer-label > svg { flex:none; width:20px; height:1lh; }
 .layer-label svg { color:var(--result-accent); }
 .protected-workspace { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-3); text-align:center; padding:16px 8px; border:1px solid var(--result-border); border-radius:var(--radius-control); background:var(--result-bg); color:var(--result-ink); font-size:var(--text-reading); line-height:1.4; }
-.isolation-tradeoffs { display:grid; gap:var(--space-3); max-width:850px; margin:var(--block-gap) auto 0; padding:0; list-style:none; font-size:var(--text-reading); line-height:1.6; color:var(--muted); }
-.isolation-tradeoffs strong { color:var(--ink); }
-.isolation-tradeoffs code { overflow-wrap:anywhere; }
+.isolation-modes { --card-width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--card-gap); margin-top:var(--card-gap); }
+.isolation-modes .workflow-card-body p { margin:0; font-size:var(--text-reading); line-height:var(--leading-body); text-align:center; text-wrap:balance; }
+.isolation-modes code { overflow-wrap:anywhere; }
 .section-followup { display:flex; flex-direction:column; align-items:center; gap:var(--space-4); margin-top:var(--space-8); }
 .section-followup > a { flex-shrink:0; }
 .card-flow { grid-template-columns:repeat(2,minmax(0,1fr)); max-width:calc(2 * var(--card-width) + var(--flow-gap)); margin-inline:auto; }
@@ -155,10 +155,10 @@
 @media(min-width:801px) {
   .example-navigation { column-gap:var(--space-3); }
   .reel-dot { width:44px; }
-  .story-comparison, .isolation-sides { grid-template-rows:auto auto; row-gap:var(--content-gap); }
-  :is(.story-comparison,.isolation-sides) > .workflow-card { grid-row:1 / span 2; grid-template-rows:subgrid; }
-  :is(.story-comparison,.isolation-sides):has(> .workflow-card > .workflow-card-emphasis) { grid-template-rows:auto auto auto; }
-  :is(.story-comparison,.isolation-sides):has(> .workflow-card > .workflow-card-emphasis) > .workflow-card { grid-row:1 / span 3; grid-template-rows:subgrid; }
+  .story-comparison, .isolation-sides, .isolation-modes { grid-template-rows:auto auto; row-gap:var(--content-gap); }
+  :is(.story-comparison,.isolation-sides,.isolation-modes) > .workflow-card { grid-row:1 / span 2; grid-template-rows:subgrid; }
+  :is(.story-comparison,.isolation-sides,.isolation-modes):has(> .workflow-card > .workflow-card-emphasis) { grid-template-rows:auto auto auto; }
+  :is(.story-comparison,.isolation-sides,.isolation-modes):has(> .workflow-card > .workflow-card-emphasis) > .workflow-card { grid-row:1 / span 3; grid-template-rows:subgrid; }
   .story-comparison .workflow-checklist { height:100%; grid-auto-rows:1fr; }
 }
 @media(max-width:1100px) {
@@ -168,7 +168,7 @@
   .reel-flow, .lifecycle-flow { grid-template-columns:minmax(0,1fr); }
 }
 @media(max-width:800px) {
-  .story-comparison, .isolation-sides, .card-flow { grid-template-columns:minmax(0,1fr); }
+  .story-comparison, .isolation-sides, .isolation-modes, .card-flow { grid-template-columns:minmax(0,1fr); }
 
 }
 @media(max-width:700px) {
