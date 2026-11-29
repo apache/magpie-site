@@ -1,26 +1,75 @@
 import { spawn } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { checkBuilt } from './check-built.mjs';
 import { serveBuild } from './server.mjs';
+import { assignShard, listedTests, parseShard, testKey, testListFile } from './shard.mjs';
 
-const token = randomUUID();
-const dir = resolve('.builds', token);
-await mkdir(dir, { recursive:true });
-function run(args, env = {}) {
+// With no option: build, audit, serve and test one fresh isolated build.
+// CI splits that in two so the build and its audit run once, not per shard:
+//   --prepare=DIR   build and audit into DIR, write its manifest, run no tests;
+//   --prebuilt=DIR  serve the build that --prepare left in DIR and test it.
+//   --balanced-shard=I/N  run the I-th of N round-robin shards (see shard.mjs)
+//                   instead of Playwright's contiguous --shard.
+// Every other argument goes to Playwright.
+const ownOptions = ['prepare', 'prebuilt', 'balanced-shard'];
+const option = name => process.argv.slice(2).find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+const prepare = option('prepare'), prebuilt = option('prebuilt'), balancedShard = option('balanced-shard');
+if (prepare && prebuilt) throw new Error('Use --prepare or --prebuilt, not both.');
+const playwrightArgs = process.argv.slice(2).filter(arg => !ownOptions.some(name => arg.startsWith(`--${name}=`)));
+if (balancedShard && playwrightArgs.some(arg => arg.startsWith('--shard'))) throw new Error('Use --balanced-shard or --shard, not both.');
+
+function run(args, env = {}, { capture = false } = {}) {
   return new Promise((ok, fail) => {
-    const child = spawn(process.execPath, args, { stdio:'inherit', env:{ ...process.env, ASTRO_TELEMETRY_DISABLED:'1', ...env } });
+    const child = spawn(process.execPath, args, { stdio:capture ? ['ignore', 'pipe', 'inherit'] : 'inherit', env:{ ...process.env, ASTRO_TELEMETRY_DISABLED:'1', ...env } });
+    let stdout = '';
+    child.stdout?.on('data', chunk => { stdout += chunk; });
     child.on('error', fail);
-    child.on('exit', code => code === 0 ? ok() : fail(new Error(args[0] + ' exited ' + code)));
+    child.on('exit', code => code === 0 ? ok(stdout) : fail(new Error(args[0] + ' exited ' + code)));
   });
 }
-await run(['node_modules/astro/bin/astro.mjs', 'build', '--force', '--outDir', dir], {MAGPIE_CACHE_DIR:resolve('node_modules/.cache', `magpie-quality-${token}`)});
-const { pages } = await checkBuilt(process.cwd(), dir);
-const manifest = resolve(dir, 'quality-routes.json');
-await writeFile(manifest, JSON.stringify({ token, pages }));
+
+async function buildAndAudit(dir, token) {
+  await mkdir(dir, { recursive:true });
+  await run(['node_modules/astro/bin/astro.mjs', 'build', '--force', '--outDir', dir], {MAGPIE_CACHE_DIR:resolve('node_modules/.cache', `magpie-quality-${token}`)});
+  const { pages } = await checkBuilt(process.cwd(), dir);
+  const manifest = resolve(dir, 'quality-routes.json');
+  await writeFile(manifest, JSON.stringify({ token, pages }));
+  return manifest;
+}
+
+let dir, token, manifest;
+if (prebuilt) {
+  dir = resolve(prebuilt);
+  manifest = resolve(dir, 'quality-routes.json');
+  ({ token } = JSON.parse(await readFile(manifest, 'utf8')));
+} else {
+  token = randomUUID();
+  dir = prepare ? resolve(prepare) : resolve('.builds', token);
+  manifest = await buildAndAudit(dir, token);
+  if (prepare) { console.log('Prepared an audited build for the browser suites: ' + dir + ' (' + token + ')'); process.exit(0); }
+}
 const { server, url } = await serveBuild(dir, token);
-console.log('Testing a fresh isolated build: ' + url + ' (' + token + ')');
+console.log('Testing ' + (prebuilt ? 'a prepared build' : 'a fresh isolated build') + ': ' + url + ' (' + token + ')');
+const testEnv = { MAGPIE_TEST_URL:url, MAGPIE_TEST_MANIFEST:manifest, MAGPIE_TEST_TOKEN:token };
+const playwright = 'node_modules/@playwright/test/cli.js';
 try {
-  await run(['node_modules/@playwright/test/cli.js', 'test', ...process.argv.slice(2)], { MAGPIE_TEST_URL:url, MAGPIE_TEST_MANIFEST:manifest, MAGPIE_TEST_TOKEN:token });
+  let selection = [];
+  if (balancedShard) {
+    const shard = parseShard(balancedShard);
+    const listing = JSON.parse(await run([playwright, 'test', '--list', '--reporter=json', ...playwrightArgs], testEnv, { capture:true }));
+    const tests = assignShard(listedTests(listing), shard);
+    const listFile = resolve('.builds', `shard-${shard.current}-of-${shard.total}-${token}.txt`);
+    await mkdir(resolve('.builds'), { recursive:true });
+    await writeFile(listFile, testListFile(tests));
+    selection = ['--test-list', listFile];
+    // A line that Playwright cannot match to a test is skipped silently, so
+    // check that the list selects exactly the tests this shard was dealt.
+    const selected = listedTests(JSON.parse(await run([playwright, 'test', '--list', '--reporter=json', ...selection, ...playwrightArgs], testEnv, { capture:true })));
+    const keys = list => list.map(testKey).sort().join('\n');
+    if (keys(selected) !== keys(tests)) throw new Error(`Balanced shard ${shard.current} of ${shard.total}: ${listFile} selects ${selected.length} test(s), not the ${tests.length} it lists`);
+    console.log(`Balanced shard ${shard.current} of ${shard.total}: ${tests.length} test(s), listed in ${listFile}`);
+  }
+  await run([playwright, 'test', ...selection, ...playwrightArgs], testEnv);
 } finally { await new Promise(ok => server.close(ok)); }
