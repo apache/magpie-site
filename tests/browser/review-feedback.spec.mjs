@@ -38,7 +38,7 @@ test('section menu and heading links work with keyboard, queries and history', a
     await page.keyboard.press('Escape'); await expect(summary).toBeFocused();
     await expect(menu).not.toHaveAttribute('open');
     await summary.click();
-    await menu.getByRole('link',{name:'Agent isolation',exact:true}).click();
+    await menu.getByRole('link',{name:'Security and isolation',exact:true}).click();
     await expect(page).toHaveURL(/\?source=review#agent-isolation$/);
     await expect(menu).not.toHaveAttribute('open');
     await expect(page.locator('#agent-isolation')).toBeFocused();
