@@ -171,7 +171,7 @@ test('every page offers the home page sections', async ({ page }) => {
   }
   await page.goto('/tools/');
   await page.locator('.home-navigation summary').click();
-  await page.locator('.home-navigation').getByRole('link', { name:'Agent isolation', exact:true }).click();
+  await page.locator('.home-navigation').getByRole('link', { name:'Security and isolation', exact:true }).click();
   await expect(page).toHaveURL(/\/#agent-isolation$/);
   await expect(page.locator('#agent-isolation')).toBeInViewport();
 });
