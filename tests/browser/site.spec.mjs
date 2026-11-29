@@ -194,11 +194,15 @@ test('terminal simulation: decisions, form, busy state and restart', async ({ pa
 
 // One test per width and theme: 48 serial page loads in a single test outran
 // its timeout on a loaded runner, and separate tests also spread across shards.
+// The theme is stored before each page loads: setting it and then reloading
+// could abort an island's still-loading script, which runtimeHealth reports.
 for (const width of [375,1440]) for (const theme of ['light','dark']) test(`visual review artifacts at ${width}px in ${theme}`, async ({ page }) => {
   await mkdir('.builds/visual',{recursive:true});
+  await page.addInitScript(theme => localStorage.setItem('magpie-theme',theme),theme);
+  await page.setViewportSize({width,height:1000});
   for (const route of ['/','/docs/','/docs/security/readme/','/start/','/tools/','/architecture/','/resources/','/downloads/','/brand/','/stories/airflow/','/demo/','/404']) {
-    await page.setViewportSize({width,height:1000}); await page.goto(route);
-    await page.evaluate(theme => localStorage.setItem('magpie-theme',theme),theme); await page.reload();
+    await page.goto(route);
+    await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
     await page.evaluate(() => document.fonts.ready); await checkLayout(page);
     await page.screenshot({path:`.builds/visual/${route.replaceAll('/','-') || 'home'}-${width}-${theme}.png`});
   }
