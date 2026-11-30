@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures.mjs';
+import { test, expect, gotoInTheme } from './fixtures.mjs';
 import { mkdir } from 'node:fs/promises';
 
 test('Airflow labels follow their curves and retain a readable phone legend', async ({page}) => {
@@ -27,8 +27,7 @@ test('Airflow labels follow their curves and retain a readable phone legend', as
   await mkdir('.builds/visual',{recursive:true});
   for (const width of [375,800,1524]) for (const theme of ['light','dark']) {
     await page.setViewportSize({width,height:1100});
-    await page.evaluate(theme => localStorage.setItem('magpie-theme',theme),theme);
-    await page.reload(); await page.evaluate(() => document.fonts.ready);
+    await gotoInTheme(page,'/',theme); await page.evaluate(() => document.fonts.ready);
     if (width <= 700) {
       await expect(labels.first()).toBeHidden();
       await expect(page.locator('.chart-legend')).toBeVisible();

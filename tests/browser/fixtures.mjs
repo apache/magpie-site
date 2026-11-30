@@ -13,6 +13,18 @@ export const installPausedClock = async page => {
   await page.clock.pauseAt(start + 1000);
 };
 
+// Opens a route in a theme by storing the preference before the page loads.
+// Setting it after goto and reloading straight away can abort an island's
+// still-loading script, which runtimeHealth then reports as a failure. Init
+// scripts run in the order they were added, so a later theme overrides an
+// earlier one and a test can still switch themes between visits.
+export const gotoInTheme = async (page, route, theme) => {
+  await page.addInitScript(theme => localStorage.setItem('magpie-theme', theme), theme);
+  const response = await page.goto(route);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  return response;
+};
+
 export const test = base.extend({
   heroRandom: [0, {option:true}],
   heroStart: [async ({page, heroRandom}, use) => {

@@ -1,4 +1,4 @@
-import {test, expect} from './fixtures.mjs';
+import {test, expect, gotoInTheme} from './fixtures.mjs';
 import {measureLayout} from './layout.mjs';
 import {measureDesign} from './design.mjs';
 import {mkdir} from 'node:fs/promises';
@@ -7,9 +7,7 @@ test('documentation shares the site grid, card anatomy and reading rhythm', asyn
   await mkdir('.builds/visual',{recursive:true});
   for (const width of [320,375,801,1151,1440,2076]) for (const theme of ['light','dark']) {
     await page.setViewportSize({width,height:1100});
-    await page.goto('/docs');
-    await page.evaluate(theme => localStorage.setItem('magpie-theme',theme),theme);
-    await page.reload(); await page.evaluate(() => document.fonts.ready);
+    await gotoInTheme(page,'/docs',theme); await page.evaluate(() => document.fonts.ready);
     expect(await page.evaluate(measureLayout)).toEqual([]);
     expect(await page.evaluate(measureDesign)).toEqual([]);
     await expect(page.locator('.docs-card-grid .workflow-card-heading > .card-badge > svg')).toHaveCount(4);

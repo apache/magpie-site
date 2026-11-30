@@ -1,12 +1,11 @@
-import {test,expect} from './fixtures.mjs';
+import {test,expect, gotoInTheme} from './fixtures.mjs';
 import {mkdir} from 'node:fs/promises';
 
 for(const width of [375,1524]) test(`sequence shadows retain their full fade at ${width}`,async({page})=>{
   await mkdir('.builds/visual',{recursive:true});
   await page.setViewportSize({width,height:1600});
   for(const theme of ['dark','light']) {
-    await page.goto('/');
-    await page.evaluate(theme=>localStorage.setItem('magpie-theme',theme),theme); await page.reload();
+    await gotoInTheme(page,'/',theme);
     await expect(page.locator('astro-island[ssr][client=load]')).toHaveCount(0);
     await page.evaluate(()=>document.fonts.ready);
     if(width<=1100) await page.getByLabel('Try an example').selectOption('0');
