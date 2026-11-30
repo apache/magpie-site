@@ -33,7 +33,8 @@ test('copy blocks share a compact layout and copy only their text', async ({page
     const styles=await blocks.evaluateAll(nodes => nodes.map(el => {
       const s=getComputedStyle(el); return [s.backgroundColor,s.borderRadius,s.padding];
     }));
-    expect(styles[1]).toEqual(styles[0]); expect(styles[2]).toEqual(styles[0]);
+    expect(styles.length).toBe(4);
+    for (const style of styles) expect(style).toEqual(styles[0]);
     for (const block of await blocks.all()) {
       const content=block.locator('pre,p'), button=block.getByRole('button');
       const a=await content.boundingBox(), b=await button.boundingBox();
