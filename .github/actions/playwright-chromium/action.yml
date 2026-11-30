@@ -100,11 +100,44 @@ runs:
         key: playwright-browser-${{ steps.apt-cache.outputs.os }}-${{ steps.apt-cache.outputs.playwright }}
     # The suites run headless, which uses the headless shell: the full Chrome
     # Playwright also installs by default is never started.
+    #
+    # --with-deps always runs apt-get update first, even when every package
+    # is in the restored cache. On a slow runner that alone took over two
+    # minutes, security.ubuntu.com stalling a minute per index, and pushed
+    # shards of #313 past their 15 minutes. So a shard first installs the
+    # cached .debs without the network: apt resolves local files against each
+    # other and what is installed, and needs no package lists for it. A cached
+    # package the image already has is skipped, so an older cached version
+    # never asks for a downgrade. Playwright's own dry run then checks its
+    # package list (`apt-get install -s`, which fails for any package that is
+    # neither installed nor known to apt); only if that or the offline install
+    # fails does the shard take the full install. The cache job always takes
+    # it, so the weekly entry still carries that week's updates, and autoclean
+    # runs only there: without package lists it would delete every .deb.
     - shell: bash
+      env:
+        SAVE: ${{ inputs.save }}
       run: |
         sudo=$(command -v sudo || true)
-        npx playwright install --with-deps --only-shell chromium
-        ${sudo} apt-get autoclean
+        install_offline() {
+          local deb debs=()
+          for deb in .apt-cache/*.deb; do
+            [ -f "${deb}" ] || continue
+            dpkg-query -W -f '${db:Status-Status}' "$(dpkg-deb -f "${deb}" Package)" 2>/dev/null | grep -qx installed || debs+=("./${deb}")
+          done
+          echo "Installing ${#debs[@]} cached package(s) without the network"
+          if [ "${#debs[@]}" -gt 0 ]; then
+            ${sudo} apt-get install -y --no-install-recommends --no-download "${debs[@]}" || return 1
+          fi
+          npx playwright install --with-deps --dry-run --only-shell chromium
+        }
+        if [ "${SAVE}" != true ] && install_offline; then
+          npx playwright install --only-shell chromium
+        else
+          [ "${SAVE}" = true ] || echo "::notice::The cached packages did not cover Playwright's; installing from the Ubuntu mirror"
+          npx playwright install --with-deps --only-shell chromium
+          ${sudo} apt-get autoclean
+        fi
     - if: inputs.save == 'true' && steps.restore.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
