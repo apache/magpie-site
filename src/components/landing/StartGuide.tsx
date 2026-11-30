@@ -27,6 +27,7 @@ export default function StartGuide({ agents }: { agents: InstallOption[] }) {
   const agent = agents.find(item => item.id === selected)!;
   const setupPrompt = "Set up Magpie for my own work on this project, including secure isolation and privacy settings. Show me the proposed changes before installing anything.";
   const reviewPrompt = "Install Magpie’s PR review workflows and help me review a pull request. Ask me for the PR, then prepare findings for my approval.";
+  const repositoryPrompt = "Prepare this repository for agentic contributions. Score it first, then propose each change for my approval.";
   return <div className="start-guide">
     <div className="agent-choice"><label htmlFor="start-agent">Which agent do you use?</label><div className="agent-select">{AGENT_LOGOS[agent.id] && <img className="agent-select-logo" src={withBase(`/vendor-logos/${AGENT_LOGOS[agent.id]}`)} alt="" width="28" height="28" />}<div className="agent-select-field"><select className="field-control" disabled={!ready} id="start-agent" value={selected} onChange={event => setSelected(event.target.value)}>{agents.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select><ChevronDown className="agent-select-chevron" size={18} aria-hidden="true" /></div></div><a className="text-link" href={withBase('/docs/setup/marketplace-install')} target="_blank" rel="noreferrer">Another agent</a></div>
     <section id="install" className="start-step" aria-labelledby="install-title">
@@ -47,6 +48,13 @@ export default function StartGuide({ agents }: { agents: InstallOption[] }) {
       <CopyBlock text={reviewPrompt} label="Copy first workflow request" />
       <p>Magpie prepares a review with evidence. You decide which findings to use and what to publish.</p>
       <a className="text-link" href={withBase('/docs/quick-start/families')} target="_blank" rel="noreferrer">Choose a different workflow</a>
+    </section>
+    <section id="repository" className="start-step" aria-labelledby="repository-title">
+      <h2 id="repository-title">Prepare your repository for agentic contributions</h2>
+      <p>Installing is all one person needs. Two further steps are for a repository’s maintainers, and they are independent of each other: adopting Magpie commits a recommended floor of plugins that everyone who clones the repository picks up, and preparing the repository leaves it ready for contributors who work with an agent, whichever agent they use and whether or not they use Magpie.</p>
+      <CopyBlock text={repositoryPrompt} label="Copy repository preparation request" />
+      <p>The <code>/magpie-utilities:prepare-for-agents</code> skill scores what is there, then proposes each change for you to confirm: a root <code>AGENTS.md</code> that every agent’s instruction file points at, the project’s own skills brought under budget and deduplicated, the right Magpie families, harness settings and local hooks, and contributor docs that say how AI-assisted work is disclosed, reviewed and attributed in commits.</p>
+      <p>It works whether or not the repository has adopted Magpie; adoption is one change it can propose, and it still needs your explicit yes. Run it again later to re-check and improve a repository it already prepared.</p>
     </section>
     <div className="start-reference"><a href={withBase('/docs/quick-start')} target="_blank" rel="noreferrer">Read the full setup guide</a><a href={withBase('/docs/setup/team-adoption')} target="_blank" rel="noreferrer">Adopt Magpie as a team</a></div>
   </div>;
