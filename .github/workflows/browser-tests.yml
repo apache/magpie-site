@@ -63,7 +63,12 @@ jobs:
   # ubuntu-slim has one CPU and stops a job at 15 minutes, so each shard runs
   # one worker. The suite is about an hour of tests on a healthy runner, and
   # ASF Infra allows a workflow at most 20 concurrent jobs (15 recommended):
-  # 13 shards, the dev job and `build` in build.yml make 15. Playwright's own
+  # 13 shards at a time, the dev job and `build` in build.yml make 15. Runners
+  # vary: the same route tests took 3x longer on one than another, and 13
+  # shards' share (about 18 route tests each) then hit the 15 minutes. So the
+  # suite is dealt into 20 shards, about 12 route tests each, which leaves a
+  # slow runner room; max-parallel keeps 13 running and queues the rest, at
+  # the cost of about a minute's setup per extra shard. Playwright's own
   # --shard splits the test list into contiguous ranges, which left one shard
   # seconds of work and its neighbours minutes; --balanced-shard deals the
   # tests out round-robin (scripts/quality/shard.mjs). No list of tests is
@@ -80,7 +85,7 @@ jobs:
       fail-fast: false
       max-parallel: 13
       matrix:
-        shard: ["1/13", "2/13", "3/13", "4/13", "5/13", "6/13", "7/13", "8/13", "9/13", "10/13", "11/13", "12/13", "13/13"]
+        shard: ["1/20", "2/20", "3/20", "4/20", "5/20", "6/20", "7/20", "8/20", "9/20", "10/20", "11/20", "12/20", "13/20", "14/20", "15/20", "16/20", "17/20", "18/20", "19/20", "20/20"]
     name: shard ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
