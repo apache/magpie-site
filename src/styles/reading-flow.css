@@ -29,7 +29,6 @@
 .hero-experience .hero-story { order:3; }
 .hero-mobile-title, .hero-start, .mobile-example-picker, .mobile-workflows, .isolation-choice { display:none; }
 /* Paint the complete shadow outside the rail without adding layout height:
-   padding here would disable scroll progression in otherwise fitting viewports.
    Clip does not create a scroll container that keyboard focus can move. */
 .sequence-window { overflow-x:clip; overflow-y:visible; overflow-clip-margin:var(--page-gutter); }
 .sequence-track { display:flex; transform:translateX(calc(var(--sequence-index) * -100%)); transition:transform var(--motion-slide) var(--motion-ease); }
@@ -72,12 +71,9 @@
 .airflow-brand { width:120px; height:auto; }
 .case-quote blockquote { margin:0; font-size:var(--text-lead); line-height:var(--leading-body); text-wrap:balance; }
 .case-quote .quote-person { text-align:left; }
-.workflow-sequence { position:relative; overflow-anchor:none; }
-.workflow-sequence[data-scroll-layout=full] > div, .workflow-sequence[data-scroll-layout=content] .workflow-sequence-content { position:sticky; top:var(--scene-top,104px); }
-.workflow-sequence[data-scroll-layout=content] > div { display:contents; }
 .software-workbench .sequence-navigation { margin-top:var(--block-gap); }
 .workflow-stages { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:0; margin:0; }
-.workflow-stages button { position:relative; border:0; border-radius:var(--radius-control); background:none; display:flex; flex-direction:column; align-items:center; gap:12px; min-height:64px; padding:5px 0; color:var(--muted); font-size:var(--text-reading); }
+.workflow-stages button { position:relative; border:0; border-radius:var(--radius-control); background:none; display:flex; flex-direction:column; align-items:center; gap:12px; min-height:64px; padding:5px 0; scroll-margin-block:8px; color:var(--muted); font-size:var(--text-reading); }
 .workflow-stages button:hover { color:var(--blue); }
 .workflow-stages button::after { content:''; height:1px; background:var(--line); position:absolute; top:21px; left:calc(50% + 22px); width:calc(100% - 44px); }
 .workflow-stages button:last-child::after { content:none; }
@@ -194,13 +190,12 @@
 }
 
 /* A short desktop keeps the same reading sizes and connected silhouettes, with
-   tighter shared spacing. The intro may scroll away; the stages still fit. */
+   tighter shared spacing around the stages. */
 @media(min-width:1101px) and (max-height:1100px) {
   .workflow-sequence { --block-gap:var(--space-6); --heading-gap:var(--space-6); --content-gap:var(--space-3); --sequence-puzzle-padding:var(--space-8); --sequence-puzzle-cross-radius:16px; --sequence-puzzle-cross-neck:8px; }
 }
 
-/* Narrow screens have a reading flow of their own. No pinned scenes, tall
-   comparison sliders or autoplay competing with a finger scrolling the page. */
+/* Narrow screens use disclosures and an on-demand hero picker. */
 @media(max-width:1100px) {
   .hero-desktop-title, .hero-story-detail { display:none; }
   .hero-mobile-title { display:block; }

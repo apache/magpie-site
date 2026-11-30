@@ -2,43 +2,71 @@ import { test, expect, installPausedClock } from './fixtures.mjs';
 import { measureLayout } from './layout.mjs';
 
 export function criticalProgressionTests() {
-  for(const viewport of [{width:1524,height:1180},{width:1440,height:900},{width:1280,height:800},{width:1366,height:768}]) test(`both walkthroughs retain wheel progression at ${viewport.width} × ${viewport.height}`,async({page})=>{
-    await page.setViewportSize(viewport);
+  for (const [name, nextHeading] of [['security','#choose-work-title'],['software','#setup-utilities-title']]) test(`${name} card body scrolls with the page without changing stages`, async ({page}) => {
+    await page.setViewportSize({width:1524,height:1180});
     await page.emulateMedia({reducedMotion:'no-preference'});
     await page.goto('/');
     await expect(page.locator('astro-island[ssr][client=load]')).toHaveCount(0);
-    await page.evaluate(()=>document.fonts.ready);
-    for(const name of ['security','software']) {
-      const scene=page.locator(`.${name}-workbench`).locator('..'), tabs=scene.getByRole('tab');
-      await expect(scene).toHaveAttribute('data-scroll-driven','true');
-      // Enter from ordinary page scrolling before touching any stage control.
-      await page.mouse.move(viewport.width-10,viewport.height/2);
-      await page.mouse.wheel(0,await scene.evaluate((el,height)=>el.getBoundingClientRect().top-height/3,viewport.height));
-      await expect(tabs.first()).toHaveAttribute('aria-selected','true');
-      await page.mouse.wheel(0,600);
-      await expect(tabs.first()).toHaveAttribute('aria-selected','false');
-      await tabs.first().click(); const start=await page.evaluate(()=>scrollY);
-      await tabs.last().click(); const end=await page.evaluate(()=>scrollY);
-      const step=(end-start)/5;
-      expect(step).toBeGreaterThan(0);
-      await tabs.first().click();
-      await page.mouse.move(viewport.width-10,viewport.height/2);
-      for(const index of [1,2,3,4,5,4,3,2,1,0]) {
-        await page.mouse.wheel(0,index>Number((await scene.getByRole('tab',{selected:true}).getAttribute('id')).split('-').at(-1))?step:-step);
-        await expect(tabs.nth(index)).toHaveAttribute('aria-selected','true');
-        await expect(scene.getByRole('tablist')).toBeInViewport({ratio:1});
-        await expect(scene.locator('[role=tabpanel]:not([inert])')).toBeInViewport({ratio:1});
-        if(viewport.height===1180) await expect(scene.locator('.lifecycle-heading')).toBeInViewport({ratio:1});
-      }
-      expect(await scene.locator('.sequence-window').evaluate(el=>el.scrollLeft)).toBe(0);
-      await tabs.first().focus();
-      await page.keyboard.press('End');
-      await expect(tabs.last()).toHaveAttribute('aria-selected','true');
-      await expect(scene.getByRole('tablist')).toBeInViewport({ratio:1});
-      await expect.poll(()=>page.evaluate(measureLayout)).toEqual([]);
-      await page.screenshot({path:`.builds/visual/progression-${name}-${viewport.width}-${viewport.height}.png`});
-    }
+    await page.evaluate(() => document.fonts.ready);
+    const workbench = page.locator(`.${name}-workbench`);
+    const card = workbench.locator('[role=tabpanel]:not([inert]) .workflow-card').first();
+    const selected = workbench.getByRole('tab',{selected:true});
+    const position = () => workbench.locator('.sequence-content').evaluate(el => ({
+      documentY:scrollY, contentTop:el.getBoundingClientRect().top,
+      stage:el.closest('.workflow-sequence-content').querySelector('[aria-selected=true]').textContent.trim(),
+    }));
+    await workbench.evaluate(el => scrollBy({top:el.getBoundingClientRect().top-220,behavior:'instant'}));
+    await expect(workbench.getByRole('tab').first()).toHaveAttribute('aria-selected','true');
+    await card.hover();
+    const before = await position();
+    await page.mouse.wheel(0,360);
+    await expect.poll(async () => (await position()).documentY).toBeGreaterThanOrEqual(before.documentY+359);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const after = await position();
+    expect(after.stage,`Wheel over card body: ${JSON.stringify({before,after})}`).toBe(before.stage);
+    expect(before.contentTop-after.contentTop).toBeGreaterThanOrEqual(359);
+    await expect(selected).toHaveAttribute('id',await workbench.getByRole('tab').first().getAttribute('id'));
+    const remaining = await workbench.evaluate(el => el.getBoundingClientRect().bottom);
+    await page.mouse.move(1514,680);
+    await page.mouse.wheel(0,Math.max(120,remaining-160));
+    await expect(page.locator(nextHeading)).toBeInViewport();
+    expect((await position()).stage).toBe(before.stage);
   });
+
+  for (const viewport of [{width:1524,height:1180},{width:1440,height:900},{width:1280,height:800},{width:1366,height:768}]) {
+    test(`both walkthroughs show their controls and cards at ${viewport.width} × ${viewport.height}`, async ({page}) => {
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await page.goto('/');
+      await expect(page.locator('astro-island[ssr][client=load]')).toHaveCount(0);
+      await page.evaluate(() => document.fonts.ready);
+      for (const name of ['security','software']) {
+        const workbench = page.locator(`.${name}-workbench`);
+        const controls = workbench.getByRole('tablist');
+        const currentPanel = workbench.locator('[role=tabpanel]:not([inert])');
+        await controls.evaluate(el => {
+          const header = document.querySelector('.site-header').getBoundingClientRect().bottom;
+          scrollBy({top:el.getBoundingClientRect().top-header-16,behavior:'instant'});
+        });
+        const y = await page.evaluate(() => scrollY);
+        const tab = await controls.getByRole('tab').last().boundingBox();
+        await page.mouse.click(tab.x+tab.width/2,tab.y+tab.height/2);
+        await expect(controls.getByRole('tab').last()).toHaveAttribute('aria-selected','true');
+        await expect(controls).toBeInViewport({ratio:1});
+        await expect(currentPanel).toBeInViewport({ratio:1});
+        await expect(workbench.getByRole('button',{name:/^Previous/})).toBeInViewport({ratio:1});
+        expect(await page.evaluate(() => scrollY)).toBe(y);
+        expect(await workbench.locator('.sequence-window').evaluate(el => el.scrollLeft)).toBe(0);
+        await expect.poll(() => page.evaluate(measureLayout)).toEqual([]);
+        if (viewport.height === 1180) {
+          await workbench.locator('.lifecycle-heading').evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+          await expect(workbench.locator('.lifecycle-heading')).toBeInViewport({ratio:1});
+          await workbench.evaluate(el => scrollBy({top:el.getBoundingClientRect().top-110,behavior:'instant'}));
+        }
+        await page.screenshot({path:`.builds/visual/progression-${name}-${viewport.width}-${viewport.height}.png`});
+      }
+    });
+  }
 
   test('critical progression: content changes animate subtly and respect reduced motion', async ({page}) => {
     await page.setViewportSize({width:1440,height:1000});
@@ -78,68 +106,44 @@ export function criticalProgressionTests() {
     }
   });
 
-  test('critical progression: arrows follow the visible sequence without clicking it first', async ({page}) => {
-    const widgets = [
-      ['.workflow-reel','.reel-dot','aria-pressed'],
-      ['.security-workbench .workflow-sequence-content','[role=tab]','aria-selected'],
-      ['.software-workbench .workflow-sequence-content','[role=tab]','aria-selected'],
-    ];
-    for (const mode of [{width:1524,height:1495,motion:'no-preference'},{width:1524,height:700,motion:'no-preference'},{width:1280,height:900,motion:'reduce'}]) {
-      await page.setViewportSize({width:mode.width,height:mode.height});
-      await page.emulateMedia({reducedMotion:mode.motion});
+  test.describe('hero keyboard ownership', () => {
+    test.use({heroRandom:0.5});
+    test('critical progression: the visible hero retains its keyboard shortcuts', async ({page}) => {
+      await page.emulateMedia({reducedMotion:'reduce'});
       await page.goto('/');
       await expect(page.locator('astro-island[ssr][client=load]')).toHaveCount(0);
+      const hero = page.locator('.workflow-reel');
+      const dots = hero.locator('.reel-dot');
+      // The non-default stage proves the post-hydration selection effect ran.
+      await expect(dots.nth(4)).toHaveAttribute('aria-pressed','true');
+      await page.evaluate(() => document.fonts.ready);
+      await hero.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
-      for (const [selector,control,attribute] of widgets) {
-        const panel = page.locator(selector), controls = panel.locator(control);
-        await page.mouse.move(mode.width-10,mode.height/2);
-        await page.mouse.wheel(0,await panel.evaluate(el => el.getBoundingClientRect().top-120));
-        await expect.poll(() => panel.evaluate(el => {
-          const r = el.getBoundingClientRect();
-          return (Math.min(innerHeight,r.bottom)-Math.max(80,r.top))/Math.min(innerHeight-80,r.height);
-        })).toBeGreaterThan(.5);
-        // Read the selection only once scrolling has stopped: on a slow runner
-        // the wheel scroll can still be landing when the widget is in view,
-        // and in a scroll-driven sequence it moves the selection as it lands.
-        await page.evaluate(() => new Promise(resolve => {
-          let last = scrollY, still = 0;
-          const frame = () => {
-            if (scrollY === last) still += 1; else { still = 0; last = scrollY; }
-            if (still >= 10) resolve(); else requestAnimationFrame(frame);
-          };
-          requestAnimationFrame(frame);
-        }));
-        const before = await controls.evaluateAll((nodes,attribute) => nodes.findIndex(el => el.getAttribute(attribute) === 'true'),attribute);
-        const next = (before+1) % await controls.count();
-        await page.keyboard.press('ArrowRight');
-        await expect(controls.nth(next)).toHaveAttribute(attribute,'true');
-        await page.keyboard.press('ArrowLeft');
-        await expect(controls.nth(before)).toHaveAttribute(attribute,'true');
-        // Scrolling to the next widget intentionally leaves focus in the old
-        // one. An offscreen control must not keep ownership of arrow keys.
-      }
-      const lifecycle = page.locator('.software-workbench [role=tab][aria-selected=true]');
-      const selected = await lifecycle.getAttribute('id');
-      await page.evaluate(() => {
+      const before = await dots.evaluateAll(nodes => nodes.findIndex(el => el.getAttribute('aria-pressed') === 'true'));
+      await page.keyboard.press('ArrowRight');
+      await expect(dots.nth((before+1) % await dots.count())).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await expect(dots.nth(before)).toHaveAttribute('aria-pressed','true');
+
+      await hero.evaluate(el => {
         const field = document.createElement('input');
-        field.id = 'keyboard-edit-fixture'; field.value = 'abcd';
-        field.style.cssText = 'position:fixed;top:100px;left:20px;z-index:100';
-        document.body.append(field);
+        field.id = 'keyboard-edit-fixture';
+        field.value = 'abcd';
+        el.append(field);
       });
-      const field = page.locator('#keyboard-edit-fixture');
+      const field = hero.locator('#keyboard-edit-fixture');
       await field.focus();
       await field.evaluate(el => el.setSelectionRange(0,0));
-      await field.press('ArrowRight');
-      expect(await field.evaluate(el => el.selectionStart)).toBe(1);
-      await expect(lifecycle).toHaveAttribute('id',selected);
-      await field.evaluate(el => el.remove());
-      // Focus must not introduce an unrelated scroll-driven stage change.
-      const scrollBeforeFocus=await page.evaluate(()=>scrollY);
-      await page.locator('.theme-toggle').evaluate(el=>el.focus({preventScroll:true}));
-      expect(await page.evaluate(()=>scrollY)).toBe(scrollBeforeFocus);
       await page.keyboard.press('ArrowRight');
-      await expect(lifecycle).toHaveAttribute('id',selected);
-    }
+      expect(await field.evaluate(el => el.selectionStart)).toBe(1);
+      await expect(dots.nth(before)).toHaveAttribute('aria-pressed','true');
+      await field.evaluate(el => el.remove());
+
+      await page.locator('.theme-toggle').evaluate(el => el.focus({preventScroll:true}));
+      await page.keyboard.press('ArrowRight');
+      await expect(dots.nth(before)).toHaveAttribute('aria-pressed','true');
+    });
   });
 
   test('critical progression: every hero slide, autoplay loop, hover, focus and manual selection', async ({page}) => {
@@ -234,6 +238,66 @@ export function criticalProgressionTests() {
     });
   });
 
+  test.describe('walkthrough touch input', () => {
+    test.use({hasTouch:true, isMobile:true});
+    for (const width of [430,1440]) test(`touch scroll and zoom stay native at ${width}px`, async ({page}) => {
+      await page.setViewportSize({width,height:920});
+      await page.goto('/');
+      await expect(page.locator('astro-island[ssr][client=load]')).toHaveCount(0);
+      const input = await page.context().newCDPSession(page);
+      const touch = (type, touchPoints) => input.send('Input.dispatchTouchEvent',{type,touchPoints});
+      const position = () => page.evaluate(() => scrollY);
+      const center = async target => {
+        await target.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+        const {x,y,width,height} = await target.boundingBox();
+        return {x:Math.round(x+width/2), y:Math.round(y+height/2)};
+      };
+      for (const selector of ['.security-walkthrough','.software-lifecycle']) {
+        const scene = page.locator(selector);
+        const narrow = width <= 1100;
+        const summaries = scene.locator('.mobile-workflow > summary');
+        const tabs = scene.getByRole('tab');
+        const control = (narrow ? summaries : tabs).first();
+        if (narrow) await control.tap();
+        const card = narrow ? scene.locator('.mobile-workflow[open] .mobile-workflow-body').first() : scene.locator('[role=tabpanel]:not([inert]) .workflow-card').first();
+        const stillFirst = () => narrow ? expect(scene.locator('.mobile-workflow').first()).toHaveAttribute('open','') : expect(tabs.first()).toHaveAttribute('aria-selected','true');
+        for (const target of [card,control]) {
+          const point = await center(target);
+          const y = await position();
+          await touch('touchStart',[point]);
+          for (const distance of [24,60,110,160,220]) {
+            await touch('touchMove',[{x:point.x,y:point.y-distance}]);
+          }
+          await touch('touchEnd',[]);
+          await expect.poll(position).toBeGreaterThan(y+100);
+          await stillFirst();
+        }
+
+        const point = await center(control);
+        const fingers = distance => [{x:point.x-distance,y:point.y,id:0},{x:point.x+distance,y:point.y,id:1}];
+        await touch('touchStart',fingers(24));
+        for (const distance of [35,50,70,90]) await touch('touchMove',fingers(distance));
+        await touch('touchEnd',[]);
+        await expect.poll(() => page.evaluate(() => visualViewport.scale)).toBeGreaterThan(1.2);
+        await stillFirst();
+        await input.send('Emulation.setPageScaleFactor',{pageScaleFactor:1});
+        await (narrow ? summaries : tabs).nth(1).tap();
+        if (narrow) {
+          const open = scene.locator('.mobile-workflow').nth(1);
+          await expect(open).toHaveAttribute('open','');
+          const point = await center(open.locator('.mobile-workflow-body').first());
+          await page.mouse.move(point.x,point.y);
+          const y = await position();
+          await page.mouse.wheel(0,160);
+          await expect.poll(position).toBeGreaterThanOrEqual(y+159);
+          await expect(open).toHaveAttribute('open','');
+        } else {
+          await expect(tabs.nth(1)).toHaveAttribute('aria-selected','true');
+        }
+      }
+    });
+  });
+
   // One scene's stage controls, three ways: each its own test, so none of them
   // runs the whole sequence alone, which on the dev server on a one-CPU runner
   // took up to two minutes and ran out of time.
@@ -246,17 +310,11 @@ export function criticalProgressionTests() {
       const scene = page.locator(selector), tabs = scene.getByRole('tablist',{name}).getByRole('tab');
       const count = await tabs.count();
       expect(count).toBeGreaterThan(1);
-      await expect(scene).toHaveAttribute('data-scroll-driven','true');
       const selected = async index => {
         await expect(tabs.nth(index)).toHaveAttribute('aria-selected','true');
         await expect(scene.locator('[role=tabpanel]:not([inert])')).toHaveCount(1);
         await expect(scene.locator('[role=tabpanel]:not([inert])')).toHaveAttribute('id',await tabs.nth(index).getAttribute('aria-controls'));
         await expect(scene.locator('[role=tabpanel]:not([inert])')).toBeVisible();
-        if (await scene.getAttribute('data-scroll-layout') === 'full') {
-          const title = scene.locator('.lifecycle-heading > :is(h2,h3)');
-          await expect(title).toBeInViewport({ratio:1});
-          expect(await title.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(80);
-        }
         if (selector === '.software-lifecycle') {
           const panel = scene.locator('[role=tabpanel]:not([inert])');
           expect(await panel.locator('.workflow-card').evaluateAll(nodes => nodes.map(el => el.dataset.cardTone))).toEqual(['manual','prepared','result']);
@@ -288,15 +346,18 @@ export function criticalProgressionTests() {
       await page.keyboard.press('ArrowRight'); await selected(0);
       await page.keyboard.press('ArrowLeft'); await selected(count-1);
       await page.keyboard.press('Home'); await selected(0);
-      // The same keys work from the stage content, not only its tab button.
-      await scene.locator('[role=tabpanel]:not([inert])').focus();
-      await expect(scene.locator('[role=tabpanel]:not([inert])')).toBeFocused();
-      await page.keyboard.press('ArrowLeft'); await selected(count-1);
-      await expect(tabs.last()).toBeFocused();
-      await scene.locator('[role=tabpanel]:not([inert])').focus();
-      await page.keyboard.press('ArrowRight'); await selected(0);
-      await expect(tabs.first()).toBeFocused();
-      await page.keyboard.press('Shift+ArrowRight'); await selected(0);
+      const panel = scene.locator('[role=tabpanel]:not([inert])');
+      await panel.focus();
+      await expect(panel).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await selected(0);
+      await expect(panel).toBeFocused();
+      await page.keyboard.press('End');
+      await expect.poll(() => page.evaluate(() => scrollY+innerHeight)).toBeGreaterThanOrEqual(await page.evaluate(() => document.documentElement.scrollHeight-1));
+      await selected(0);
+      await tabs.first().focus();
+      await page.keyboard.press('Shift+ArrowRight');
+      await selected(0);
       const controlName = selector === '.security-walkthrough' ? 'security stage' : 'workflow';
       const previous = scene.getByRole('button',{name:`Previous ${controlName}`,exact:true});
       const next = scene.getByRole('button',{name:new RegExp(`^Next ${controlName}`)});
@@ -304,21 +365,125 @@ export function criticalProgressionTests() {
       for (let i=1;i<count;i++) { await next.click(); await selected(i); }
       await expect(next).toBeDisabled();
       for (let i=count-2;i>=0;i--) { await previous.click(); await selected(i); }
+      await next.focus();
+      const y = await page.evaluate(() => scrollY);
+      await page.keyboard.press('End');
+      await selected(count-1);
+      await expect(previous).toBeFocused();
+      await expect(previous).toBeInViewport({ratio:1});
+      expect(await previous.evaluate(el => el.matches(':focus-visible'))).toBe(true);
+      await page.keyboard.press('Home');
+      await selected(0);
+      await expect(next).toBeFocused();
+      expect(await page.evaluate(() => scrollY)).toBe(y);
+
+      await tabs.nth(1).focus();
+      await page.keyboard.press('Enter');
+      await selected(1);
+      await page.evaluate(() => scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+      await page.keyboard.press('Home');
+      await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+      await selected(1);
+
+      await page.setViewportSize({width:1160,height:500});
+      await tabs.nth(2).click();
+      await tabs.nth(2).evaluate(el => scrollBy({top:el.getBoundingClientRect().bottom-innerHeight-12,behavior:'instant'}));
+      await page.keyboard.press('ArrowRight');
+      await selected(3);
+      await expect(tabs.nth(3)).toBeFocused();
+      await expect(tabs.nth(3)).toBeInViewport({ratio:1});
     });
 
-    test(`critical progression: ${name}, wheel scrolling`, async ({page}) => {
-      const {tabs, count, selected} = await open(page);
-      // Actual wheel scrolling must reveal every stage, then reverse cleanly.
-      await tabs.first().click();
-      const start = await page.evaluate(() => scrollY);
-      await tabs.last().click();
-      const end = await page.evaluate(() => scrollY);
-      const step = (end-start)/(count-1);
-      expect(step).toBeGreaterThan(0);
-      await tabs.first().click();
-      await page.mouse.move(1500,800);
-      for (let i=1;i<count;i++) { await page.mouse.wheel(0,step); await selected(i); }
-      for (let i=count-2;i>=0;i--) { await page.mouse.wheel(0,-step); await selected(i); }
+    test(`critical progression: ${name}, wheel on controls`, async ({page}) => {
+      const {scene, tabs, count, selected} = await open(page);
+      const tablist = scene.getByRole('tablist');
+      const position = () => page.evaluate(() => scrollY);
+      const park = async () => {
+        await tablist.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+        await tabs.first().hover();
+      };
+      const separateGesture = () => page.waitForTimeout(240);
+      await park();
+      let y = await position();
+      await page.mouse.wheel(0,-120);
+      await expect.poll(position).toBeLessThanOrEqual(y-119);
+      await selected(0);
+
+      await park();
+      await separateGesture();
+      y = await position();
+      // Supply hardware timestamps so runner latency cannot split this burst.
+      const input = await page.context().newCDPSession(page);
+      const point = await tabs.first().boundingBox();
+      const start = Date.now()/1000;
+      for (const [index,deltaY] of [110,75,35,12].entries()) {
+        await input.send('Input.dispatchMouseEvent',{
+          type:'mouseWheel',x:point.x+point.width/2,y:point.y+point.height/2,
+          deltaX:0,deltaY,timestamp:start+index*.02,
+        });
+      }
+      await selected(1);
+      expect(await position()).toBe(y);
+      for (let index=2; index<count; index++) {
+        await separateGesture();
+        await page.mouse.wheel(0,100);
+        await selected(index);
+        expect(await position()).toBe(y);
+      }
+      // The second outward event belongs to the same burst at the last stage.
+      await page.mouse.wheel(0,120);
+      await expect.poll(position).toBeGreaterThanOrEqual(y+119);
+      await selected(count-1);
+
+      await park();
+      y = await position();
+      for (let index=count-2; index>=1; index--) {
+        await separateGesture();
+        await page.mouse.wheel(0,-100);
+        await selected(index);
+        expect(await position()).toBe(y);
+      }
+
+      const nextButton = scene.getByRole('button',{name:/^Next/});
+      await nextButton.hover();
+      await separateGesture();
+      y = await position();
+      await page.mouse.wheel(0,120);
+      await selected(2);
+      expect(await position()).toBe(y);
+      const button = await nextButton.boundingBox();
+      const gap = {x:button.x-8,y:button.y+button.height/2};
+      await page.mouse.move(gap.x,gap.y);
+      // A browser may keep dispatching a gesture to the original button.
+      const uncancelled = await nextButton.evaluate((el,{x,y}) => el.dispatchEvent(new WheelEvent('wheel',{
+        bubbles:true,cancelable:true,clientX:x,clientY:y,deltaY:120,
+      })),gap);
+      expect(uncancelled).toBe(true);
+      await page.mouse.wheel(0,120);
+      await expect.poll(position).toBeGreaterThanOrEqual(y+119);
+      await selected(2);
+
+      await park();
+      await page.evaluate(() => {
+        window.addEventListener('wheel', event => {
+          document.body.dataset.modifiedWheelPrevented = String(event.defaultPrevented);
+        }, {once:true});
+      });
+      await page.keyboard.down('Control');
+      await page.mouse.wheel(0,120);
+      await page.keyboard.up('Control');
+      await expect(page.locator('body')).toHaveAttribute('data-modified-wheel-prevented','false');
+      await selected(2);
+      await park();
+      for (const index of [1,0]) {
+        await separateGesture();
+        await page.mouse.wheel(0,-100);
+        await selected(index);
+      }
+      y = await position();
+      await page.mouse.wheel(0,-120);
+      await expect.poll(position).toBeLessThanOrEqual(y-119);
+      await selected(0);
     });
 
     test(`critical progression: ${name}, responsive modes`, async ({page}) => {
@@ -326,7 +491,6 @@ export function criticalProgressionTests() {
       for (const mode of [{width:320,height:900,motion:'no-preference'},{width:1524,height:500,motion:'no-preference'},{width:1524,height:1495,motion:'reduce'}]) {
         await page.setViewportSize({width:mode.width,height:mode.height});
         await page.emulateMedia({reducedMotion:mode.motion});
-        await expect(scene).toHaveAttribute('data-scroll-driven','false');
         if(mode.width<=1100) {
           const rows=scene.locator('.mobile-workflow');
           for(let i=0;i<count;i++) {
@@ -338,7 +502,7 @@ export function criticalProgressionTests() {
           continue;
         }
         for (let i=0;i<count;i++) { await tabs.nth(i).click(); await selected(i); }
-        await scene.locator('[role=tabpanel]:not([inert])').focus();
+        await tabs.last().focus();
         await page.keyboard.press('ArrowRight'); await selected(0);
         await page.keyboard.press('End'); await selected(count-1);
         await page.keyboard.press('Home'); await selected(0);

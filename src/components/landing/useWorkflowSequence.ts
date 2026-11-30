@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 
 const keyboardPanels = new Set<HTMLElement>();
 
-// One keyboard convention for the hero, skill families and security story.
+// The hero and both walkthroughs use the same stage keys.
 function workflowKeyIndex(event: KeyboardEvent, index: number, count: number) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const target = event.target;
@@ -13,73 +13,85 @@ function workflowKeyIndex(event: KeyboardEvent, index: number, count: number) {
   if (event.key === "ArrowRight") return (index + 1) % count;
 }
 
-// Each independent walkthrough explains itself through scrolling when it fits
-// below the header. Let the introduction scroll away when only the stage fits;
-// never discard progression merely because its introduction makes it taller.
-export function useWorkflowSequence(count: number, tabPrefix: string) {
+const stageTabs = ".workflow-stages > button";
+const stepButtons = ".sequence-body > button";
+const walkthroughControls = `${stageTabs}, ${stepButtons}`;
+// WheelEvent does not identify gestures, so keep the lock until the stream goes quiet.
+const wheelQuietPeriod = 180;
+
+export function useWorkflowSequence(count: number) {
   const [active, setActive] = useState(0);
-  const [scrollLayout, setScrollLayout] = useState<"full" | "content" | "flow">("flow");
-  const scrollDriven = scrollLayout !== "flow";
-  const sceneRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const introHeightRef = useRef(0);
-  const stepRef = useRef(220);
-  const pinTopRef = useRef(104);
+  const lastWheelAt = useRef(-Infinity);
+  const focusAfterSelection = useRef<HTMLButtonElement | undefined>(undefined);
 
-  useEffect(() => {
-    const scene = sceneRef.current, panel = panelRef.current, content = contentRef.current;
-    const intro = panel?.firstElementChild as HTMLElement | null;
-    if (!scene || !panel || !content || !intro) return;
-    const media = matchMedia("(min-width: 1101px) and (prefers-reduced-motion: no-preference)");
-    let frame = 0, driven = false;
-    const update = () => {
-      if (!driven) return;
-      const distance = pinTopRef.current - scene.getBoundingClientRect().top - introHeightRef.current;
-      setActive(Math.max(0, Math.min(count - 1, Math.round(distance / stepRef.current))));
-    };
-    const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(update); };
-    const measure = () => {
-      const introHeight = intro.offsetHeight + parseFloat(getComputedStyle(intro).marginBottom);
-      const fullHeight = introHeight + content.offsetHeight;
-      const headerHeight = document.querySelector(".site-header")?.getBoundingClientRect().height ?? 80;
-      const available = innerHeight - headerHeight - 32;
-      const layout = !media.matches ? "flow" : fullHeight <= available ? "full" : content.offsetHeight <= available ? "content" : "flow";
-      driven = layout !== "flow";
-      setScrollLayout(layout);
-      introHeightRef.current = layout === "content" ? introHeight : 0;
-      const pinnedHeight = layout === "content" ? content.offsetHeight : fullHeight;
-      pinTopRef.current = Math.max(headerHeight + 16, (innerHeight - pinnedHeight + headerHeight) / 2);
-      scene.style.setProperty("--scene-top", `${pinTopRef.current}px`);
-      stepRef.current = Math.min(260, Math.max(180, innerHeight * .22));
-      scene.style.height = driven ? `${fullHeight + stepRef.current * (count - .5)}px` : "auto";
-      update();
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(intro);
-    observer.observe(content);
-    media.addEventListener("change", measure);
-    window.addEventListener("resize", measure);
-    window.addEventListener("scroll", schedule, {passive:true});
-    measure();
-    return () => {
-      observer.disconnect(); cancelAnimationFrame(frame);
-      media.removeEventListener("change", measure);
-      window.removeEventListener("resize", measure);
-      window.removeEventListener("scroll", schedule);
-    };
-  }, [count]);
-
-  useEffect(() => {
-    const tab = document.getElementById(`${tabPrefix}${active}`), rail = tab?.parentElement;
-    if (tab && rail && rail.scrollWidth > rail.clientWidth) rail.scrollTo({left:tab.offsetLeft - rail.offsetLeft - (rail.clientWidth - tab.offsetWidth) / 2, behavior:"instant"});
-  }, [active, tabPrefix]);
   const select = (index: number) => {
+    if (index === active) return;
+    focusAfterSelection.current = undefined;
+    if (index === 0 || index === count - 1) {
+      const [previous, next] = contentRef.current?.querySelectorAll<HTMLButtonElement>(stepButtons) ?? [];
+      const [disabled, other] = index === 0 ? [previous, next] : [next, previous];
+      if (disabled && document.activeElement === disabled) focusAfterSelection.current = other;
+    }
     setActive(index);
-    if (scrollDriven && sceneRef.current) scrollTo({top:sceneRef.current.getBoundingClientRect().top + scrollY + introHeightRef.current - pinTopRef.current + index * stepRef.current, behavior:"instant"});
   };
-  useWorkflowKeyboard(contentRef, active, count, select, '[role="tab"]');
-  return {active, scrollDriven, scrollLayout, sceneRef, panelRef, contentRef, select};
+
+  useEffect(() => {
+    focusAfterSelection.current?.focus({preventScroll:true});
+    focusAfterSelection.current = undefined;
+  }, [active]);
+
+  const wheel = useEffectEvent((event: WheelEvent) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    // Later wheel events can retain the first target after the pointer has moved.
+    const control = document.elementFromPoint(event.clientX, event.clientY)?.closest(walkthroughControls);
+    if (!control || !contentRef.current?.contains(control)) return;
+
+    const newGesture = event.timeStamp - lastWheelAt.current >= wheelQuietPeriod;
+    lastWheelAt.current = event.timeStamp;
+    const next = active + Math.sign(event.deltaY);
+    if (next < 0 || next >= count || !event.cancelable) return;
+
+    event.preventDefault();
+    if (newGesture) select(next);
+  });
+
+  const keydown = useEffectEvent((event: KeyboardEvent) => {
+    const control = event.target instanceof HTMLButtonElement && event.target;
+    if (!control || !control.matches(walkthroughControls) || event.defaultPrevented) return;
+    const next = workflowKeyIndex(event, active, count);
+    if (next === undefined) return;
+    const rect = control.getBoundingClientRect();
+    const headerBottom = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
+    if (rect.bottom <= headerBottom || rect.top >= innerHeight) return;
+
+    event.preventDefault();
+    select(next);
+    if (control.matches(stageTabs)) {
+      const tab = contentRef.current?.querySelectorAll<HTMLButtonElement>(stageTabs)[next];
+      if (!tab) return;
+      const target = tab.getBoundingClientRect();
+      if (target.top < headerBottom || target.bottom > innerHeight) {
+        tab.scrollIntoView({block:"nearest",behavior:"instant"});
+      }
+      tab.focus({preventScroll:true});
+    }
+  });
+
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content) return;
+    const controls = content.querySelectorAll<HTMLButtonElement>(walkthroughControls);
+    controls.forEach(control => control.addEventListener("wheel", wheel, {passive:false}));
+    content.addEventListener("keydown", keydown);
+    return () => {
+      controls.forEach(control => control.removeEventListener("wheel", wheel));
+      content.removeEventListener("keydown", keydown);
+    };
+  }, []);
+
+  return {active, contentRef, select};
 }
 
 // Scrolling does not move DOM focus. Let the sequence in view take over from

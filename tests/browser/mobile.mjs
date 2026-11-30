@@ -33,7 +33,6 @@ for (const width of [320,390,768,1024]) test(`mobile reading flow stays usable a
   await page.screenshot({path:`.builds/visual/mobile-hero-${width}.png`});
   for(const selector of ['.security-walkthrough','.software-lifecycle']) {
     const scene=page.locator(selector), rows=scene.locator('.mobile-workflow');
-    await expect(scene).toHaveAttribute('data-scroll-driven','false');
     await expect(scene.locator('.workflow-sequence-content')).toBeHidden();
     await expect(rows).toHaveCount(6);
     for(let i=0;i<6;i++) {
@@ -68,7 +67,6 @@ for (const width of [320,390,768,1024]) test(`mobile reading flow stays usable a
     await page.locator('#agent-isolation').screenshot({path:`.builds/visual/mobile-isolation-${width}.png`});
   }
   await page.setViewportSize({width:1440,height:900});
-  await expect(page.locator('.software-lifecycle')).toHaveAttribute('data-scroll-driven','true');
   await expect(page.locator('.software-lifecycle .mobile-workflows')).toBeHidden();
   await expect(page.locator('.software-lifecycle .workflow-sequence-content')).toBeVisible();
 });
