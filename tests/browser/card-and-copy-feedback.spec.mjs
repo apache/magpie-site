@@ -1,4 +1,4 @@
-import {test, expect} from './fixtures.mjs';
+import {test, expect, gotoInTheme} from './fixtures.mjs';
 import {mkdir} from 'node:fs/promises';
 import {measureLayout} from './layout.mjs';
 
@@ -28,8 +28,7 @@ test('copy blocks share a compact layout and copy only their text', async ({page
   await mkdir('.builds/visual',{recursive:true});
   for (const width of [375,1440]) for (const theme of ['light','dark']) {
     await page.setViewportSize({width,height:1100});
-    await page.goto('/start');
-    await page.evaluate(theme => localStorage.setItem('magpie-theme',theme),theme); await page.reload();
+    await gotoInTheme(page,'/start',theme);
     const blocks=page.locator('.install-code,.start-request');
     const styles=await blocks.evaluateAll(nodes => nodes.map(el => {
       const s=getComputedStyle(el); return [s.backgroundColor,s.borderRadius,s.padding];

@@ -1,4 +1,4 @@
-import {test,expect} from './fixtures.mjs';
+import {test,expect, gotoInTheme} from './fixtures.mjs';
 import {mkdir} from 'node:fs/promises';
 
 import {measurePuzzles} from './puzzles.mjs';
@@ -8,8 +8,7 @@ import {measureDesign} from './design.mjs';
 test('process puzzles mate only through Magpie on desktop and phones',async({page})=>{
   await mkdir('.builds/visual',{recursive:true});
   for(const width of [375,900,1440]) for(const theme of ['light','dark']) {
-    await page.setViewportSize({width,height:1100}); await page.goto('/');
-    await page.evaluate(theme=>localStorage.setItem('magpie-theme',theme),theme); await page.reload();
+    await page.setViewportSize({width,height:1100}); await gotoInTheme(page,'/',theme);
     if(width<=1100) await page.getByLabel('Try an example').selectOption('0');
     else await page.locator('.reel-dot').first().click();
     await expect(page.locator('.reel-flow.puzzle-flow')).toHaveCount(9);
