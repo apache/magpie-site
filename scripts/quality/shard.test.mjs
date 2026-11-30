@@ -31,7 +31,7 @@ test('listed tests keep listing order and their describe titles, not the file su
 
 test('every listed test lands in exactly one shard, whatever the shard count', () => {
   const tests = listedTests(report);
-  for (const total of [1, 2, 5, 12, 13]) {
+  for (const total of [1, 2, 5, 12, 13, 20]) {
     const seen = new Map();
     for (let current = 1; current <= total; current++) for (const t of assignShard(tests, { current, total })) {
       seen.set(testKey(t), (seen.get(testKey(t)) ?? 0) + 1);
