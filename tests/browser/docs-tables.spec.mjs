@@ -7,12 +7,13 @@ const docs = manifest.pages.map(p => p.route).filter(route => route.startsWith('
 
 // Short first-column labels keep to one line, and no table cell splits a word
 // (the page otherwise allows breaking anywhere). Measured on a phone, where
-// columns are narrowest.
-test('docs tables never split words, and short row labels stay on one line', async ({ page }) => {
-  test.slow();
+// columns are narrowest. Every docs page in one test took six minutes on a
+// one-CPU runner, half a shard; chunks of PAGES_PER_TEST spread across the
+// round-robin shards and each keeps the default timeout.
+const PAGES_PER_TEST = 20;
+for (let start = 0; start < docs.length; start += PAGES_PER_TEST) test(`docs tables never split words, and short row labels stay on one line (pages ${start + 1}–${Math.min(start + PAGES_PER_TEST, docs.length)})`, async ({ page }) => {
   await page.setViewportSize({ width:375, height:800 });
-  let tables = 0;
-  for (const route of docs) {
+  for (const route of docs.slice(start, start + PAGES_PER_TEST)) {
     await page.goto(route);
     const problems = await page.evaluate(() => {
       const out = [];
@@ -32,11 +33,15 @@ test('docs tables never split words, and short row labels stay on one line', asy
       return out;
     });
     expect(problems, route).toEqual([]);
-    tables += await page.locator('.docs-prose table').count();
   }
-  expect(tables).toBeGreaterThan(0);
-  // The legend that used to break "experimental" mid-word.
+});
+
+// The legend that used to break "experimental" mid-word. It also keeps the
+// sweep honest: if the selectors stop matching, this table is not found.
+test('the modes legend keeps "experimental" on one line', async ({ page }) => {
+  await page.setViewportSize({ width:375, height:800 });
   await page.goto('/docs/modes/');
+  expect(await page.locator('.docs-prose table').count()).toBeGreaterThan(0);
   const label = page.locator('.docs-prose td.table-label', { hasText:/^experimental$/ }).first();
   await expect(label).toBeVisible();
   // The cell is as tall as its row; what matters is that its text is one line.
