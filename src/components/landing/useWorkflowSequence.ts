@@ -16,13 +16,27 @@ function workflowKeyIndex(event: KeyboardEvent, index: number, count: number) {
 const stageTabs = ".workflow-stages > button";
 const stepButtons = ".sequence-body > button";
 const walkthroughControls = `${stageTabs}, ${stepButtons}`;
+const wheelTargets = `${walkthroughControls}, .sequence-content`;
 // WheelEvent does not identify gestures, so keep the lock until the stream goes quiet.
 const wheelQuietPeriod = 180;
+
+function cardsFitViewport(cards: HTMLElement) {
+  const rect = cards.getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const top = viewport?.offsetTop ?? 0;
+  const left = viewport?.offsetLeft ?? 0;
+  const headerBottom = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
+  const clearance = 16;
+  return rect.width > 0 && rect.height > 0 &&
+    rect.top >= Math.max(top, headerBottom) + clearance &&
+    rect.bottom <= top + (viewport?.height ?? innerHeight) - clearance &&
+    rect.left >= left && rect.right <= left + (viewport?.width ?? innerWidth);
+}
 
 export function useWorkflowSequence(count: number) {
   const [active, setActive] = useState(0);
   const contentRef = useRef<HTMLDivElement>(null);
-  const lastWheelAt = useRef(-Infinity);
+  const wheelGesture = useRef({lastEventAt: -Infinity, captured: false});
   const focusAfterSelection = useRef<HTMLButtonElement | undefined>(undefined);
 
   const select = (index: number) => {
@@ -42,18 +56,33 @@ export function useWorkflowSequence(count: number) {
   }, [active]);
 
   const wheel = useEffectEvent((event: WheelEvent) => {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-        Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-    // Later wheel events can retain the first target after the pointer has moved.
-    const control = document.elementFromPoint(event.clientX, event.clientY)?.closest(walkthroughControls);
-    if (!control || !contentRef.current?.contains(control)) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 
-    const newGesture = event.timeStamp - lastWheelAt.current >= wheelQuietPeriod;
-    lastWheelAt.current = event.timeStamp;
+    const gesture = wheelGesture.current;
+    const newGesture = event.timeStamp - gesture.lastEventAt >= wheelQuietPeriod;
+    gesture.lastEventAt = event.timeStamp;
+    if (!newGesture && !gesture.captured) return;
+
+    const content = contentRef.current;
+    // Later events can retain the first target after the pointer has moved.
+    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest(wheelTargets);
+    const cards = content?.querySelector<HTMLElement>(".sequence-content");
     const next = active + Math.sign(event.deltaY);
-    if (next < 0 || next >= count || !event.cancelable) return;
+    const startsVertically = Math.abs(event.deltaY) > Math.abs(event.deltaX);
+    if (event.defaultPrevented || !target || !content?.contains(target) || !cards || !cardsFitViewport(cards) ||
+        next < 0 || next >= count || !event.cancelable || (newGesture && !startsVertically)) {
+      if (gesture.captured) {
+        // Complete the slide before giving the same wheel input back to the page.
+        cards?.querySelector(".sequence-track")?.getAnimations().forEach(animation => {
+          if (animation instanceof CSSTransition && animation.transitionProperty === "transform") animation.finish();
+        });
+      }
+      gesture.captured = false;
+      return;
+    }
 
     event.preventDefault();
+    gesture.captured = true;
     if (newGesture) select(next);
   });
 
@@ -82,11 +111,11 @@ export function useWorkflowSequence(count: number) {
   useEffect(() => {
     const content = contentRef.current;
     if (!content) return;
-    const controls = content.querySelectorAll<HTMLButtonElement>(walkthroughControls);
-    controls.forEach(control => control.addEventListener("wheel", wheel, {passive:false}));
+    // Observe page scrolling too, so an existing gesture keeps its original axis.
+    window.addEventListener("wheel", wheel, {passive:false});
     content.addEventListener("keydown", keydown);
     return () => {
-      controls.forEach(control => control.removeEventListener("wheel", wheel));
+      window.removeEventListener("wheel", wheel);
       content.removeEventListener("keydown", keydown);
     };
   }, []);

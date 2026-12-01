@@ -270,9 +270,10 @@ Browser rules use a 2 CSS-pixel rounding tolerance:
   divergent shadows in both themes; fixtures include cards, charts and tables.
 - The software lifecycle and the detailed security example use two independent walkthroughs in ordinary page flow.
   Both share `WorkflowStages` with numbered 32px markers, selected and completed states, connector lines and keyboard navigation.
-  Scrolling over the cards, gaps and surrounding page leaves the selected stage alone.
-  The tabs and round arrow buttons change the stage in place, with an unmodified vertical wheel gesture over those buttons moving one stage per gesture.
-  An outward gesture at either endpoint scrolls the page immediately, as does wheeling off the controls.
+  Scrolling outside the card area and navigation controls leaves the selected stage alone.
+  A fresh, unmodified vertical wheel gesture over the card area, a stage tab or a round arrow button moves one stage in place when the entire card area fits below the header.
+  A gesture that starts by scrolling the page continues vertically as the cards move into view.
+  Moving the pointer away, losing the full view or wheeling outward at either endpoint completes the slide before page scrolling resumes.
   Touch scrolling and browser zoom retain their native behaviour across the walkthrough.
   At 1524 × 1180, 1440 × 900, 1280 × 800 and 1366 × 768, the stage tabs, active cards and arrow buttons fit under the header when brought into view.
   Shared compact spacing keeps body text at its normal reading size with full puzzle silhouettes and shadows.
@@ -352,8 +353,8 @@ Browser rules use a 2 CSS-pixel rounding tolerance:
   loop, hover/focus pause and resume, keyboard and touch selection, and live
   reduced-motion changes. Both walkthroughs exercise all stage tabs, keyboard
   wrapping/Home/End, round previous/next buttons and disabled endpoints.
-  In both development and production builds, real wheel events over card content move the document and leave the stage unchanged.
-  Wheel events over the controls advance and reverse through every stage, group momentum into one step, and return to native scrolling at endpoints or outside the controls.
+  In both development and production builds, real wheel events over the card area and controls advance and reverse stages in place.
+  The checks group momentum into one step and verify native scrolling at endpoints, outside the wheel targets and when the card area is partly outside the viewport.
   The browser checks also exercise touch scrolling, zoom input, resizing and reduced-motion layouts.
   Hover, focus and disabled controls are exercised across the homepage, installation, documentation, charts and demo.
 - Broken browser fixtures prove overflow, asymmetric margins, clipped labels,

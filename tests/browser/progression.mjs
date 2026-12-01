@@ -2,35 +2,57 @@ import { test, expect, installPausedClock } from './fixtures.mjs';
 import { measureLayout } from './layout.mjs';
 
 export function criticalProgressionTests() {
-  for (const [name, nextHeading] of [['security','#choose-work-title'],['software','#setup-utilities-title']]) test(`${name} card body scrolls with the page without changing stages`, async ({page}) => {
+  for (const [name, nextHeading] of [['security','#choose-work-title'],['software','#setup-utilities-title']]) test(`${name} card-area wheel keeps its axis and requires the cards to fit`, async ({page}) => {
     await page.setViewportSize({width:1524,height:1180});
-    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.emulateMedia({reducedMotion:'reduce'});
     await page.goto('/');
     await expect(page.locator('astro-island[ssr][client=load]')).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
     const workbench = page.locator(`.${name}-workbench`);
-    const card = workbench.locator('[role=tabpanel]:not([inert]) .workflow-card').first();
-    const selected = workbench.getByRole('tab',{selected:true});
-    const position = () => workbench.locator('.sequence-content').evaluate(el => ({
-      documentY:scrollY, contentTop:el.getBoundingClientRect().top,
-      stage:el.closest('.workflow-sequence-content').querySelector('[aria-selected=true]').textContent.trim(),
-    }));
-    await workbench.evaluate(el => scrollBy({top:el.getBoundingClientRect().top-220,behavior:'instant'}));
-    await expect(workbench.getByRole('tab').first()).toHaveAttribute('aria-selected','true');
-    await card.hover();
+    const cards = workbench.locator('.sequence-content');
+    const tabs = workbench.getByRole('tab');
+    const position = () => page.evaluate(() => scrollY);
+    const input = await page.context().newCDPSession(page);
+
+    await cards.evaluate(el => scrollBy({top:el.getBoundingClientRect().bottom-innerHeight-64,behavior:'instant'}));
+    const row = await cards.boundingBox();
+    const x = row.x+row.width/2, y = row.y+row.height/2;
+    expect(row.y+row.height).toBeGreaterThan(1180);
+    await page.mouse.move(x,y);
     const before = await position();
+    const start = Date.now()/1000;
+    const wheel = (deltaY,timestamp) => input.send('Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaX:0,deltaY,timestamp});
+    await wheel(120,start);
+    await expect.poll(position).toBeGreaterThanOrEqual(before+119);
+    await expect(tabs.first()).toHaveAttribute('aria-selected','true');
+    await expect(cards).toBeInViewport({ratio:1});
+    await wheel(40,start+.02);
+    await expect.poll(position).toBeGreaterThanOrEqual(before+159);
+    await expect(tabs.first()).toHaveAttribute('aria-selected','true');
+
+    await page.waitForTimeout(240);
+    const fullyVisible = await position();
     await page.mouse.wheel(0,360);
-    await expect.poll(async () => (await position()).documentY).toBeGreaterThanOrEqual(before.documentY+359);
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    const after = await position();
-    expect(after.stage,`Wheel over card body: ${JSON.stringify({before,after})}`).toBe(before.stage);
-    expect(before.contentTop-after.contentTop).toBeGreaterThanOrEqual(359);
-    await expect(selected).toHaveAttribute('id',await workbench.getByRole('tab').first().getAttribute('id'));
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected','true');
+    expect(Math.abs(await position()-fullyVisible)).toBeLessThanOrEqual(1);
+
+    await cards.evaluate(el => {
+      const headerBottom = document.querySelector('.site-header').getBoundingClientRect().bottom;
+      scrollBy({top:el.getBoundingClientRect().top-headerBottom+64,behavior:'instant'});
+    });
+    const clipped = await cards.boundingBox();
+    await page.mouse.move(clipped.x+clipped.width/2,clipped.y+clipped.height/2);
+    await page.waitForTimeout(240);
+    const beforeReverse = await position();
+    await page.mouse.wheel(0,-120);
+    await expect.poll(position).toBeLessThanOrEqual(beforeReverse-119);
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected','true');
+
     const remaining = await workbench.evaluate(el => el.getBoundingClientRect().bottom);
     await page.mouse.move(1514,680);
     await page.mouse.wheel(0,Math.max(120,remaining-160));
     await expect(page.locator(nextHeading)).toBeInViewport();
-    expect((await position()).stage).toBe(before.stage);
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected','true');
   });
 
   for (const viewport of [{width:1524,height:1180},{width:1440,height:900},{width:1280,height:800},{width:1366,height:768}]) {
@@ -396,11 +418,12 @@ export function criticalProgressionTests() {
 
     test(`critical progression: ${name}, wheel on controls`, async ({page}) => {
       const {scene, tabs, count, selected} = await open(page);
-      const tablist = scene.getByRole('tablist');
+      const cards = scene.locator('.sequence-content');
       const position = () => page.evaluate(() => scrollY);
       const park = async () => {
-        await tablist.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+        await cards.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
         await tabs.first().hover();
+        await expect(cards).toBeInViewport({ratio:1});
       };
       const separateGesture = () => page.waitForTimeout(240);
       await park();
@@ -425,15 +448,21 @@ export function criticalProgressionTests() {
       await selected(1);
       expect(await position()).toBe(y);
       for (let index=2; index<count; index++) {
+        if (index===count-1) await scene.evaluate(el => el.style.setProperty('--motion-slide','10s'));
         await separateGesture();
         await page.mouse.wheel(0,100);
         await selected(index);
         expect(await position()).toBe(y);
       }
-      // The second outward event belongs to the same burst at the last stage.
+      const track = scene.locator('.sequence-track');
+      const sliding = () => track.evaluate(el => el.getAnimations().some(animation => animation.transitionProperty==='transform' && animation.playState==='running'));
+      await expect.poll(sliding).toBe(true);
+      // Finish the slide before the next outward event moves the document.
       await page.mouse.wheel(0,120);
       await expect.poll(position).toBeGreaterThanOrEqual(y+119);
+      expect(await sliding()).toBe(false);
       await selected(count-1);
+      await scene.evaluate(el => el.style.removeProperty('--motion-slide'));
 
       await park();
       y = await position();

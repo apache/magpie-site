@@ -39,6 +39,7 @@ for (const width of [375, 1440]) test(`passive section URLs preserve navigation 
 });
 
 test('precise deep links survive layout and in-section interactions', async ({page}) => {
+  await page.setViewportSize({width:1440,height:1180});
   await page.goto('/?campaign=deep#security-example-title');
   await page.evaluate(() => document.fonts.ready);
   const phases = page.getByRole('tablist', {name:'Security lifecycle phases'});
