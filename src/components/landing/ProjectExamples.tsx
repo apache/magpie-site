@@ -32,9 +32,9 @@ function LifecycleExample({index, active, introduced}: {index:number; active:boo
 
 export function SoftwareLifecycle() {
   const puzzleIntroduced = useRef(false);
-  const {active, scrollDriven, scrollLayout, sceneRef, panelRef, contentRef, select} = useWorkflowSequence(lifecycle.length, "lifecycle-tab-");
-  return <div className="workflow-sequence software-lifecycle" ref={sceneRef} data-scroll-driven={scrollDriven} data-scroll-layout={scrollLayout}>
-    <div className="software-workbench" ref={panelRef}>
+  const {active, contentRef, select} = useWorkflowSequence(lifecycle.length);
+  return <div className="workflow-sequence software-lifecycle">
+    <div className="software-workbench">
       <div className="lifecycle-heading"><SectionHeading id="choose-work-title" target="how-it-works" level="h2">Skills for the work you do every day</SectionHeading><p>Magpie has dozens of skills for fixing bugs, reviewing code, preparing releases, and more. Pick the ones your project needs.</p></div>
       <div className="workflow-sequence-content" ref={contentRef}>
         <WorkflowStages phases={lifecycle} active={active} label="Software lifecycle phases" tabPrefix="lifecycle-tab-" panelPrefix="lifecycle-detail-" select={select} />

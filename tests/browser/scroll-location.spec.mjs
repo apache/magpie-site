@@ -1,6 +1,7 @@
 import { test, expect } from './fixtures.mjs';
 
 async function readSection(page, selector) {
+  await page.mouse.move(8,page.viewportSize().height/2);
   const delta = await page.locator(selector).evaluate(el => el.getBoundingClientRect().top - document.querySelector('.site-header').getBoundingClientRect().bottom - 12);
   await page.mouse.wheel(0, delta);
 }
@@ -38,12 +39,14 @@ for (const width of [375, 1440]) test(`passive section URLs preserve navigation 
 });
 
 test('precise deep links survive layout and in-section interactions', async ({page}) => {
+  await page.setViewportSize({width:1440,height:1180});
   await page.goto('/?campaign=deep#security-example-title');
   await page.evaluate(() => document.fonts.ready);
   const phases = page.getByRole('tablist', {name:'Security lifecycle phases'});
   await phases.getByRole('tab', {name:'Triage', exact:true}).click();
   await expect(phases.getByRole('tab', {name:'Triage', exact:true})).toHaveAttribute('aria-selected', 'true');
   await page.mouse.wheel(0, 100);
+  await expect(phases.getByRole('tab', {name:'Fix & test', exact:true})).toHaveAttribute('aria-selected', 'true');
   await expect(page).toHaveURL(/\?campaign=deep#security-example-title$/);
   await readSection(page, '#how-it-works');
   await expect(page).toHaveURL(/\?campaign=deep#how-it-works$/);

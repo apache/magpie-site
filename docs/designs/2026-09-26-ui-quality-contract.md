@@ -268,28 +268,19 @@ Browser rules use a 2 CSS-pixel rounding tolerance:
   light/dark theme values. Plain list rows and nested protection boundaries stay
   flat so lists and diagrams do not accumulate shadows. The rendered checker rejects missing or locally
   divergent shadows in both themes; fixtures include cards, charts and tables.
-- Software skill families and the detailed security example use two independent
-  scrolling walkthroughs. Both share `WorkflowStages`: numbered 32px markers,
-  selected/completed states, connector lines and keyboard navigation. Each panel
-  pins below the header when it fits the viewport; scrolling reveals every
-  stage in either direction. A tall desktop pins the title and introduction
-  with the stages. On shorter desktop windows, the introduction scrolls away
-  before the stage controls and content pin. Shared compact spacing keeps body
-  text at its normal reading size, with full puzzle silhouettes and shadows.
-  The introduction's height must never disable a stage area that fits.
-  At 1524 × 1180, 1440 × 900, 1280 × 800 and 1366 × 768 with normal motion, both
-  walkthroughs must advance through all six stages by real wheel scrolling and
-  reverse cleanly. Tabs, complete active card content and next-step controls
-  remain visible below the header; the tall layout also retains the heading.
-  Resizing between these layouts must preserve working scroll and keyboard
-  controls. Wide reduced-motion and genuinely too-short viewports (where
-  the stage content itself cannot fit) use ordinary page flow with the same
-  stage tabs and round arrow controls. At 1100px and below, both walkthroughs
-  instead offer six native disclosures in ordinary page flow, with no pinning
-  or horizontal slider. Opening another step closes the previous one; all work,
-  outcomes, manual comparisons and documentation links remain reachable.
-  Enter/Space and normal Tab navigation work without carousel keyboard handling. Never treat a typical laptop window as
-  this fallback merely because the full introduction cannot remain pinned.
+- The software lifecycle and the detailed security example use two independent walkthroughs in ordinary page flow.
+  Both share `WorkflowStages` with numbered 32px markers, selected and completed states, connector lines and keyboard navigation.
+  Scrolling outside the card area and navigation controls leaves the selected stage alone.
+  A fresh, unmodified vertical wheel gesture over the card area, a stage tab or a round arrow button moves one stage in place when the entire card area fits below the header.
+  A gesture that starts by scrolling the page continues vertically as the cards move into view.
+  Moving the pointer away, losing the full view or wheeling outward at either endpoint completes the slide before page scrolling resumes.
+  Touch scrolling and browser zoom retain their native behaviour across the walkthrough.
+  At 1524 × 1180, 1440 × 900, 1280 × 800 and 1366 × 768, the stage tabs, active cards and arrow buttons fit under the header when brought into view.
+  Shared compact spacing keeps body text at its normal reading size with full puzzle silhouettes and shadows.
+  Wide reduced-motion and shorter viewports retain the same stage controls in page flow.
+  At 1100px and below, each walkthrough offers six native disclosures.
+  Opening another step closes the previous one, and all work, outcomes, manual comparisons and documentation links remain reachable.
+  Enter, Space and Tab retain their native behaviour on those disclosures.
   The security walkthrough belongs inside the Airflow case-study article,
   following its result chart on the same sheet. The broader skill families follow
   in their own section. Every family retains its full problem/work/result
@@ -301,15 +292,12 @@ Browser rules use a 2 CSS-pixel rounding tolerance:
   autoplay model. Hover and keyboard focus pause rotation temporarily; selecting
   a dot stops it for the visit. System motion changes
   must not override that explicit selection. There is no separate play/pause button.
-  All three sequences share `useWorkflowKeyboard`: Left/Right wrap through items,
-  Home/End select the endpoints and focus follows the selected control. Keys
-  work from focused sequence content as well as navigation controls; modified
-  shortcuts and text-entry fields retain their normal behaviour. Without focus
-  inside a visible sequence, Left/Right control the most visible sequence after
-  scrolling; an off-screen tab cannot keep ownership.   Home/End still navigate the page outside sequences, and unrelated focused
-  controls keep their keys.
-  Keyboard
-  selection stops hero autoplay just like clicking a dot.
+  Left and Right wrap through stages, and Home and End select the endpoints.
+  For the walkthroughs, those shortcuts apply to visible, focused stage controls.
+  Focus follows the selected tab or stays on an enabled arrow button.
+  Modified shortcuts, card content and the rest of the page retain their usual behaviour.
+  The hero retains its own keyboard behaviour, including Left and Right when it is visible and focus is on the page.
+  Keyboard selection stops hero autoplay just like clicking a dot.
   On desktop, the hero and both walkthroughs share a 400ms horizontal slide with a stable
   content envelope. Panels remain assembled when switching stages: puzzle
   assembly and its faint sheen run only on the first introduction to a sequence.
@@ -365,12 +353,10 @@ Browser rules use a 2 CSS-pixel rounding tolerance:
   loop, hover/focus pause and resume, keyboard and touch selection, and live
   reduced-motion changes. Both walkthroughs exercise all stage tabs, keyboard
   wrapping/Home/End, round previous/next buttons and disabled endpoints.
-  Actual wheel scrolling must reveal every stage and reverse cleanly in tall
-  and laptop windows, in both development and production builds. Deployment
-  verification repeats the laptop interaction against the published preview.
-  Narrow, reduced-motion and windows too short for the stage content retain
-  usable controls in ordinary page flow. Hover/focus/disabled controls are
-  also exercised across homepage, installation, documentation, charts and demo.
+  In both development and production builds, real wheel events over the card area and controls advance and reverse stages in place.
+  The checks group momentum into one step and verify native scrolling at endpoints, outside the wheel targets and when the card area is partly outside the viewport.
+  The browser checks also exercise touch scrolling, zoom input, resizing and reduced-motion layouts.
+  Hover, focus and disabled controls are exercised across the homepage, installation, documentation, charts and demo.
 - Broken browser fixtures prove overflow, asymmetric margins, clipped labels,
   inconsistent padding, row misalignment, shifted headings/wrappers, unbalanced
   labels, displaced/clipped/overlapping badges and divergent action-link styles
@@ -384,7 +370,7 @@ Browser rules use a 2 CSS-pixel rounding tolerance:
   The underlying measured case-study data remains separate and unchanged.
   The Airflow quotation, chart and security walkthrough form one article in
   the warm page background. There is no enclosing card or stacked-paper decoration
-  around the long scroll sequence.
+  around the walkthrough.
   A general collection heading introduces project stories. Each article has
   its own logo and a plain introductory sentence in the shared lead style, so the first example does not define
   the whole section. The quotation and its attribution follow the chart,

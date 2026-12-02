@@ -22,6 +22,7 @@ for(const width of [375,1524]) test(`sequence shadows retain their full fade at 
       else await page.locator(controls).nth(tallest).click();
       const surface=page.locator(selector), window=surface.locator('xpath=ancestor::div[contains(@class,"sequence-window")]');
       await surface.evaluate(el=>el.scrollIntoView({block:'end',behavior:'instant'}));
+      await page.mouse.move(width-8,800);
       const before=await page.evaluate(()=>scrollY);
       await page.mouse.wheel(0,160);
       await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThanOrEqual(before+159);

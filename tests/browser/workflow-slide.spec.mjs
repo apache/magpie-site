@@ -27,15 +27,8 @@ async function sampleSlide(panel, progress) {
   },progress);
 }
 
-// Reaching a scroll-driven walkthrough can already move it off its first stage,
-// so selecting that stage starts a slide of its own. Measure from rest, and
-// after the puzzle introduction: it plays once, on the first panel that is both
-// active and seen, and on a slow runner the observer reporting "seen" can come
-// after the next click, which moves the introduction onto the next panel.
-// The introduction also waits until its puzzle is seen. In a layout that is not
-// scroll-driven, a tab click scrolls only the tab into view, and a walkthrough
-// above that is still settling can leave the puzzle below the fold, so bring it
-// into view. A scroll-driven layout already pins it in view, and stays put.
+// Give the first visible puzzle time to finish its one-time introduction
+// before measuring motion triggered by later stage selections.
 async function settle(workbench) {
   if(await workbench.locator('.puzzle-flow').count()) {
     await workbench.locator('[role=tabpanel]:not([inert]) .puzzle-flow').scrollIntoViewIfNeeded();
