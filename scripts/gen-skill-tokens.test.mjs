@@ -1,31 +1,51 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { readMeasuredTokens, renderTable, fillMarker, collectRows, MARKER_RE } from "./gen-skill-tokens.mjs";
+import { fillMarker, MARKER_RE, tokenTable, UNAVAILABLE } from "./gen-skill-tokens.mjs";
 
-const skill = (stamp) =>
-  `---\nname: x\nsurface_hash: sha256:0123456789abcdef\nlicense: Apache-2.0\n${stamp}---\nbody\n`;
+// What `skill-token-count --table` prints (apache/magpie#2638).
+const TABLE = [
+  "Tokenizer: **tiktoken 0.14.0, `cl100k_base`**. Method: full UTF-8 file,",
+  "",
+  "| Skill file | Measured tokens |",
+  "|---|---:|",
+  "| [audit-finding-fix](../skills/audit-finding-fix/SKILL.md) | 6,148 |",
+].join("\n");
 
-test("reads the measured_tokens stamp from frontmatter", () => {
-  assert.equal(readMeasuredTokens(skill("measured_tokens: 4820\n")), 4820);
+// A stand-in for spawnSync that records its calls and answers each in turn.
+const runner = (...answers) => {
+  const calls = [];
+  const run = (command, args, options) => {
+    calls.push({ command, args, cwd: options.cwd });
+    return answers.shift();
+  };
+  return { run, calls };
+};
+
+test("runs upstream's tool from the framework checkout: prepare, then print the table", () => {
+  const { run, calls } = runner({ status: 0, stdout: "Verified tokenizer cache: x\n" }, { status: 0, stdout: TABLE + "\n" });
+  assert.deepEqual(tokenTable("/fw", run), { table: TABLE });
+  const tool = ["run", "--frozen", "--no-dev", "--project", "/fw/tools/skill-token-count", "skill-token-count"];
+  assert.deepEqual(calls, [
+    { command: "uv", args: [...tool, "--prepare-tokenizer"], cwd: "/fw" },
+    { command: "uv", args: [...tool, "--table", "--root", "/fw"], cwd: "/fw" },
+  ]);
 });
 
-test("returns null when the stamp is missing or malformed", () => {
-  assert.equal(readMeasuredTokens(skill("")), null);
-  assert.equal(readMeasuredTokens(skill("measured_tokens: 1,234\n")), null);
-  assert.equal(readMeasuredTokens(skill("measured_tokens: 0\n")), null);
-  assert.equal(readMeasuredTokens("no frontmatter"), null);
+test("a missing uv is reported as such", () => {
+  const { run } = runner({ error: Object.assign(new Error("spawn uv ENOENT"), { code: "ENOENT" }) });
+  assert.deepEqual(tokenTable("/fw", run), { error: "preparing the tokenizer: uv is not installed" });
 });
 
-test("ignores a measured_tokens line in the body", () => {
-  assert.equal(readMeasuredTokens(`---\nname: x\n---\nmeasured_tokens: 99\n`), null);
+test("a failed step reports its exit status and stderr, and stops", () => {
+  const { run, calls } = runner({ status: 2, stderr: "skill-token-count: Tokenizer cache missing or corrupt.\n" });
+  assert.deepEqual(tokenTable("/fw", run), { error: "preparing the tokenizer: exit 2: skill-token-count: Tokenizer cache missing or corrupt." });
+  assert.equal(calls.length, 1);
 });
 
-test("renders rows with thousands separators and framework-relative links", () => {
-  const table = renderTable([{ name: "audit-finding-fix", tokens: 6148 }]);
-  assert.match(table, /\| \[audit-finding-fix\]\(\.\.\/skills\/audit-finding-fix\/SKILL\.md\) \| 6,148 \|/);
+test("a table without rows is an error, not an empty section", () => {
+  const empty = TABLE.split("\n").slice(0, -1).join("\n");
+  const { run } = runner({ status: 0, stdout: "" }, { status: 0, stdout: empty });
+  assert.match(tokenTable("/fw", run).error, /^calculating the table: unexpected output/);
 });
 
 test("matches the marker apache/magpie ships", () => {
@@ -47,14 +67,7 @@ test("a table containing $-patterns is inserted literally", () => {
   assert.equal(fillMarker("<!-- SKILL TOKEN TABLE -->", "$& $1"), "$& $1");
 });
 
-test("collects stamped skills in order and reports unstamped ones", () => {
-  const dir = mkdtempSync(join(tmpdir(), "skills-"));
-  for (const [name, stamp] of [["b-skill", "measured_tokens: 20\n"], ["a-skill", "measured_tokens: 10\n"], ["c-skill", ""]]) {
-    mkdirSync(join(dir, name));
-    writeFileSync(join(dir, name, "SKILL.md"), skill(stamp));
-  }
-  mkdirSync(join(dir, "not-a-skill"));
-  const { rows, unstamped } = collectRows(dir);
-  assert.deepEqual(rows, [{ name: "a-skill", tokens: 10 }, { name: "b-skill", tokens: 20 }]);
-  assert.deepEqual(unstamped, ["c-skill"]);
+test("without the tool, the page points to where the table is calculated", () => {
+  assert.match(UNAVAILABLE, /skill-token-count --table/);
+  assert.doesNotMatch(UNAVAILABLE, /SKILL TOKEN TABLE/);
 });

@@ -91,15 +91,16 @@ find "$DEST" -name '*.md' -exec perl -0777 -pi -e '
   s/<!-- START doctoc.*?<!-- END doctoc.*?-->\s*//gs;
 ' {} +
 
-# apache/magpie stamps each skill's token count into its own frontmatter and
-# leaves a marker on the mode-economics page instead of committing the table
-# (committing it made every two skill PRs conflict). Render it here, before the
-# link rewrite, so the table's skill links are rewritten like any other.
+# apache/magpie keeps no token counts in the repository (storing them made
+# independent skill PRs conflict); the mode-economics page carries a marker
+# the website build replaces with its skill-token-count tool's table. Render
+# it here, before the link rewrite, so the table's skill links are rewritten
+# like any other. See gen-skill-tokens.mjs for what it needs.
 echo "→ Rendering the skill token table → $DEST/mode-economics.md"
-if [ -d "$TMP/skills" ]; then
-  node "$(dirname "$0")/gen-skill-tokens.mjs" "$TMP/skills" "$DEST/mode-economics.md"
+if [ -d "$TMP/tools/skill-token-count" ]; then
+  node "$(dirname "$0")/gen-skill-tokens.mjs" "$TMP" "$DEST/mode-economics.md"
 else
-  echo "⚠ no skills/ in framework checkout; mode-economics.md keeps its marker"
+  echo "⚠ no tools/skill-token-count in framework checkout; mode-economics.md keeps its marker"
 fi
 
 echo "→ Rewriting internal .md links in markdown (→ site routes / GitHub)"

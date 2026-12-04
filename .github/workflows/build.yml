@@ -149,10 +149,19 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The sync runs apache/magpie's skill-token-count through uv to render
+      # the mode-economics token table (scripts/gen-skill-tokens.mjs).
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+
       - name: Sync docs from apache/magpie
         env:
           MAGPIE_DOCS_REPO: https://github.com/apache/magpie.git
           MAGPIE_DOCS_BRANCH: main
+          # The published site must carry the table; a pull request's build
+          # falls back to a note, so an outage of the tokenizer's download
+          # host cannot block every PR.
+          MAGPIE_REQUIRE_TOKEN_TABLE: ${{ github.ref == 'refs/heads/main' && '1' || '0' }}
         run: npm run sync-docs
 
       - name: Type check

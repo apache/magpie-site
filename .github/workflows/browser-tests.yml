@@ -43,6 +43,10 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      # The sync renders the mode-economics token table with uv, so the suites
+      # test the page as published (scripts/gen-skill-tokens.mjs).
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
       - run: npm run sync-docs
       - name: Build and audit the site once
         run: npm run test:browser -- --prepare=.builds/site
@@ -137,6 +141,8 @@ jobs:
           cache: npm
       - run: npm ci
       - uses: $/.github/actions/playwright-chromium
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
       - run: npm run sync-docs
       - name: Run the suite
         run: npm run test:dev
