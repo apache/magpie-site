@@ -13,6 +13,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { shardCount } from "./quality/select-tests.mjs";
 
 const workflow = async (name) =>
   (await readFile(new URL(`../.github/workflows/${name}`, import.meta.url), "utf8"))
@@ -95,23 +96,22 @@ test("the browser suites run on what `changes` decided, and on every other event
   );
 });
 
-test("the browser suites build the site once and fit ASF's concurrency limit", async () => {
+test("the browser suites build the site once, select from it and fit ASF's concurrency limit", async () => {
   // ASF Infra: a workflow MUST run at most 20 jobs at once and SHOULD run at
   // most 15. `build` no longer waits for the suites, so it runs beside them.
   const suites = await workflow("browser-tests.yml");
   const job = (name) => new RegExp(`^ {2}${name}:\\n((?: *\\n| {4}.*\\n)+)`, "m").exec(suites)?.[1] ?? "";
-  const shard = job("shard");
-  const matrix = JSON.parse(/^ {8}shard: (\[.*\])$/m.exec(shard)?.[1] ?? "[]");
-  const total = matrix.length;
-  assert.ok(total > 0, "the shard matrix is found");
-  assert.deepEqual(matrix, Array.from({ length: total }, (_, i) => `${i + 1}/${total}`), "the matrix names every shard of one total");
-  const maxParallel = Number(/^ {6}max-parallel: (\d+)$/m.exec(shard)?.[1]);
-  assert.ok(maxParallel <= total, "max-parallel caps the shards");
-  assert.ok(maxParallel + 1 /* dev */ + 1 /* build */ <= 15, "shards, dev and build stay within ASF's recommended 15 concurrent jobs");
+  const shard = job("shard"), site = job("site");
+  assert.match(shard, /^ {8}shard: \$\{\{ fromJSON\(needs\.site\.outputs\.shards\) \}\}$/m, "site decides the shards");
+  assert.match(shard, /^ {4}if: needs\.site\.outputs\.count != '0'$/m, "no shard runs when no test was selected");
+  assert.ok(shardCount(Infinity) + 1 /* dev */ + 1 /* build */ <= 15, "shards, dev and build stay within ASF's recommended 15 concurrent jobs");
   assert.match(shard, /^ {4}needs: site$/m, "shards test the one prepared build");
-  assert.match(shard, /--prebuilt=\.builds\/site --balanced-shard="\$\{SHARD\}"/, "shards use the prepared build and the round-robin split");
-  assert.doesNotMatch(shard, /sync-docs|--shard=/, "shards neither rebuild nor use Playwright's contiguous split");
-  assert.match(job("site"), /--prepare=\.builds\/site/, "site builds and audits once");
+  assert.match(shard, /--prebuilt=\.builds\/site --select=\.builds\/site\/selected-tests\.txt --balanced-shard="\$\{SHARD\}"/, "shards run the selection from the prepared build, split round-robin");
+  assert.doesNotMatch(shard, /sync-docs|--shard=|--workers=/, "shards neither rebuild, use Playwright's contiguous split, nor cap the runner's workers");
+  assert.match(site, /--prepare=\.builds\/site/, "site builds and audits once");
+  assert.match(site, /^ {10}fetch-depth: 2$/m, "site has the merge commit's base parent to compare with");
+  assert.match(site, /select-tests\.mjs --head=\.builds\/site --out="\$\{out\}" --everything=/, "outside a pull request everything runs");
+  for (const name of ["site", "shard", "dev"]) assert.match(job(name), /^ {4}runs-on: ubuntu-latest$/m, `${name} runs on a four-CPU runner`);
 });
 
 test("ci-passed, the one required check, waits for every job and always runs", async () => {
@@ -120,8 +120,23 @@ test("ci-passed, the one required check, waits for every job and always runs", a
   const jobs = [...build.slice(build.indexOf("\njobs:\n")).matchAll(/^ {2}([a-z][\w-]*):$/gm)].map((m) => m[1]);
   const job = /^ {2}ci-passed:\n((?: *\n| {4}.*\n)+)/m.exec(build)?.[1] ?? "";
   const needs = /^ {4}needs: \[(.*)\]$/m.exec(job)?.[1].split(/,\s*/) ?? [];
-  assert.deepEqual(needs.sort(), jobs.filter((j) => !["ci-passed", "deploy"].includes(j)).sort());
+  // deploy and notify-failure come after it, and gate nothing.
+  assert.deepEqual(needs.sort(), jobs.filter((j) => !["ci-passed", "deploy", "notify-failure"].includes(j)).sort());
   assert.match(job, /^ {4}if: \$\{\{ always\(\) \}\}$/m);
   const asf = await readFile(new URL("../.asf.yaml", import.meta.url), "utf8");
   assert.match(asf, /^ {12}required_status_checks:\n {14}- context: ci-passed\n(?! {14}-)/m, ".asf.yaml requires ci-passed, and only it");
+});
+
+test("a failed scheduled run is reported from its own environment, which holds the webhook", async () => {
+  const build = await workflow("build.yml");
+  const job = /^ {2}notify-failure:\n((?: *\n| {4}.*\n)+)/m.exec(build)?.[1] ?? "";
+  assert.match(job, /^ {4}environment: discord-notifications$/m, "the webhook is an environment secret");
+  assert.match(job, /github\.event_name == 'schedule'/, "only scheduled runs report");
+  assert.match(job, /^ {4}permissions: \{\}$/m);
+  // No other job names the environment, so none can read its secret.
+  assert.equal(build.match(/environment: discord-notifications/g)?.length, 1);
+  assert.equal(build.match(/secrets\.DISCORD_WEBHOOK_URL/g)?.length, 1);
+  // .asf.yaml creates the environment, admitting main alone.
+  const asf = await readFile(new URL("../.asf.yaml", import.meta.url), "utf8");
+  assert.match(asf, /^ {2}environments:\n {4}discord-notifications:\n {6}deployment_branch_policy:\n {8}policies:\n {10}- name: main\n(?! {10}-)/m);
 });

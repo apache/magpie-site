@@ -13,12 +13,15 @@ import { assignShard, listedTests, parseShard, testKey, testListFile } from './s
 //   --prebuilt=DIR  serve the build that --prepare left in DIR and test it.
 //   --balanced-shard=I/N  run the I-th of N round-robin shards (see shard.mjs)
 //                   instead of Playwright's contiguous --shard.
+//   --select=FILE   run only the tests FILE lists, one per line in the
+//                   --test-list format (select-tests.mjs writes it); with
+//                   --balanced-shard, only those are dealt out.
 //   --container     run Chromium in the official Playwright image (see
 //                   browser-container.mjs); everything else stays on the host.
 // Every other argument goes to Playwright.
-const ownOptions = ['prepare', 'prebuilt', 'balanced-shard'];
+const ownOptions = ['prepare', 'prebuilt', 'balanced-shard', 'select'];
 const option = name => process.argv.slice(2).find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
-const prepare = option('prepare'), prebuilt = option('prebuilt'), balancedShard = option('balanced-shard');
+const prepare = option('prepare'), prebuilt = option('prebuilt'), balancedShard = option('balanced-shard'), select = option('select');
 const container = process.argv.slice(2).includes('--container');
 if (prepare && prebuilt) throw new Error('Use --prepare or --prebuilt, not both.');
 const playwrightArgs = process.argv.slice(2).filter(arg => arg !== '--container' && !ownOptions.some(name => arg.startsWith(`--${name}=`)));
@@ -65,22 +68,34 @@ try {
     Object.assign(testEnv, browser.env);
   }
   let selection = [];
-  if (balancedShard) {
-    const shard = parseShard(balancedShard);
+  if (balancedShard || select) {
+    const shard = balancedShard ? parseShard(balancedShard) : { current:1, total:1 };
     const listing = JSON.parse(await run([playwright, 'test', '--list', '--reporter=json', ...playwrightArgs], testEnv, { capture:true }));
-    const tests = assignShard(listedTests(listing), shard);
-    const listFile = resolve('.builds', `shard-${shard.current}-of-${shard.total}-${token}.txt`);
-    await mkdir(resolve('.builds'), { recursive:true });
-    await writeFile(listFile, testListFile(tests));
-    selection = ['--test-list', listFile];
-    // A line that Playwright cannot match to a test is skipped silently, so
-    // check that the list selects exactly the tests this shard was dealt.
-    const selected = listedTests(JSON.parse(await run([playwright, 'test', '--list', '--reporter=json', ...selection, ...playwrightArgs], testEnv, { capture:true })));
-    const keys = list => list.map(testKey).sort().join('\n');
-    if (keys(selected) !== keys(tests)) throw new Error(`Balanced shard ${shard.current} of ${shard.total}: ${listFile} selects ${selected.length} test(s), not the ${tests.length} it lists`);
-    console.log(`Balanced shard ${shard.current} of ${shard.total}: ${tests.length} test(s), listed in ${listFile}`);
+    let tests = listedTests(listing);
+    if (select) {
+      // A selected test the suite no longer lists would be dropped silently.
+      const wanted = new Set((await readFile(select, 'utf8')).split('\n').filter(Boolean));
+      tests = tests.filter(test => wanted.delete(testKey(test)));
+      if (wanted.size) throw new Error(`${select} selects ${wanted.size} test(s) the suite does not list, e.g. ${[...wanted][0]}`);
+    }
+    tests = assignShard(tests, shard);
+    if (tests.length) {
+      const listFile = resolve('.builds', `shard-${shard.current}-of-${shard.total}-${token}.txt`);
+      await mkdir(resolve('.builds'), { recursive:true });
+      await writeFile(listFile, testListFile(tests));
+      selection = ['--test-list', listFile];
+      // A line that Playwright cannot match to a test is skipped silently, so
+      // check that the list selects exactly the tests this shard was dealt.
+      const selected = listedTests(JSON.parse(await run([playwright, 'test', '--list', '--reporter=json', ...selection, ...playwrightArgs], testEnv, { capture:true })));
+      const keys = list => list.map(testKey).sort().join('\n');
+      if (keys(selected) !== keys(tests)) throw new Error(`Balanced shard ${shard.current} of ${shard.total}: ${listFile} selects ${selected.length} test(s), not the ${tests.length} it lists`);
+      console.log(`${select ? `Selected by ${select}, ` : ''}balanced shard ${shard.current} of ${shard.total}: ${tests.length} test(s), listed in ${listFile}`);
+    } else {
+      console.log('No tests selected; nothing to run');
+      selection = null;
+    }
   }
-  await run([playwright, 'test', ...selection, ...playwrightArgs], testEnv);
+  if (selection) await run([playwright, 'test', ...selection, ...playwrightArgs], testEnv);
 } finally {
   await browser?.stop();
   await new Promise(ok => server.close(ok));

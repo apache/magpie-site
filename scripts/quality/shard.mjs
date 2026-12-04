@@ -17,11 +17,15 @@ export function parseShard(value) {
 // suite, is the spec Playwright loads, which differs for tests a spec
 // imports from a helper module (mobile.spec.mjs runs mobile.mjs's tests).
 // The file suite's title is its file name, so only describe titles below it
-// join the test's own title.
+// join the test's own title. `routes` are the pages a test declares it checks
+// with `route` annotations (see select-tests.mjs).
 export function listedTests(report) {
   const tests = [];
   const walk = (suite, specFile, titles) => {
-    for (const spec of suite.specs ?? []) for (const _ of spec.tests) tests.push({ specFile, file: spec.file, titlePath: [...titles, spec.title] });
+    for (const spec of suite.specs ?? []) for (const test of spec.tests) {
+      const routes = (test.annotations ?? []).filter(a => a.type === 'route').map(a => a.description);
+      tests.push({ specFile, file: spec.file, titlePath: [...titles, spec.title], routes });
+    }
     for (const child of suite.suites ?? []) walk(child, specFile, [...titles, child.title]);
   };
   for (const fileSuite of report.suites ?? []) walk(fileSuite, fileSuite.file, []);
