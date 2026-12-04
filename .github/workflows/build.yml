@@ -5,10 +5,13 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # Weekly, so the published site picks up docs changed in apache/magpie
-  # even when nothing here is pushed, and the full gate runs against main.
+  # Monday, Wednesday and Friday, so the published site picks up docs
+  # changed in apache/magpie even when nothing here is pushed, and the full
+  # browser suite runs against them: a pull request runs only the tests its
+  # own change can affect, so upstream docs are tested here (see
+  # browser-tests.yml). notify-failure reports a failed scheduled run.
   schedule:
-    - cron: "41 3 * * 1"
+    - cron: "41 3 * * 1,3,5"
   workflow_dispatch:
 
 permissions:
@@ -28,7 +31,7 @@ env:
   MAIN_REVIEW_OVERLAY: "true"
 
 jobs:
-  # Lint and the browser suites gate pull requests and the weekly run; a push
+  # Lint and the browser suites gate pull requests and the scheduled runs; a push
   # to main has already passed them on its PR, so it only builds and deploys.
   # playwright-cache.yml keeps the browser suites' apt cache fresh.
   lint:
@@ -107,7 +110,7 @@ jobs:
   # decided, not after lint: they are the longest part of the run. `build`
   # does not wait for them, so the preview is ready while they run;
   # ci-passed still requires them. Skipped on a pull request that changes
-  # neither the site nor the suites; the weekly run covers main.
+  # neither the site nor the suites; the scheduled runs cover main.
   browser:
     needs: changes
     if: ${{ !cancelled() && github.event_name != 'push' && (github.event_name != 'pull_request' || needs.changes.outputs.browser == 'true') }}
@@ -245,6 +248,36 @@ jobs:
           case " ${RESULTS} " in
             *" failure "*|*" cancelled "*) exit 1 ;;
           esac
+
+  # Nobody watches a scheduled run, and it is the only one that tests the docs
+  # synced from apache/magpie, so its failure is posted to Discord. The
+  # webhook is DISCORD_WEBHOOK_URL, a secret of the discord-notifications
+  # environment rather than of the repository: only a job that names the
+  # environment can read it, and the environment admits main alone, so no
+  # other job, and no pull request's workflow, ever sees it. .asf.yaml creates
+  # the environment; asfyaml cannot set secrets, so Infra adds the webhook.
+  # Without the secret the job only warns.
+  notify-failure:
+    needs: [ci-passed, deploy]
+    if: ${{ always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure') }}
+    environment: discord-notifications
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Post the failure to Discord
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "${WEBHOOK}" ]; then
+            echo "::warning::DISCORD_WEBHOOK_URL is not set, so this failure was not posted to Discord"
+            exit 0
+          fi
+          # RUN_URL is built from GitHub's own values, which need no JSON
+          # escaping. No mentions: the message cannot ping anyone.
+          printf '{"content":"The scheduled magpie-site build failed: %s","allowed_mentions":{"parse":[]}}' "${RUN_URL}" > payload.json
+          curl --fail-with-body -sS -H 'Content-Type: application/json' --data @payload.json "${WEBHOOK}"
 
   deploy:
     needs: build

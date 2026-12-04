@@ -45,4 +45,19 @@ export const test = base.extend({
     await use();
     expect(errors, 'No failed scripts, hydration errors or uncaught browser errors').toEqual([]);
   }, {auto:true}],
+  // A test with `route` annotations runs only when one of those pages changed
+  // (scripts/quality/select-tests.mjs), so it must not depend on any other:
+  // opening one fails it, and the declaration cannot drift from the test.
+  declaredRoutes:[async ({page}, use, testInfo) => {
+    const declared = testInfo.annotations.filter(a => a.type === 'route').map(a => a.description);
+    const opened = new Set();
+    if (declared.length) page.on('framenavigated', frame => {
+      const url = new URL(frame.url());
+      if (frame === page.mainFrame() && url.protocol.startsWith('http')) opened.add(url.pathname);
+    });
+    await use();
+    const same = path => path.replace(/\/index\.html$/, '/').replace(/\/?$/, '/');
+    const undeclared = [...opened].filter(path => !declared.some(route => same(route) === same(path)));
+    expect(undeclared, 'A test with route annotations opens only the pages it declares').toEqual([]);
+  }, {auto:true}],
 });

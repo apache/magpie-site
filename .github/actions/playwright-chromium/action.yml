@@ -29,8 +29,8 @@ runs:
   using: composite
   steps:
     # Playwright's system packages (mostly fonts, ~28 MB) come from the Ubuntu
-    # mirror, which some runners reach at ~40 kB/s: the install then takes
-    # 10-13 of a job's 15 minutes and the shard times out. Keep the downloaded
+    # mirror, which some runners reach at ~40 kB/s: the install then took
+    # 10-13 minutes on the runners the shards used to run on. Keep the downloaded
     # .debs in the Actions cache so apt installs them locally; on a miss it
     # fetches only what the cache lacks. The runner image's docker-clean hook
     # would delete them after the install.
@@ -42,7 +42,7 @@ runs:
     # release they were built for. A container job runs as root without sudo.
     #
     # actions/cache stores paths relative to the workspace, and the cache job's
-    # container lays out its home and workspace differently from ubuntu-slim:
+    # container lays out its home and workspace differently from the runners:
     # a cache of ~/apt-cache saved there unpacks somewhere else on the shards.
     # Inside the workspace is the same relative place on both; actions/cache
     # refuses a path with `..`, so it cannot sit beside it. The path is also

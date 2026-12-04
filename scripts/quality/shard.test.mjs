@@ -10,7 +10,7 @@ const report = { suites: [
     { title:'light two', file:'checkers.spec.mjs', tests:[{}] },
   ] },
   { title:'site.spec.mjs', file:'site.spec.mjs', specs:[
-    ...Array.from({ length:9 }, (_, i) => ({ title:`responsive and accessible /docs/${i}/`, file:'site.spec.mjs', tests:[{}] })),
+    ...Array.from({ length:9 }, (_, i) => ({ title:`responsive and accessible /docs/${i}/`, file:'site.spec.mjs', tests:[{ annotations:[{ type:'route', description:`/docs/${i}/` }, { type:'slow' }] }] })),
   ], suites:[
     { title:'home', file:'site.spec.mjs', specs:[{ title:'hero advances', file:'site.spec.mjs', tests:[{}] }] },
   ] },
@@ -24,9 +24,13 @@ const report = { suites: [
 test('listed tests keep listing order and their describe titles, not the file suite title', () => {
   const tests = listedTests(report);
   assert.equal(tests.length, 13);
-  assert.deepEqual(tests[0], { specFile:'checkers.spec.mjs', file:'checkers.spec.mjs', titlePath:['light one'] });
-  assert.deepEqual(tests[11], { specFile:'site.spec.mjs', file:'site.spec.mjs', titlePath:['home', 'hero advances'] });
-  assert.deepEqual(tests[12], { specFile:'mobile.spec.mjs', file:'mobile.mjs', titlePath:['mobile reading flow stays usable at 320'] });
+  assert.deepEqual(tests[0], { specFile:'checkers.spec.mjs', file:'checkers.spec.mjs', titlePath:['light one'], routes:[] });
+  assert.deepEqual(tests[11], { specFile:'site.spec.mjs', file:'site.spec.mjs', titlePath:['home', 'hero advances'], routes:[] });
+  assert.deepEqual(tests[12], { specFile:'mobile.spec.mjs', file:'mobile.mjs', titlePath:['mobile reading flow stays usable at 320'], routes:[] });
+});
+
+test('a test carries the routes its route annotations declare, and no other annotation', () => {
+  assert.deepEqual(listedTests(report)[2].routes, ['/docs/0/']);
 });
 
 test('every listed test lands in exactly one shard, whatever the shard count', () => {

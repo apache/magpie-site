@@ -11,7 +11,9 @@ const docs = manifest.pages.map(p => p.route).filter(route => route.startsWith('
 // one-CPU runner, half a shard; chunks of PAGES_PER_TEST spread across the
 // round-robin shards and each keeps the default timeout.
 const PAGES_PER_TEST = 20;
-for (let start = 0; start < docs.length; start += PAGES_PER_TEST) test(`docs tables never split words, and short row labels stay on one line (pages ${start + 1}–${Math.min(start + PAGES_PER_TEST, docs.length)})`, async ({ page }) => {
+// Each chunk declares its pages, so it runs when one of them changed (see
+// select-tests.mjs).
+for (let start = 0; start < docs.length; start += PAGES_PER_TEST) test(`docs tables never split words, and short row labels stay on one line (pages ${start + 1}–${Math.min(start + PAGES_PER_TEST, docs.length)})`, { annotation:docs.slice(start, start + PAGES_PER_TEST).map(route => ({ type:'route', description:route })) }, async ({ page }) => {
   await page.setViewportSize({ width:375, height:800 });
   for (const route of docs.slice(start, start + PAGES_PER_TEST)) {
     await page.goto(route);

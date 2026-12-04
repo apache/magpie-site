@@ -35,7 +35,15 @@ const checkLayout = async page => {
   expect(await page.evaluate(measureDesign),'Shared visual rules must hold on every page and state').toEqual([]);
   expect(await page.evaluate(measurePuzzles),'Process pieces must mate through Magpie').toEqual([]);
 };
-for (const { route } of manifest.pages) test('responsive and accessible ' + route, async ({ page }) => {
+// Each route test declares its page: select-tests.mjs runs it only when that
+// page's output changed, and fixtures.mjs holds it to the declaration. This
+// one breaks it on purpose, so a guard that stops catching it fails the run.
+test('a route test that opens a page it does not declare fails', { annotation:{ type:'route', description:'/brand/' } }, async ({ page }) => {
+  test.fail(true, 'declares /brand/ but also opens /');
+  await page.goto('/brand/');
+  await page.goto('/');
+});
+for (const { route } of manifest.pages) test('responsive and accessible ' + route, { annotation:{ type:'route', description:route } }, async ({ page }) => {
   const failures = [];
   page.on('pageerror', error => failures.push(error.message));
   const response = await page.goto(route);
