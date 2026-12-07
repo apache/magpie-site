@@ -58,7 +58,7 @@ jobs:
   playwright-cache:
     needs: runner-release
     runs-on: ubuntu-latest
-    container: ubuntu:24.04
+    container: ubuntu:26.04
     timeout-minutes: 45
     env:
       DEBIAN_FRONTEND: noninteractive
