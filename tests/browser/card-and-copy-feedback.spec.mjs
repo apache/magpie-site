@@ -5,7 +5,7 @@ import {measureLayout} from './layout.mjs';
 test('whole-card links highlight the destination without underlining descriptions', async ({page}) => {
   await page.goto('/docs');
   const card=page.locator('.docs-card').first(), title=card.locator('.workflow-card-title');
-  await expect(page.locator('.docs-card .workflow-card-title > .card-link-arrow')).toHaveCount(4);
+  await expect(page.locator('.docs-card .workflow-card-title .card-link-arrow')).toHaveCount(4);
   expect(await page.evaluate(measureLayout)).toEqual([]);
   const titleColor=await title.evaluate(el => getComputedStyle(el).color);
   await card.hover();
@@ -18,7 +18,15 @@ test('whole-card links highlight the destination without underlining description
   const arrow=card.locator('.card-link-arrow');
   await arrow.evaluate(el=>el.closest('a').append(el));
   expect(await page.evaluate(measureLayout)).toContain('card entry arrow is detached from its title');
-  await arrow.evaluate(el=>el.closest('a').querySelector('.workflow-card-title').append(el));
+  await arrow.evaluate(el=>el.closest('a').querySelector('.card-title-end').append(el));
+  // A title that wraps keeps the arrow after its last word (issue seen on /docs/tasks/).
+  await title.evaluate(el=>{ el.style.display='inline-block'; el.style.width='11ch'; });
+  expect((await title.evaluate(el=>{ const r=document.createRange(); r.selectNodeContents(el); return r.getClientRects().length; }))).toBeGreaterThan(1);
+  expect(await page.evaluate(measureLayout)).not.toContain('card entry arrow is detached from its title');
+  // The old layout, centring the arrow against the whole wrapped block, is rejected.
+  await title.evaluate(el=>{ el.style.display='inline-flex'; el.style.alignItems='center'; el.style.gap='8px'; const end=el.querySelector('.card-title-end'); el.append(el.querySelector('.card-link-arrow')); end.replaceWith(...end.childNodes); });
+  expect(await page.evaluate(measureLayout)).toContain('card entry arrow is detached from its title');
+  await page.reload(); await page.locator('.docs-card').first().focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/docs\/security\/readme\/?$/);
 });

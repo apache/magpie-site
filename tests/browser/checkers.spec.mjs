@@ -180,6 +180,14 @@ test('design checker rejects decorative or misplaced arrows and permits one trai
   await page.locator('a').evaluate(el => el.className = 'text-link');
   await page.locator('a').evaluate(el => el.append(el.querySelector('svg').cloneNode(true)));
   expect((await page.evaluate(measureDesign)).join('\n')).toContain('invalid CTA arrow');
+  // A whole-card link keeps one entry arrow bound to the title's last word.
+  await page.setContent('<a class="surface-card card-link" href="#"><h3 class="workflow-card-heading"><span class="workflow-card-title">Harden your <span class="card-title-end">repository<svg class="lucide lucide-arrow-right card-link-arrow"></svg></span></span></h3><p>Description</p></a>');
+  for (const file of ['src/styles/spacing.css','src/styles/redesign.css']) await page.addStyleTag({content:readFileSync(file,'utf8')});
+  expect(await page.evaluate(measureDesign)).toEqual([]);
+  await page.locator('svg').evaluate(el => el.closest('.workflow-card-title').append(el));
+  expect((await page.evaluate(measureDesign)).join('\n')).toContain('invalid CTA arrow');
+  await page.locator('svg').evaluate(el => el.previousElementSibling.prepend(el));
+  expect((await page.evaluate(measureDesign)).join('\n')).toContain('invalid CTA arrow');
 });
 
 test('design checker rejects compressed section spacing on phone and desktop', async ({page}) => {

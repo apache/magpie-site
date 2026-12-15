@@ -137,7 +137,7 @@ export function criticalProgressionTests() {
       const hero = page.locator('.workflow-reel');
       const dots = hero.locator('.reel-dot');
       // The non-default stage proves the post-hydration selection effect ran.
-      await expect(dots.nth(4)).toHaveAttribute('aria-pressed','true');
+      await expect(dots.nth(Math.floor(0.5 * await dots.count()))).toHaveAttribute('aria-pressed','true');
       await page.evaluate(() => document.fonts.ready);
       await hero.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -253,9 +253,10 @@ export function criticalProgressionTests() {
       await page.clock.fastForward(24000);
       await expect(picker).toHaveValue('2');
       await expect(page.locator('.reel-window')).toHaveAttribute('aria-live','polite');
+      const total = await picker.locator('option').count();
       for(const index of [5,8,0]) {
         await picker.selectOption(String(index));
-        await expect(page.locator('.reel-slide:not([inert])')).toHaveAttribute('aria-label',new RegExp(`^${index+1} of 9:`));
+        await expect(page.locator('.reel-slide:not([inert])')).toHaveAttribute('aria-label',new RegExp(`^${index+1} of ${total}:`));
       }
     });
   });
@@ -346,7 +347,7 @@ export function criticalProgressionTests() {
             [['Reproduce and fix an issue','/docs/issue-management/readme#reproduce-and-fix-an-issue']],
             [['Review a pull request','/docs/pr-management/readme#review-a-pull-request']],
             [['Prepare an ASF release','/docs/release-management/readme']],
-            [['Audit and fix repository problems','/docs/repo-health/readme']],
+            [['Audit and fix repository problems','/docs/repo-health/readme'],['Harden your repository','/docs/tasks/harden-your-repository']],
             [['Mentoring','/docs/mentoring/readme'],['Committer readiness and onboarding','/docs/contributor-growth/readme']],
           ][index];
           const links = scene.locator('.sequence-navigation-middle a');

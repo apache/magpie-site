@@ -11,13 +11,13 @@ test('process puzzles mate only through Magpie on desktop and phones',async({pag
     await page.setViewportSize({width,height:1100}); await gotoInTheme(page,'/',theme);
     if(width<=1100) await page.getByLabel('Try an example').selectOption('0');
     else await page.locator('.reel-dot').first().click();
-    await expect(page.locator('.reel-flow.puzzle-flow')).toHaveCount(9);
-    await expect(page.locator('.lifecycle-flow.puzzle-flow')).toHaveCount(6);
+    await expect(page.locator('.reel-flow.puzzle-flow')).toHaveCount(11);
+    await expect(page.locator('.lifecycle-flow.puzzle-flow')).toHaveCount(8);
     await expect(page.locator('.card-flow.puzzle-flow')).toHaveCount(1);
     expect(await page.evaluate(measurePuzzles)).toEqual([]);
     expect(await page.evaluate(measureLayout)).toEqual([]);
     expect(await page.evaluate(measureDesign)).toEqual([]);
-    for(const [name,selector] of [['hero','.hero'],['lifecycle','#how-it-works'],['rules','#project-rules']]) {
+    for(const [name,selector] of [['hero','.hero'],['lifecycle','#how-it-works'],['hardening','#repo-hardening'],['agents','#optimize-for-agents'],['rules','#project-rules']]) {
       await page.locator(selector).screenshot({path:`.builds/visual/puzzle-${name}-${width}-${theme}.png`,style:'.site-header,.site-header *, .skip-link {visibility:hidden}'});
     }
     await expect(page.locator('.reel-slide:not([inert]) .magpie-card .workflow-card-emphasis')).toContainText('I’ve got a workflow for this.');
@@ -109,4 +109,20 @@ for (const width of [375,1440]) test(`pieces assemble once and pass light throug
   await page.emulateMedia({reducedMotion:'reduce'});
   expect(await flow.evaluate(el=>el.getAnimations({subtree:true}).filter(a=>a.animationName?.startsWith('puzzle-')).length)).toBe(0);
   expect(await page.evaluate(measurePuzzles)).toEqual([]);
+});
+
+test('standalone puzzles assemble the first time they come into view',async({page})=>{
+  await page.setViewportSize({width:1440,height:1000});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/');
+  for(const selector of ['#repo-hardening','#optimize-for-agents','#project-rules']) {
+    const flow=page.locator(`${selector} .puzzle-flow`);
+    await expect(flow).not.toHaveAttribute('data-puzzle-shine');
+    await flow.scrollIntoViewIfNeeded();
+    await expect(flow).toHaveAttribute('data-puzzle-shine','true');
+    // Every piece moves into place, whether or not the section scrolls.
+    expect(await flow.evaluate(el=>el.getAnimations({subtree:true}).filter(a=>a.animationName==='puzzle-fit').length)).toBe(await flow.locator(':scope > .workflow-card').count());
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  expect(await page.locator('#repo-hardening .puzzle-flow').evaluate(el=>el.getAnimations({subtree:true}).filter(a=>a.animationName?.startsWith('puzzle-')).length)).toBe(0);
 });

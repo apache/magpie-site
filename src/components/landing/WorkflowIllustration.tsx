@@ -1,4 +1,4 @@
-import { ArrowRight, FileWarning, FileCheck2, ShieldAlert, PackageCheck, GitPullRequest, MessageSquare, Bug, Braces, TestTube2, Package, UserRound, ClipboardCheck, Boxes, Search, UserPlus, KeyRound, Bot, FolderCode, ShieldCheck, CircleCheck } from "lucide-react";
+import { ArrowRight, FileWarning, FileCheck2, ShieldAlert, PackageCheck, GitPullRequest, MessageSquare, Bug, Braces, TestTube2, Package, UserRound, ClipboardCheck, Boxes, Search, UserPlus, KeyRound, Bot, FolderCode, ShieldCheck, CircleCheck, LockOpen, Timer, Gauge } from "lucide-react";
 
 const scenes = {
   security: { input: FileWarning, badge: ShieldAlert, output: PackageCheck, next: FileCheck2, labels: ["Release", "CVE"] },
@@ -7,6 +7,8 @@ const scenes = {
   release: { input: Package, badge: Search, output: PackageCheck, next: FileCheck2, labels: ["Verified", "Release"] },
   contributor: { input: UserRound, badge: Search, output: ClipboardCheck, next: Braces, labels: ["First task", "Code"] },
   dependencies: { input: Boxes, badge: ShieldAlert, output: Search, next: ClipboardCheck, labels: ["Findings", "Upgrades"] },
+  hardening: { input: LockOpen, badge: ShieldAlert, output: ClipboardCheck, next: GitPullRequest, labels: ["Gaps", "Fix PR"] },
+  ci: { input: Timer, badge: Search, output: ClipboardCheck, next: Gauge, labels: ["Plan", "Faster CI"] },
   pairing: { input: Braces, badge: Search, output: Search, next: CircleCheck, labels: ["Review", "Fixes"] },
   onboarding: { input: UserPlus, badge: KeyRound, output: KeyRound, next: UserRound, labels: ["Access", "Welcome"] },
   sandbox: { input: Bot, badge: ShieldAlert, output: Bot, next: FolderCode, labels: ["Agent", "Project"] },

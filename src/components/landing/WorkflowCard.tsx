@@ -16,12 +16,22 @@ export type WorkflowCardProps = {
   headingLevel?: HeadingLevel;
 };
 
+// A link arrow belongs after the title's last word. Binding that word and the
+// arrow together keeps them on one line when a long title wraps, instead of
+// centring the arrow against the whole wrapped block.
+function TitleWithArrow({ title }: { title: ReactNode }) {
+  const arrow = <ArrowRight className="card-link-arrow" aria-hidden="true" />;
+  if (typeof title !== "string") return <span className="card-title-end">{title}{arrow}</span>;
+  const split = title.lastIndexOf(" ");
+  return <>{title.slice(0, split + 1)}<span className="card-title-end">{title.slice(split + 1)}{arrow}</span></>;
+}
+
 export function CardHeading({ title, icon, linkArrow = false, level: Heading = "h3" }: {
   title: ReactNode; icon?: ReactNode; linkArrow?: boolean; level?: HeadingLevel;
 }) {
   return <Heading className="workflow-card-heading">
     {icon && <span className="card-badge" aria-hidden="true">{icon}</span>}
-    <span className="workflow-card-title">{title}{linkArrow && <ArrowRight className="card-link-arrow" aria-hidden="true" />}</span>
+    <span className="workflow-card-title">{linkArrow ? <TitleWithArrow title={title} /> : title}</span>
   </Heading>;
 }
 

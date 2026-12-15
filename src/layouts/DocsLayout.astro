@@ -9,6 +9,7 @@ import DocsNavTree from "../components/docs/DocsNavTree.astro";
 import type { TreeNode } from "../components/docs/DocsNavTree.astro";
 import toolsData from "../data/tools.json";
 import { HIDDEN_DOCS, docSlug } from "../lib/site";
+import { REPOSITORY_TASKS } from "../data/repository-tasks";
 
 interface Props {
   title?: string;
@@ -19,9 +20,12 @@ interface Props {
   headings?: { depth: number; slug: string; text: string }[];
   /** GitHub edit link for the page's source, for "Suggest a change". */
   editUrl?: string;
+  /** Whether the page has a Markdown twin at /docs/<slug>.md for "Copy page".
+   *  Site-owned pages (the repository tasks) are not in the docs collection. */
+  markdown?: boolean;
 }
 
-const { title, currentSlug, headings, editUrl } = Astro.props;
+const { title, currentSlug, headings, editUrl, markdown = true } = Astro.props;
 // The first heading is the page title; h4+ is too fine-grained to navigate by.
 // Depth is not fixed at h2: several pages section themselves with repeated H1s
 // rather than H2s, so filtering on h2/h3 alone left them with no page nav.
@@ -50,6 +54,8 @@ const GROUP_META: Record<string, { label: string; order: number }> = {
   // quick-start/README.md, which is a row of its own (see SELF_NAMED_SECTIONS).
   // Labelled as the documents name themselves (see H1_LABEL_SECTIONS).
   "quick-start": { label: "Quick start", order: 0.5 },
+  // Site-owned task pages (src/pages/docs/tasks/), not a synced directory.
+  tasks: { label: "Repository tasks", order: 0.75 },
   education: { label: "Education", order: 1 },
   // The training module is a self-contained sub-section of education (an
   // LMS-neutral course wrapping the progression pages); give it its own
@@ -440,11 +446,26 @@ for (const g of sortedGroups) {
   sectionNodes.set(g.name, { label: g.label, rawLabel: !!GROUP_META[g.name], children, href, isCurrent });
 }
 
+// Repository tasks are site-owned pages, not synced docs: the section header
+// opens their overview and each task is a row, like any other section.
+sectionNodes.set("tasks", {
+  label: GROUP_META.tasks.label,
+  rawLabel: true,
+  href: "tasks",
+  isCurrent: currentSlug === "tasks",
+  children: REPOSITORY_TASKS.map((task, i) => ({
+    label: task.title,
+    href: `tasks/${task.slug}`,
+    isCurrent: currentSlug === `tasks/${task.slug}`,
+    _order: i,
+  })),
+});
+
 // Super-categories: a shallow top level so the ~15 sections aren't all at the
 // root. Any section not listed here is appended to the last category so nothing
 // is ever dropped.
 const SUPER_CATEGORIES: { label: string; sections: string[] }[] = [
-  { label: "Start here", sections: ["quick-start", "_root", "_updating", "setup"] },
+  { label: "Start here", sections: ["quick-start", "tasks", "_root", "_updating", "setup"] },
   { label: "Learn", sections: ["education", "education/training"] },
   {
     label: "Maintainer workflows",
@@ -513,7 +534,7 @@ const currentGroupLabel = GROUP_META[currentGroup]?.label;
       </div>
     </aside>
     <main id="main-content" tabindex="-1" class="docs-main">
-      <div class="docs-breadcrumb"><a href={`${base}/docs`}>Docs</a><span>/</span><span class:list={{capitalize: !currentGroupLabel}}>{currentGroupLabel ?? (currentSlug ? prettify(currentGroup) : 'Introduction')}</span>{currentSlug && <button class="button button-secondary button-small copy-page" data-markdown={`${base}/docs/${currentSlug}.md`}>Copy page</button>}</div>
+      <div class="docs-breadcrumb"><a href={`${base}/docs`}>Docs</a><span>/</span><span class:list={{capitalize: !currentGroupLabel}}>{currentGroupLabel ?? (currentSlug ? prettify(currentGroup) : 'Introduction')}</span>{currentSlug && markdown && <button class="button button-secondary button-small copy-page" data-markdown={`${base}/docs/${currentSlug}.md`}>Copy page</button>}</div>
       <article class="prose docs-prose"><slot /></article>
     </main>
     <aside class="docs-toc" aria-label="On this page">

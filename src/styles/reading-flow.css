@@ -18,6 +18,7 @@
    centering when a title uses a narrower reading measure. */
 .redesign-home :is(.lifecycle-heading :is(h2,h3),.setup-explanation h2,.case-heading) { font-size:var(--title-section); line-height:var(--leading-heading); letter-spacing:-.04em; margin-block:0 var(--heading-gap); margin-inline:auto; text-wrap:balance; }
 .redesign-home :is(.lifecycle-heading p,.setup-explanation p,.case-intro p) { font-size:var(--text-lead); color:var(--muted); line-height:1.6; margin:0; }
+.redesign-home :is(.lifecycle-heading,.setup-explanation,.case-intro) p + p { margin-top:var(--space-3); }
 .hero-copy { max-width:1000px; margin-inline:auto; text-align:center; }
 #hero-title { font-size:clamp(2.25rem,5vw,4rem); font-weight:480; line-height:1.12; letter-spacing:-.06em; margin:0; }
 #hero-question { display:grid; text-wrap:balance; color:var(--blue); }
@@ -62,7 +63,6 @@
 .section-band { background:var(--band-color); }
 .band-blue { --band-color:var(--tint-blue); }
 .case-heading { --heading-gap:var(--block-gap); max-width:900px; }
-.case-walkthrough { padding-top:var(--block-gap); border-top:1px solid var(--line); }
 .case-evidence { width:100%; max-width:916px; margin-inline:auto; }
 .case-layout { grid-template-columns:minmax(0,1fr); --title-section:var(--title-detail); font-size:var(--text-reading); display:grid; gap:var(--block-gap); }
 .case-intro { display:grid; justify-items:start; gap:var(--heading-gap); width:100%; max-width:900px; margin-inline:auto; text-align:left; }

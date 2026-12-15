@@ -1,0 +1,7 @@
+.copy-block { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:var(--space-4); }
+.copy-block pre { margin:0; padding:0; background:none; color:var(--ink); }
+.copy-command { justify-self:end; }
+.copy-block p { margin:0; color:var(--ink); }
+@media(max-width:600px) {
+ .copy-block { grid-template-columns:minmax(0,1fr); }
+}

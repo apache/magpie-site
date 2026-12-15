@@ -290,9 +290,25 @@ test('homepage growth, protection layers and learning paths', async ({ page }) =
   }
   for (const card of await page.locator('.isolation-side').all()) await expect(card.locator('.workflow-card-body > :first-child')).toHaveClass('agent-diagram');
   await expect(page.locator('.project-fit .workflow-card .workflow-card-heading > .card-badge > svg')).toHaveCount(2);
+  // Repository hardening is surfaced on its own, directly after agent isolation.
+  const hardening = page.locator('#repo-hardening');
+  await expect(hardening.locator('.lifecycle-flow > .workflow-card')).toHaveCount(3);
+  const sectionOrder = await page.locator('main section[id]').evaluateAll(nodes => nodes.map(node => node.id));
+  const isolation = sectionOrder.indexOf('agent-isolation');
+  expect(sectionOrder.slice(isolation, isolation + 4)).toEqual(['agent-isolation','repo-hardening','optimize-for-agents','project-rules']);
+  await expect(page.locator('.home-navigation a[href="#repo-hardening"]')).toHaveCount(1);
+  await expect(hardening.locator('.section-followup a')).toHaveAttribute('href','/docs/tasks/harden-your-repository');
+  // Optimizing for agents is its own entry, directly after hardening.
+  const agents = page.locator('#optimize-for-agents');
+  await expect(agents.locator('.lifecycle-flow > .workflow-card')).toHaveCount(3);
+  await expect(page.locator('.home-navigation a[href="#optimize-for-agents"]')).toHaveCount(1);
+  await expect(agents.locator('.section-followup a')).toHaveAttribute('href','/docs/tasks/optimize-for-agents');
   await expect(page.locator('.case-layout .security-walkthrough')).toHaveCount(1);
   const articleOrder = await page.locator('.case-layout').evaluate(el => [...el.children].map(child => child.className));
   expect(articleOrder).toEqual(['case-intro','case-evidence','case-quote','case-walkthrough']);
+  // The walkthrough continues the Airflow testimonial rather than opening a new section.
+  await expect(page.locator('#security-example-title')).toHaveText('What Magpie does for security in Airflow');
+  await expect(page.locator('.case-walkthrough')).toHaveCSS('border-top-width','0px');
   await expect(page.locator('#airflow > .container > h2')).toHaveCount(1);
   await expect(page.locator('#airflow')).toHaveAccessibleName('Who’s using Magpie');
   await expect(page.locator('.case-intro p')).toHaveText('Airflow maintainers use Magpie to investigate security reports and prepare fixes.');
@@ -360,12 +376,12 @@ for (const width of [375,1440,1524]) for (const theme of ['light','dark']) {
       await expect(mark).toHaveCSS('stroke','none');
     }
     await expect(page.locator('.case-layout')).toHaveAccessibleName('Airflow maintainers use Magpie to investigate security reports and prepare fixes.');
-    const introStyle = await page.locator('.security-walkthrough .lifecycle-heading p').evaluate(el => {
+    const introStyle = await page.locator('.security-walkthrough .lifecycle-heading p').first().evaluate(el => {
       const style = getComputedStyle(el);
       return Object.fromEntries(['font-family','font-size','font-weight','line-height','letter-spacing'].map(property => [property,style.getPropertyValue(property)]));
     });
     for (const [property,value] of Object.entries(introStyle)) await expect(page.locator('.case-intro p')).toHaveCSS(property,value);
-    for (const [name,selector] of [['hero','.hero'],['airflow','#airflow'],['story',width<=1100?'.security-walkthrough .mobile-workflows':'.story-comparison'],['isolation','.isolation-comparison'],['project','.project-fit'],['learning','.learn-skills']]) {
+    for (const [name,selector] of [['hero','.hero'],['airflow','#airflow'],['story',width<=1100?'.security-walkthrough .mobile-workflows':'.story-comparison'],['isolation','.isolation-comparison'],['hardening','.repo-hardening'],['agents','.optimize-for-agents'],['project','.project-fit'],['learning','.learn-skills']]) {
       // Hide only fixed chrome while capturing a tall section: otherwise the
       // header is composited across its middle. Geometry checks run unmodified.
       await page.locator(selector).first().screenshot({path:`.builds/visual/home-${name}-${width}-${theme}.png`,style:'.site-header, .site-header *, .skip-link { visibility:hidden; }'});

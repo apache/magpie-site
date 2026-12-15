@@ -169,7 +169,8 @@ export function measureLayout() {
     const title=arrow.closest('.workflow-card-title');
     if (!title) { errors.push('card entry arrow is detached from its title'); continue; }
     const text=document.createRange(); text.selectNodeContents(title); text.setEndBefore(arrow);
-    const a=arrow.getBoundingClientRect(), b=text.getBoundingClientRect();
+    const lines=[...text.getClientRects()].filter(rect=>rect.width>0);
+    const a=arrow.getBoundingClientRect(), b=lines.at(-1) ?? text.getBoundingClientRect();
     if (Math.abs((a.top+a.bottom-b.top-b.bottom)/2)>tolerance || a.left-b.right<4 || a.left-b.right>12) errors.push('card entry arrow is detached from its title');
   }
   for (const card of document.querySelectorAll('.workflow-card')) {

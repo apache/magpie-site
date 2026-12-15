@@ -13,14 +13,9 @@ html[data-theme=dark] .agent-select-logo[src$='/copilot.svg'] { filter: brightne
 .agent-select-chevron { position: absolute; right: 12px; top: 50%; translate: 0 -50%; color: var(--blue); pointer-events: none; }
 .start-step { display:grid; gap:var(--content-gap); }
 .start-step > :is(h2,p,.copy-block) { margin:0; }
-.copy-block { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:var(--space-4); }
-.content-page .copy-block pre { margin:0; padding:0; background:none; color:var(--ink); }
-.copy-command { justify-self:end; }
-.copy-block p { margin:0; color:var(--ink); }
 .content-page .install-verify { font-size: 16px; }
 .start-reference { display: flex; flex-wrap: wrap; gap: 18px 30px; border-top: 1px solid var(--line); padding-top: 30px; font-size: 16px; }
 @media(max-width:600px) {
- .copy-block { grid-template-columns:minmax(0,1fr); }
  .agent-choice label { flex-basis: 100%; }
  .agent-select { flex-basis: 100%; }
  .agent-select select { min-width: 0; }

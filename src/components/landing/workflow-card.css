@@ -13,7 +13,7 @@
 .workflow-card[data-card-tone=risk] { --card-fill:var(--risk-bg); background:var(--surface-light),var(--card-fill); color:var(--risk-ink); }
 .workflow-card-heading { display:flex; flex-direction:column; align-items:center; gap:var(--space-3); margin:0; font-size:var(--title-card); font-weight:var(--weight-heading); line-height:var(--leading-heading); letter-spacing:-.02em; text-align:center; }
 .workflow-card-title { min-width:0; text-wrap:pretty; }
-.workflow-card-title:has(> .card-link-arrow) { display:inline-flex; align-items:center; gap:var(--space-2); }
+.card-title-end { display:inline-flex; align-items:center; gap:var(--space-2); white-space:nowrap; }
 .card-link-arrow { width:1em; height:1em; flex:none; color:inherit; }
 .workflow-card-body { min-width:0; }
 .workflow-card-body > :first-child { margin-top:0; }
