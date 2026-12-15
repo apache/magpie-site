@@ -12,7 +12,7 @@ export default function WorkflowExplorer() {
   const {active:stage, contentRef, select} = useWorkflowSequence(securityStory.length);
   return <div className="workflow-sequence security-walkthrough" role="region" aria-labelledby="security-example-title">
     <div className="security-workbench">
-      <div className="lifecycle-heading"><SectionHeading id="security-example-title" target="security-example-title" level="h3">What does Magpie do here?</SectionHeading><p>Magpie’s skills cover the whole process, from checking a security report to fixing the problem, releasing the fix, and closing the report.</p></div>
+      <div className="lifecycle-heading"><SectionHeading id="security-example-title" target="security-example-title" level="h3">What Magpie does for security in Airflow</SectionHeading><p>Airflow’s maintainers use Magpie for the whole security process.</p><p>Follow one report from arrival to fix, release and closure.</p></div>
       <div className="workflow-sequence-content" ref={contentRef}>
         <WorkflowStages phases={securityStory} active={stage} label="Security lifecycle phases" tabPrefix="security-tab-" panelPrefix="security-stage-" select={select} />
         <div className="security-prompts">{securityStory.map((phase, i) => <h4 key={phase.label} id={`security-prompt-${i}`} aria-hidden={stage !== i}>{phase.prompt}</h4>)}</div>

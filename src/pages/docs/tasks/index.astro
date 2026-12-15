@@ -1,0 +1,17 @@
+---
+import { CardHeading } from "../../../components/landing/WorkflowCard";
+import DocsLayout from "../../../layouts/DocsLayout.astro";
+import { LockKeyhole, Sparkles, Timer } from "lucide-react";
+import { REPOSITORY_TASKS, taskHref } from "../../../data/repository-tasks";
+import { siteEditUrl } from "../../../lib/site";
+const icons = { "harden-your-repository": LockKeyhole, "optimize-for-agents": Sparkles, "cut-ci-time": Timer };
+const tasks = REPOSITORY_TASKS.map(task => ({ ...task, href: taskHref(task), icon: icons[task.slug as keyof typeof icons] }));
+---
+<DocsLayout editUrl={siteEditUrl("src/data/repository-tasks.ts")} title="Repository tasks" currentSlug="tasks" markdown={false} headings={[{depth: 2, slug: "tasks", text: "Choose a task"}]}>
+  <h1>Repository tasks</h1>
+  <div class="docs-lead"><p>Jobs that make the whole repository safer, faster and easier for agents to work in.</p><p>Each one runs from a single request, and you approve every change.</p></div>
+  <section class="docs-overview-section" aria-labelledby="tasks">
+  <h2 id="tasks">Choose a task</h2>
+  <div class="docs-card-grid">{tasks.map(task => <a href={task.href} class="surface-card workflow-card card-link docs-card"><CardHeading title={task.title} linkArrow><task.icon slot="icon" aria-hidden="true" /></CardHeading><div class="workflow-card-body">{task.summary.map(statement => <p>{statement}</p>)}</div></a>)}</div>
+  </section>
+</DocsLayout>

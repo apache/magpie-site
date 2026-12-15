@@ -22,9 +22,10 @@ for (const width of [320,390,768,1024]) test(`mobile reading flow stays usable a
   expect(await page.evaluate(measureMobileHero)).toEqual([]);
   const picker=page.getByLabel('Try an example');
   await expect(picker).toBeVisible();
-  for(let i=0;i<9;i++) {
+  const total=await picker.locator('option').count();
+  for(let i=0;i<total;i++) {
     await picker.selectOption(String(i));
-    await expect(page.locator('.reel-slide:not([inert])')).toHaveAttribute('aria-label',new RegExp(`^${i+1} of 9:`));
+    await expect(page.locator('.reel-slide:not([inert])')).toHaveAttribute('aria-label',new RegExp(`^${i+1} of ${total}:`));
     await expect.poll(()=>page.evaluate(measureLayout)).toEqual([]);
     await expect.poll(()=>page.evaluate(measureDesign)).toEqual([]);
   }

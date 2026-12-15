@@ -3,13 +3,25 @@ import { CardHeading } from "./WorkflowCard";
 import SectionHeading from "./SectionHeading";
 import { ArrowRight, BookOpen, MessagesSquare, Wrench } from "lucide-react";
 import SetupUtilities from "./SetupUtilities.astro";
-import { ProjectRules } from "./ProjectExamples";
+import { OptimizeForAgents, ProjectRules, RepoHardening } from "./ProjectExamples";
 ---
 <SetupUtilities />
+<section id="repo-hardening" class="repo-hardening" aria-labelledby="repo-hardening-title">
+  <div class="container">
+    <div class="lifecycle-heading"><SectionHeading id="repo-hardening-title" target="repo-hardening" level="h2">Harden the repository, not just the agent</SectionHeading><p>Control who can push to protected branches and publish releases.</p><p>Keep your secrets and cloud accounts out of reach of untrusted pull requests.</p><p>You approve every change.</p></div>
+    <RepoHardening client:visible />
+  </div>
+</section>
+<section id="optimize-for-agents" class="optimize-for-agents" aria-labelledby="optimize-for-agents-title">
+  <div class="container">
+    <div class="lifecycle-heading"><SectionHeading id="optimize-for-agents-title" target="optimize-for-agents" level="h2">Optimize for agents</SectionHeading><p>Tell agents once how your project works: how to build and test, what a good change looks like, and which rules never to break.</p><p>Every contributor’s agent follows your guidance and spends fewer tokens doing it.</p><p>Harness your contributors’ tokens to do what you want.</p></div>
+    <OptimizeForAgents client:visible />
+  </div>
+</section>
 <section id="project-rules" class="project-fit" aria-labelledby="project-fit-title">
   <div class="container">
     <div class="lifecycle-heading"><SectionHeading id="project-fit-title" target="project-rules" level="h2">Make Magpie work your way</SectionHeading></div>
-    <ProjectRules />
+    <ProjectRules client:visible />
   </div>
 </section>
 <section id="learning" class="learn-skills container" aria-labelledby="learn-skills-title">

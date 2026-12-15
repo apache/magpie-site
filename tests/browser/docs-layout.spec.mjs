@@ -76,3 +76,36 @@ test.describe('touch heading links', () => {
     await expect(page.locator('#setup-utilities-title a svg')).toHaveCSS('opacity','1');
   });
 });
+
+test('repository tasks have an overview and a page per task, all in the sidebar', async ({page}) => {
+  const tasks = [['Harden your repository','/docs/tasks/harden-your-repository'],['Optimize for agents','/docs/tasks/optimize-for-agents'],['Cut CI time','/docs/tasks/cut-ci-time']];
+  await page.goto('/docs/tasks/');
+  await expect(page.locator('main h1')).toHaveText('Repository tasks');
+  await expect(page.locator('.docs-card-grid .docs-card')).toHaveCount(tasks.length);
+  for (const [index, [, href]] of tasks.entries()) await expect(page.locator('.docs-card-grid .docs-card').nth(index)).toHaveAttribute('href', href);
+  // Site-owned pages have no Markdown twin, so they offer no "Copy page".
+  await expect(page.locator('.copy-page')).toHaveCount(0);
+  const section = page.locator('#docs-sidebar details').filter({has: page.locator('> summary', {hasText: /^Repository tasks$/})});
+  for (const [title, href] of tasks) {
+    await section.getByRole('link', {name: title, exact: true}).click();
+    await expect(page).toHaveURL(new RegExp(`${href}/?$`));
+    await expect(page.locator('main h1')).toHaveText(title);
+    await expect(page.locator(`#docs-sidebar a[href="${href}"]`)).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.copy-block')).toHaveCount(1);
+    for (const id of ['why','what-you-get','ask-your-agent','skills']) await expect(page.locator(`main h2#${id}`)).toHaveCount(1);
+  }
+});
+
+test('optimize for agents links each of its skills to that skill', async ({page}) => {
+  await page.goto('/docs/tasks/optimize-for-agents/');
+  const skills = page.locator('main h2#skills + ul > li > a');
+  await expect(skills).toHaveText(['prepare-for-agents','optimize-agents-md','optimize-skill','workflow-optimization']);
+  for (const name of ['prepare-for-agents','optimize-agents-md','optimize-skill']) {
+    const link = skills.filter({hasText: new RegExp(`^${name}$`)});
+    await expect(link).toHaveAttribute('href', `https://github.com/apache/magpie/blob/main/plugins/magpie-utilities/skills/${name}/SKILL.md`);
+    await expect(link).toHaveAttribute('target', '_blank');
+  }
+  await expect(skills.last()).toHaveAttribute('href', '/docs/repo-health/readme#workflow-optimization-experimental');
+  // One statement per paragraph in the lead.
+  await expect(page.locator('main .docs-lead > p')).toHaveCount(3);
+});

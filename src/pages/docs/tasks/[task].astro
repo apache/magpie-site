@@ -1,0 +1,34 @@
+---
+import DocsLayout from "../../../layouts/DocsLayout.astro";
+import CopyBlock from "../../../components/shared/CopyBlock";
+import { REPOSITORY_TASKS, taskBySlug } from "../../../data/repository-tasks";
+import { siteEditUrl } from "../../../lib/site";
+export function getStaticPaths() {
+  return REPOSITORY_TASKS.map(task => ({ params: { task: task.slug } }));
+}
+const task = taskBySlug(Astro.params.task!);
+// Skills without an on-site section link to their SKILL.md upstream; links
+// that leave the site open in a new tab, as the synced docs' links do.
+const external = (href: string) => /^https?:/.test(href) ? { target: "_blank", rel: "noreferrer" } : {};
+const headings = [
+  { depth: 2, slug: "why", text: "Why it matters" },
+  { depth: 2, slug: "what-you-get", text: "What you get" },
+  { depth: 2, slug: "ask-your-agent", text: "Ask your agent" },
+  { depth: 2, slug: "skills", text: "Skills it uses" },
+];
+---
+<DocsLayout editUrl={siteEditUrl("src/data/repository-tasks.ts")} title={task.title} currentSlug={`tasks/${task.slug}`} markdown={false} headings={headings}>
+  <h1>{task.title}</h1>
+  <div class="docs-lead">{task.summary.map(statement => <p>{statement}</p>)}</div>
+  {task.status && <blockquote><p><strong>Status:</strong> {task.status}</p></blockquote>}
+  <h2 id="why">Why it matters</h2>
+  <ul>{task.problems.map(problem => <li>{problem}</li>)}</ul>
+  <h2 id="what-you-get">What you get</h2>
+  <ul>{task.outcomes.map(outcome => <li>{outcome}</li>)}</ul>
+  <h2 id="ask-your-agent">Ask your agent</h2>
+  <p>Install the {task.families.map((family, i) => <>{i > 0 && (i === task.families.length - 1 ? " and " : ", ")}<a href={family.install}>{family.label}</a></>)} {task.families.length > 1 ? "families" : "family"}, open the repository in your agent and send:</p>
+  <CopyBlock client:visible text={task.prompt} label={`Copy the ${task.title.toLowerCase()} request`} />
+  <h2 id="skills">Skills it uses</h2>
+  <ul>{task.skills.map(skill => <li><a href={skill.href} {...external(skill.href)}><code>{skill.name}</code></a>: {skill.purpose}</li>)}</ul>
+  <p>Every skill in a family, and what each one reads from your project configuration: {task.families.map((family, i) => <>{i > 0 && (i === task.families.length - 1 ? " and " : ", ")}<a href={family.overview}>{family.label}</a></>)}.</p>
+</DocsLayout>
