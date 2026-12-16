@@ -10,6 +10,7 @@ dist/
 src/content/docs/
 public/docs-assets/
 src/data/tools.json
+src/data/hardening.json
 
 # dependencies
 node_modules/

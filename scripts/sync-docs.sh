@@ -117,5 +117,12 @@ else
   echo "⚠ no tools/ in framework checkout; leaving existing $TOOLS_OUT untouched"
 fi
 
+# The measures listed on /docs/tasks/harden-your-repository, from the
+# hardening-audit check pages. Fails the sync if the pages moved or a new
+# category has no place on the page.
+HARDENING_OUT="$(dirname "$0")/../src/data/hardening.json"
+echo "→ Generating repository hardening measures → $HARDENING_OUT"
+node "$(dirname "$0")/gen-hardening.mjs" "$TMP" "$HARDENING_OUT"
+
 # Public route reachability and links are checked against the entire build by
 # npm run check:built, including generated education and skill-family pages.

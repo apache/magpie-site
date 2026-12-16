@@ -3,6 +3,7 @@ import DocsLayout from "../../../layouts/DocsLayout.astro";
 import CopyBlock from "../../../components/shared/CopyBlock";
 import { REPOSITORY_TASKS, taskBySlug } from "../../../data/repository-tasks";
 import { siteEditUrl } from "../../../lib/site";
+import hardening from "../../../data/hardening.json";
 export function getStaticPaths() {
   return REPOSITORY_TASKS.map(task => ({ params: { task: task.slug } }));
 }
@@ -13,6 +14,7 @@ const external = (href: string) => /^https?:/.test(href) ? { target: "_blank", r
 const headings = [
   { depth: 2, slug: "why", text: "Why it matters" },
   { depth: 2, slug: "what-you-get", text: "What you get" },
+  ...(task.listsHardeningMeasures ? [{ depth: 2, slug: "what-it-checks", text: "What it checks" }] : []),
   { depth: 2, slug: "ask-your-agent", text: "Ask your agent" },
   { depth: 2, slug: "skills", text: "Skills it uses" },
 ];
@@ -25,6 +27,17 @@ const headings = [
   <ul>{task.problems.map(problem => <li>{problem}</li>)}</ul>
   <h2 id="what-you-get">What you get</h2>
   <ul>{task.outcomes.map(outcome => <li>{outcome}</li>)}</ul>
+  {task.listsHardeningMeasures && <>
+    <h2 id="what-it-checks">What it checks</h2>
+    <p>Each measure links to its check: what the audit reads, and how the change is made.</p>
+    {hardening.areas.map(area => <section>
+      <h3>{area.label}</h3>
+      {area.categories.map(category => <>
+        <p><strong>{category.id}: {category.label}</strong></p>
+        <ul>{category.measures.map(measure => <li><a href={measure.href} target="_blank" rel="noreferrer"><code>{measure.id}</code></a> {measure.title}</li>)}</ul>
+      </>)}
+    </section>)}
+  </>}
   <h2 id="ask-your-agent">Ask your agent</h2>
   <p>Install the {task.families.map((family, i) => <>{i > 0 && (i === task.families.length - 1 ? " and " : ", ")}<a href={family.install}>{family.label}</a></>)} {task.families.length > 1 ? "families" : "family"}, open the repository in your agent and send:</p>
   <CopyBlock client:visible text={task.prompt} label={`Copy the ${task.title.toLowerCase()} request`} />
