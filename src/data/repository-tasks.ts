@@ -16,6 +16,8 @@ export type RepositoryTask = {
   families: { label: string; install: string; overview: string }[];
   skills: { name: string; purpose: string; href: string }[];
   status?: string;
+  /** Lists the hardening measures generated from the audit's check pages. */
+  listsHardeningMeasures?: boolean;
 };
 
 const REPO_HEALTH = { label: "Repository maintenance", install: "/docs/repo-health/install", overview: "/docs/repo-health/readme" };
@@ -45,6 +47,7 @@ export const REPOSITORY_TASKS: RepositoryTask[] = [
       { name: "hardening-apply", purpose: "Turns the gaps into file changes and a pull request for you to approve.", href: "/docs/repo-health/readme#repo-hardening-apply-experimental" },
       { name: "workflow-security-audit", purpose: "Finds injection, excessive permissions and unpinned actions in GitHub Actions workflows.", href: "/docs/repo-health/readme#workflow-security-audit-experimental" },
     ],
+    listsHardeningMeasures: true,
     status: "Experimental. The audit lists the measures that apply to your repository; its checks for each measure are still being added.",
   },
   {

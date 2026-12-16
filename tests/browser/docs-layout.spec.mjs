@@ -2,6 +2,7 @@ import {test, expect, gotoInTheme} from './fixtures.mjs';
 import {measureLayout} from './layout.mjs';
 import {measureDesign} from './design.mjs';
 import {mkdir} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
 
 test('documentation shares the site grid, card anatomy and reading rhythm', async ({page}) => {
   await mkdir('.builds/visual',{recursive:true});
@@ -108,4 +109,27 @@ test('optimize for agents links each of its skills to that skill', async ({page}
   await expect(skills.last()).toHaveAttribute('href', '/docs/repo-health/readme#workflow-optimization-experimental');
   // One statement per paragraph in the lead.
   await expect(page.locator('main .docs-lead > p')).toHaveCount(3);
+});
+
+test('harden your repository lists every measure by area, each linking to its check', async ({page}) => {
+  const data = JSON.parse(readFileSync('src/data/hardening.json', 'utf8'));
+  const measures = data.areas.flatMap(area => area.categories.flatMap(category => category.measures));
+  for (const width of [375,1440]) {
+    await page.setViewportSize({width,height:1000});
+    await page.goto('/docs/tasks/harden-your-repository');
+    const section = page.locator('#what-it-checks ~ section');
+    await expect(section.locator('h3')).toHaveText(data.areas.map(area => area.label));
+    const links = section.locator('li > a');
+    await expect(links).toHaveText(measures.map(measure => measure.id));
+    for (const [index, measure] of measures.entries()) {
+      await expect(links.nth(index)).toHaveAttribute('href', measure.href);
+      await expect(section.locator('li').nth(index)).toContainText(measure.title);
+    }
+    await expect(links.first()).toHaveAttribute('target', '_blank');
+    await expect(page.locator('.docs-toc a[href="#what-it-checks"]')).toHaveText('What it checks');
+    expect(await page.evaluate(measureLayout)).toEqual([]);
+    expect(await page.evaluate(measureDesign)).toEqual([]);
+  }
+  await page.goto('/docs/tasks/optimize-for-agents');
+  await expect(page.locator('#what-it-checks')).toHaveCount(0);
 });
