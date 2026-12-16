@@ -9,19 +9,20 @@ import PuzzleFlow from "./PuzzleFlow";
 import MobileWorkflows from "./MobileWorkflows";
 import { useWorkflowSequence } from "./useWorkflowSequence";
 import { taskBySlug, taskHref } from "../../data/repository-tasks";
-import { ArrowRight, Boxes, FileText, LockOpen, Minus, ShieldCheck, Sparkles, Bug, ClipboardCheck, Compass, FileCheck2, GitPullRequest, Inbox, MessageSquareText, Package, PackageCheck, SlidersHorizontal, UserRound, Wrench } from "lucide-react";
+import { ArrowRight, Boxes, FileText, Hourglass, ListOrdered, LockOpen, Minus, ShieldCheck, Sparkles, Bug, ClipboardCheck, Compass, FileCheck2, GitPullRequest, Inbox, MessageSquareText, Package, PackageCheck, SlidersHorizontal, UserRound, Wrench } from "lucide-react";
 
-// Repository hardening and optimizing for agents have their own homepage
-// sections; their buttons open the repository task pages.
+// The repository health tasks share one homepage section; their buttons open
+// the task pages in the docs' Repository health section.
 const HARDENING_DOCS = taskHref(taskBySlug("harden-your-repository"));
 const AGENTS_DOCS = taskHref(taskBySlug("optimize-for-agents"));
+const CI_DOCS = taskHref(taskBySlug("cut-ci-time"));
 
 const lifecycle = [
   { label: "Triage", inputIcon: Inbox, outputIcon: ClipboardCheck, input: "New reports keep arriving", frustration: "I can’t get ahead of this queue!", inputs: ["A user reports a failure.", "Another report looks familiar.", "Some details are missing."], work: ["Checks for duplicates", "Reproduces and classifies reports", "Drafts the next response"], outcome: "You know what to investigate", relief: "I know where to start!", outputs: ["The issue has steps to reproduce it.", "Missing information is requested in a draft.", "Related reports are linked."], links: [{label: "Triage issues", href: "/docs/issue-management/readme#triage-issues"}] },
   { label: "Develop", inputIcon: Bug, outputIcon: FileCheck2, input: "A bug needs a fix", frustration: "Please don’t let this break again!", inputs: ["A user found a failing case.", "You need to prevent it happening again."], work: ["Reproduces the failure", "Writes a patch and regression test", "Runs checks and reviews the diff"], outcome: "You can review the proposed fix", relief: "I can see why this fix should work.", outputs: ["The patch addresses the failure.", "A test covers the regression.", "Check results accompany the change."], links: [{label: "Reproduce and fix an issue", href: "/docs/issue-management/readme#reproduce-and-fix-an-issue"}] },
   { label: "Pull request review", inputIcon: GitPullRequest, outputIcon: MessageSquareText, input: "Contributors keep sending changes", frustration: "How will I ever catch up on reviews?", inputs: ["Someone fixes a bug.", "Another contributor adds a feature.", "More pull requests need a review.", "Your own pull requests stall on red CI."], work: ["Triages the review queue", "Reviews the code and drafts feedback", "Gets your own PRs to merge"], outcome: "You know where you’re needed", relief: "I know which changes need my attention.", outputs: ["Review findings are ready to approve.", "Requested changes are explained.", "Your own PRs are rebased and green."], links: [{label: "Review a pull request", href: "/docs/pr-management/readme#review-a-pull-request"}] },
   { label: "Releases", inputIcon: Package, outputIcon: PackageCheck, input: "A release is coming", frustration: "How am I supposed to remember all this?", inputs: ["A candidate needs verification.", "The vote and announcement need preparing."], work: ["Verifies the release candidate", "Prepares the vote and tally", "Drafts the announcement"], outcome: "You can make the release decision", relief: "I can see what’s ready!", outputs: ["Verification results are collected.", "The vote is prepared for review.", "The announcement is ready to approve."], links: [{label: "Prepare an ASF release", href: "/docs/release-management/readme"}] },
-  { label: "Repository maintenance", inputIcon: Boxes, outputIcon: Wrench, input: "The repository keeps changing", frustration: "Wasn’t this green yesterday?", inputs: ["Dependencies need updating.", "A workflow starts failing.", "CI runs take longer every week.", "A fork’s pull request can reach your secrets."], work: ["Audits dependencies and licences", "Checks workflows and CI cost", "Checks repository hardening"], outcome: "You can prioritise the next fix", relief: "I know what to tackle next!", outputs: ["Dependency risks are explained.", "Workflow and hardening gaps have findings.", "Suggested fixes are ready to assess."], links: [{label: "Audit and fix repository problems", href: "/docs/repo-health/readme"}, {label: "Harden your repository", href: HARDENING_DOCS}] },
+  { label: "Repository health", inputIcon: Boxes, outputIcon: Wrench, input: "The repository keeps changing", frustration: "Wasn’t this green yesterday?", inputs: ["Dependencies need updating.", "A workflow starts failing.", "CI runs take longer every week.", "A fork’s pull request can reach your secrets."], work: ["Audits dependencies and licences", "Checks workflows and CI cost", "Checks repository hardening"], outcome: "You can prioritise the next fix", relief: "I know what to tackle next!", outputs: ["Dependency risks are explained.", "Workflow and hardening gaps have findings.", "Suggested fixes are ready to assess."], links: [{label: "Audit and fix repository problems", href: "/docs/repo-health/readme"}, {label: "Harden your repository", href: HARDENING_DOCS}] },
   { label: "Grow", inputIcon: UserRound, outputIcon: Compass, input: "Someone wants to contribute", frustration: "Getting started shouldn’t be this hard!", inputs: ["They need a suitable first issue.", "They want to understand the code.", "They don’t know how changes land here."], work: ["Finds a suitable first issue", "Explains the code and how to test it", "Picks past PRs worth studying"], outcome: "They know how to get started", relief: "The first step feels doable.", outputs: ["The first task matches their experience.", "The code and its tests are explained.", "Annotated PRs show how changes land."], links: [{label: "Mentoring", href: "/docs/mentoring/readme"}, {label: "Committer readiness and onboarding", href: "/docs/contributor-growth/readme"}] },
 ];
 
@@ -96,7 +97,15 @@ export function RepoHardening() {
 export function OptimizeForAgents() {
   return <StandaloneExample
     input={{title: "Agents don’t listen to you", icon: <FileText />, emphasis: "I told it not to do that!", points: ["Your rules are scattered across many files.", "Each agent reads a different one.", "Long instructions burn tokens every session.", "Your rules get skipped anyway."]}}
-    work={["Scores how ready the repository is", "Writes your guidance into the appropriate AGENTS.md", "Points every agent’s own file at it", "Cuts token use, keeping every rule", "Cuts your CI time"]}
+    work={["Scores how ready the repository is", "Writes your guidance into the appropriate AGENTS.md", "Points every agent’s own file at it", "Cuts token use, keeping every rule"]}
     outcome={{title: "Ready for agentic contributions", icon: <Sparkles />, emphasis: "Any agent can pick this up.", outputs: ["Every agent follows your guidance.", "Each session spends fewer tokens.", "Project skills stay within budget.", "Contributors know how to disclose AI help."]}}
     link={{label: "Optimize your repository", href: AGENTS_DOCS}} />;
+}
+
+export function CutCiTime() {
+  return <StandaloneExample
+    input={{title: "Every pull request waits", icon: <Hourglass />, emphasis: "Why is CI still running?!", points: ["Every pull request waits for runners.", "Failing setup steps burn retries.", "The same checks run twice after a merge.", "Nobody knows which jobs are worth their cost."]}}
+    work={["Reviews a week of workflow runs", "Finds broken and duplicate jobs", "Estimates what each change saves", "Splits the plan into small pull requests"]}
+    outcome={{title: "A plan to cut CI time", icon: <ListOrdered />, emphasis: "I know which jobs to cut first.", outputs: ["Broken jobs come first.", "Each finding points to its workflow line.", "Each change has an estimated saving.", "You review one pull request at a time."]}}
+    link={{label: "Cut your CI time", href: CI_DOCS}} />;
 }

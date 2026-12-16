@@ -1,9 +1,12 @@
-// Repository tasks: jobs maintainers come to Magpie for whose instructions are
-// spread over a family overview. Each gets a site-owned docs page under
-// /docs/tasks/, a row in the docs sidebar and the homepage's links. Skill
-// details stay in the synced family docs, which these pages link to.
+// Repository health tasks: jobs maintainers come to Magpie for whose
+// instructions are spread over a family overview. Each gets a site-owned docs
+// page under /docs/repo-health/, a row in the Repository health section of the
+// docs sidebar and the homepage's Repository health section. Skill details and
+// example runs stay in the synced family docs, which these pages link to.
 
 export const REPOSITORY_PREPARATION_PROMPT = "Prepare this repository for agentic contributions. Score it first, then propose each change for my approval.";
+
+type Family = { label: string; plugin: string; install: string; overview: string };
 
 export type RepositoryTask = {
   slug: string;
@@ -13,15 +16,16 @@ export type RepositoryTask = {
   problems: string[];
   outcomes: string[];
   prompt: string;
-  families: { label: string; install: string; overview: string }[];
-  skills: { name: string; purpose: string; href: string }[];
+  families: Family[];
+  /** `plugin` names the family plugin, for the skill's slash command. */
+  skills: { name: string; plugin: string; purpose: string; href: string }[];
   status?: string;
   /** Lists the hardening measures generated from the audit's check pages. */
   listsHardeningMeasures?: boolean;
 };
 
-const REPO_HEALTH = { label: "Repository maintenance", install: "/docs/repo-health/install", overview: "/docs/repo-health/readme" };
-const UTILITIES = { label: "Skill tools", install: "/docs/utilities/install", overview: "/docs/utilities/readme" };
+const REPO_HEALTH: Family = { label: "Repository health", plugin: "magpie-repo-health", install: "/docs/repo-health/install", overview: "/docs/repo-health/readme" };
+const UTILITIES: Family = { label: "Skill tools", plugin: "magpie-utilities", install: "/docs/utilities/install", overview: "/docs/utilities/readme" };
 
 export const REPOSITORY_TASKS: RepositoryTask[] = [
   {
@@ -43,9 +47,9 @@ export const REPOSITORY_TASKS: RepositoryTask[] = [
     prompt: "Check how this repository is set up against the hardening catalogue. Show me the gaps, then draft the fixes for my approval.",
     families: [REPO_HEALTH],
     skills: [
-      { name: "hardening-audit", purpose: "Finds the hardening measures that apply to the repository and who can change each one.", href: "/docs/repo-health/readme#repo-hardening-audit-experimental" },
-      { name: "hardening-apply", purpose: "Turns the gaps into file changes and a pull request for you to approve.", href: "/docs/repo-health/readme#repo-hardening-apply-experimental" },
-      { name: "workflow-security-audit", purpose: "Finds injection, excessive permissions and unpinned actions in GitHub Actions workflows.", href: "/docs/repo-health/readme#workflow-security-audit-experimental" },
+      { name: "hardening-audit", plugin: REPO_HEALTH.plugin, purpose: "Finds the hardening measures that apply to the repository and who can change each one.", href: "/docs/repo-health/readme#repo-hardening-audit-experimental" },
+      { name: "hardening-apply", plugin: REPO_HEALTH.plugin, purpose: "Turns the gaps into file changes and a pull request for you to approve.", href: "/docs/repo-health/readme#repo-hardening-apply-experimental" },
+      { name: "workflow-security-audit", plugin: REPO_HEALTH.plugin, purpose: "Finds injection, excessive permissions and unpinned actions in GitHub Actions workflows.", href: "/docs/repo-health/readme#workflow-security-audit-experimental" },
     ],
     listsHardeningMeasures: true,
     status: "Experimental. The audit lists the measures that apply to your repository; its checks for each measure are still being added.",
@@ -65,20 +69,18 @@ export const REPOSITORY_TASKS: RepositoryTask[] = [
       "Each session spends fewer tokens, and no rule is lost.",
       "Your project’s own skills stay within budget.",
       "Contributors know how AI-assisted work is disclosed, reviewed and credited.",
-      "Agent-made pull requests stop waiting on slow CI.",
     ],
     prompt: REPOSITORY_PREPARATION_PROMPT,
-    families: [UTILITIES, REPO_HEALTH],
+    families: [UTILITIES],
     skills: [
-      { name: "prepare-for-agents", purpose: "Scores how ready the repository is and proposes each change, with or without adopting Magpie.", href: "https://github.com/apache/magpie/blob/main/plugins/magpie-utilities/skills/prepare-for-agents/SKILL.md" },
-      { name: "optimize-agents-md", purpose: "Makes AGENTS.md and CLAUDE.md cheaper to load and proves every rule survives.", href: "https://github.com/apache/magpie/blob/main/plugins/magpie-utilities/skills/optimize-agents-md/SKILL.md" },
-      { name: "optimize-skill", purpose: "Makes your project’s own skills leaner without changing what they do.", href: "https://github.com/apache/magpie/blob/main/plugins/magpie-utilities/skills/optimize-skill/SKILL.md" },
-      { name: "workflow-optimization", purpose: "Cuts the CI time every agent-made pull request waits for.", href: "/docs/repo-health/readme#workflow-optimization-experimental" },
+      { name: "prepare-for-agents", plugin: UTILITIES.plugin, purpose: "Scores how ready the repository is and proposes each change, with or without adopting Magpie.", href: "https://github.com/apache/magpie/blob/main/plugins/magpie-utilities/skills/prepare-for-agents/SKILL.md" },
+      { name: "optimize-agents-md", plugin: UTILITIES.plugin, purpose: "Makes AGENTS.md and CLAUDE.md cheaper to load and proves every rule survives.", href: "https://github.com/apache/magpie/blob/main/plugins/magpie-utilities/skills/optimize-agents-md/SKILL.md" },
+      { name: "optimize-skill", plugin: UTILITIES.plugin, purpose: "Makes your project’s own skills leaner without changing what they do.", href: "https://github.com/apache/magpie/blob/main/plugins/magpie-utilities/skills/optimize-skill/SKILL.md" },
     ],
   },
   {
     slug: "cut-ci-time",
-    title: "Cut CI time",
+    title: "Cut your CI time",
     summary: ["Stop pull requests queuing for runners.", "Find the CI work that costs time without adding coverage, and decide what to cut first."],
     problems: [
       "Every pull request waits for runners.",
@@ -95,12 +97,13 @@ export const REPOSITORY_TASKS: RepositoryTask[] = [
     prompt: "Review this repository’s GitHub Actions workflows and last week’s runs, and give me a prioritised plan to cut CI time.",
     families: [REPO_HEALTH],
     skills: [
-      { name: "workflow-optimization", purpose: "Reviews workflows and seven days of runs against the ASF Infra optimization practices.", href: "/docs/repo-health/readme#workflow-optimization-experimental" },
-      { name: "ci-runner-audit", purpose: "Finds retired runner labels and runner architecture mismatches.", href: "/docs/repo-health/readme#ci-runner-audit-experimental" },
-      { name: "flaky-test-triage", purpose: "Separates flaky jobs from real regressions so retries stop hiding failures.", href: "/docs/repo-health/readme#flaky-test-triage-experimental" },
+      { name: "workflow-optimization", plugin: REPO_HEALTH.plugin, purpose: "Reviews workflows and seven days of runs against the ASF Infra optimization practices.", href: "/docs/repo-health/readme#workflow-optimization-experimental" },
+      { name: "ci-runner-audit", plugin: REPO_HEALTH.plugin, purpose: "Finds retired runner labels and runner architecture mismatches.", href: "/docs/repo-health/readme#ci-runner-audit-experimental" },
+      { name: "flaky-test-triage", plugin: REPO_HEALTH.plugin, purpose: "Separates flaky jobs from real regressions so retries stop hiding failures.", href: "/docs/repo-health/readme#flaky-test-triage-experimental" },
     ],
   },
 ];
 
-export const taskHref = (task: RepositoryTask) => `/docs/tasks/${task.slug}`;
+export const taskHref = (task: RepositoryTask) => `/docs/repo-health/${task.slug}`;
+export const skillCommand = (skill: RepositoryTask["skills"][number]) => `/${skill.plugin}:${skill.name}`;
 export const taskBySlug = (slug: string) => REPOSITORY_TASKS.find((task) => task.slug === slug)!;

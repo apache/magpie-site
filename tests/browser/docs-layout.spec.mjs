@@ -78,35 +78,49 @@ test.describe('touch heading links', () => {
   });
 });
 
-test('repository tasks have an overview and a page per task, all in the sidebar', async ({page}) => {
-  const tasks = [['Harden your repository','/docs/tasks/harden-your-repository'],['Optimize for agents','/docs/tasks/optimize-for-agents'],['Cut CI time','/docs/tasks/cut-ci-time']];
-  await page.goto('/docs/tasks/');
-  await expect(page.locator('main h1')).toHaveText('Repository tasks');
-  await expect(page.locator('.docs-card-grid .docs-card')).toHaveCount(tasks.length);
-  for (const [index, [, href]] of tasks.entries()) await expect(page.locator('.docs-card-grid .docs-card').nth(index)).toHaveAttribute('href', href);
-  // Site-owned pages have no Markdown twin, so they offer no "Copy page".
-  await expect(page.locator('.copy-page')).toHaveCount(0);
-  const section = page.locator('#docs-sidebar details').filter({has: page.locator('> summary', {hasText: /^Repository tasks$/})});
+test('the repository health tasks lead the Repository health section of the sidebar', async ({page}) => {
+  const tasks = [['Harden your repository','/docs/repo-health/harden-your-repository'],['Optimize for agents','/docs/repo-health/optimize-for-agents'],['Cut your CI time','/docs/repo-health/cut-ci-time']];
+  await page.goto('/docs/repo-health/readme');
+  // No separate section for them, and the family's section is named for its plugin.
+  await expect(page.locator('#docs-sidebar summary', {hasText: /^Repository (tasks|maintenance)$/})).toHaveCount(0);
+  const section = page.locator('#docs-sidebar details').filter({has: page.locator('> summary', {hasText: /^Repository health$/})});
+  const rows = section.locator(':scope > ul > li > a');
+  await expect(rows.first()).toHaveAttribute('href', tasks[0][1]);
+  for (const [index, [, href]] of tasks.entries()) await expect(rows.nth(index)).toHaveAttribute('href', href);
   for (const [title, href] of tasks) {
     await section.getByRole('link', {name: title, exact: true}).click();
     await expect(page).toHaveURL(new RegExp(`${href}/?$`));
     await expect(page.locator('main h1')).toHaveText(title);
     await expect(page.locator(`#docs-sidebar a[href="${href}"]`)).toHaveAttribute('aria-current', 'page');
+    // Site-owned pages have no Markdown twin, so they offer no "Copy page".
+    await expect(page.locator('.copy-page')).toHaveCount(0);
     await expect(page.locator('.copy-block')).toHaveCount(1);
-    for (const id of ['why','what-you-get','ask-your-agent','skills']) await expect(page.locator(`main h2#${id}`)).toHaveCount(1);
+    for (const id of ['why','what-you-get','ask-your-agent','skills','try-these-first']) await expect(page.locator(`main h2#${id}`)).toHaveCount(1);
+    // Every skill the page names has a command to try and example runs to look at.
+    const names = await page.locator('main h2#skills + ul > li > a > code').allTextContents();
+    const commands = await page.locator('main h2#try-these-first + p + ul > li > code').allTextContents();
+    expect(commands.map(command => command.replace(/^\/magpie-[a-z-]+:/, ''))).toEqual(names);
+    for (const link of await page.locator('main h2#try-these-first ~ p a').all()) expect(await link.getAttribute('href')).toMatch(/^\/docs\/[a-z-]+\/install#try-these-first$/);
   }
 });
 
+test('the old repository task addresses redirect to their new pages', async ({page}) => {
+  await page.goto('/docs/tasks/cut-ci-time/');
+  await expect(page).toHaveURL(/\/docs\/repo-health\/cut-ci-time\/?$/);
+  await page.goto('/docs/tasks/');
+  await expect(page).toHaveURL(/\/docs\/repo-health\/readme\/?$/);
+});
+
 test('optimize for agents links each of its skills to that skill', async ({page}) => {
-  await page.goto('/docs/tasks/optimize-for-agents/');
+  await page.goto('/docs/repo-health/optimize-for-agents/');
   const skills = page.locator('main h2#skills + ul > li > a');
-  await expect(skills).toHaveText(['prepare-for-agents','optimize-agents-md','optimize-skill','workflow-optimization']);
+  // CI time has its own task; it is not part of optimizing for agents.
+  await expect(skills).toHaveText(['prepare-for-agents','optimize-agents-md','optimize-skill']);
   for (const name of ['prepare-for-agents','optimize-agents-md','optimize-skill']) {
     const link = skills.filter({hasText: new RegExp(`^${name}$`)});
     await expect(link).toHaveAttribute('href', `https://github.com/apache/magpie/blob/main/plugins/magpie-utilities/skills/${name}/SKILL.md`);
     await expect(link).toHaveAttribute('target', '_blank');
   }
-  await expect(skills.last()).toHaveAttribute('href', '/docs/repo-health/readme#workflow-optimization-experimental');
   // One statement per paragraph in the lead.
   await expect(page.locator('main .docs-lead > p')).toHaveCount(3);
 });
@@ -116,7 +130,7 @@ test('harden your repository lists every measure by area, each linking to its ch
   const measures = data.areas.flatMap(area => area.categories.flatMap(category => category.measures));
   for (const width of [375,1440]) {
     await page.setViewportSize({width,height:1000});
-    await page.goto('/docs/tasks/harden-your-repository');
+    await page.goto('/docs/repo-health/harden-your-repository');
     const section = page.locator('#what-it-checks ~ section');
     await expect(section.locator('h3')).toHaveText(data.areas.map(area => area.label));
     const links = section.locator('li > a');
@@ -130,6 +144,6 @@ test('harden your repository lists every measure by area, each linking to its ch
     expect(await page.evaluate(measureLayout)).toEqual([]);
     expect(await page.evaluate(measureDesign)).toEqual([]);
   }
-  await page.goto('/docs/tasks/optimize-for-agents');
+  await page.goto('/docs/repo-health/optimize-for-agents');
   await expect(page.locator('#what-it-checks')).toHaveCount(0);
 });

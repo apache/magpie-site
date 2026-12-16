@@ -49,6 +49,10 @@ const redirects = {
   "/skills/index": "/docs/about",
   "/skills": "/docs",
   "/skills/[...slug]": "/docs/[...slug]",
+  // The repository tasks moved into the Repository health section, whose
+  // overview replaces their own index page.
+  "/docs/tasks": "/docs/repo-health/readme",
+  "/docs/tasks/[task]": "/docs/repo-health/[task]",
 };
 
 // https://astro.build/config
