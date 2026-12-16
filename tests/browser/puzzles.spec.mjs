@@ -131,7 +131,7 @@ test('the homepage covers security models, getting your own PRs merged and PRs w
   await page.goto('/');
   const reels=page.locator('.reel-flow.puzzle-flow');
   await expect(reels.filter({hasText:'Drafts your first security model'})).toHaveCount(1);
-  await expect(reels.filter({hasText:'Enrols the project in a security scanner'})).toHaveCount(1);
+  await expect(reels.filter({hasText:'Imports any scanner’s findings for triage'})).toHaveCount(1);
   const lifecycle=page.locator('.lifecycle-scene');
   await expect(lifecycle.filter({hasText:'Gets your own PRs to merge'})).toHaveCount(1);
   await expect(lifecycle.filter({hasText:'Picks past PRs worth studying'})).toHaveCount(1);
