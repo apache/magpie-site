@@ -347,7 +347,7 @@ export function criticalProgressionTests() {
             [['Reproduce and fix an issue','/docs/issue-management/readme#reproduce-and-fix-an-issue']],
             [['Review a pull request','/docs/pr-management/readme#review-a-pull-request']],
             [['Prepare an ASF release','/docs/release-management/readme']],
-            [['Audit and fix repository problems','/docs/repo-health/readme'],['Harden your repository','/docs/tasks/harden-your-repository']],
+            [['Audit and fix repository problems','/docs/repo-health/readme'],['Harden your repository','/docs/repo-health/harden-your-repository']],
             [['Mentoring','/docs/mentoring/readme'],['Committer readiness and onboarding','/docs/contributor-growth/readme']],
           ][index];
           const links = scene.locator('.sequence-navigation-middle a');

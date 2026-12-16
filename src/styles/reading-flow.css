@@ -64,6 +64,11 @@
 .band-blue { --band-color:var(--tint-blue); }
 .case-heading { --heading-gap:var(--block-gap); max-width:900px; }
 .case-evidence { width:100%; max-width:916px; margin-inline:auto; }
+/* Repository health holds one task per sub-section: their headings step down
+   to the detail size, as the case study's do, and each starts a section's
+   distance below the previous one's follow-up link. */
+.repository-health section { --title-section:var(--title-detail); }
+.repository-health section + section { margin-top:var(--section-padding); }
 .case-layout { grid-template-columns:minmax(0,1fr); --title-section:var(--title-detail); font-size:var(--text-reading); display:grid; gap:var(--block-gap); }
 .case-intro { display:grid; justify-items:start; gap:var(--heading-gap); width:100%; max-width:900px; margin-inline:auto; text-align:left; }
 .case-quote { display:grid; gap:var(--content-gap); width:100%; max-width:900px; margin-inline:auto; padding-left:var(--heading-gap); border-left:2px solid var(--prepared-border); text-align:left; }

@@ -30,7 +30,7 @@ test('section menu and heading links work with keyboard, queries and history', a
     await summary.focus(); await page.keyboard.press('Enter');
     await expect(menu).toHaveAttribute('open','');
     const links = menu.locator('a[href^="#"]');
-    await expect(links).toHaveCount(9);
+    await expect(links).toHaveCount(8);
     for (const link of await links.all()) {
       const hash = await link.getAttribute('href');
       await expect(page.locator(hash)).toHaveCount(1);

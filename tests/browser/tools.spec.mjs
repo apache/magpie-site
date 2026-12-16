@@ -166,7 +166,7 @@ test('every page offers the home page sections', async ({ page }) => {
     const sections = page.locator('.home-navigation');
     await sections.locator('summary').click(); await expect(sections).toHaveAttribute('open','');
     const links = sections.locator('nav a[href^="/#"]');
-    await expect(links).toHaveCount(9);
+    await expect(links).toHaveCount(8);
     await page.keyboard.press('Escape'); await expect(sections).not.toHaveAttribute('open');
   }
   await page.goto('/tools/');

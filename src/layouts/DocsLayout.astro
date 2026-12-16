@@ -10,6 +10,7 @@ import type { TreeNode } from "../components/docs/DocsNavTree.astro";
 import toolsData from "../data/tools.json";
 import { HIDDEN_DOCS, docSlug } from "../lib/site";
 import { REPOSITORY_TASKS } from "../data/repository-tasks";
+import { GROUP_META } from "../lib/docs-sections";
 
 interface Props {
   title?: string;
@@ -21,7 +22,7 @@ interface Props {
   /** GitHub edit link for the page's source, for "Suggest a change". */
   editUrl?: string;
   /** Whether the page has a Markdown twin at /docs/<slug>.md for "Copy page".
-   *  Site-owned pages (the repository tasks) are not in the docs collection. */
+   *  Site-owned pages (the repository health tasks) are not in the docs collection. */
   markdown?: boolean;
 }
 
@@ -41,46 +42,6 @@ const HIDDEN_NAV_DOCS = new Set([
 ]);
 // Quick-start entry pinned to the top of the docs sidebar.
 
-// Curated nav grouping — mirrors the landing's skill families. "_root" holds
-// the top-level getting-started docs. Unlisted groups fall to the end.
-const GROUP_META: Record<string, { label: string; order: number }> = {
-  _root: { label: "Concepts", order: 0 },
-  // Working on Magpie itself, rather than what it does. These are top-level
-  // docs/*.md pages like the concepts, split out of _root into their own
-  // section (see UPDATING_PAGES).
-  _updating: { label: "Updating Magpie", order: 0.25 },
-  // quick-start.md + docs/quick-start/ form one branch: the walkthrough is the
-  // section's overview and the reference pages hang off it — including
-  // quick-start/README.md, which is a row of its own (see SELF_NAMED_SECTIONS).
-  // Labelled as the documents name themselves (see H1_LABEL_SECTIONS).
-  "quick-start": { label: "Quick start", order: 0.5 },
-  // Site-owned task pages (src/pages/docs/tasks/), not a synced directory.
-  tasks: { label: "Repository tasks", order: 0.75 },
-  education: { label: "Education", order: 1 },
-  // The training module is a self-contained sub-section of education (an
-  // LMS-neutral course wrapping the progression pages); give it its own
-  // sidebar heading so its README is one Overview, not a second one folded
-  // into Education. See NESTED_GROUPS.
-  "education/training": { label: "Training", order: 1.5 },
-  setup: { label: "Setup", order: 2 },
-  security: { label: "Security reports", order: 3 },
-  "pr-management": { label: "Pull requests", order: 4 },
-  "issue-management": { label: "Issue management", order: 5 },
-  "repo-health": { label: "Repository maintenance", order: 6 },
-  "release-management": { label: "Releases", order: 7 },
-  mentoring: { label: "Mentoring", order: 8 },
-  "contributor-growth": { label: "Committer readiness and onboarding", order: 9 },
-  pairing: { label: "Local code review", order: 10 },
-  adapters: { label: "Harness adapters", order: 11 },
-  tools: { label: "Tools", order: 12 },
-  rfcs: { label: "RFCs", order: 13 },
-  // Without an entry here a section falls back to its prettified directory
-  // name, which renders lowercase in the sidebar (section headings, unlike
-  // page links, are not title-cased by CSS).
-  "skill-sources": { label: "External skill sources", order: 14 },
-  utilities: { label: "Skill tools", order: 15 },
-  designs: { label: "Designs", order: 16 },
-};
 
 // Logical page order within a group (by last path segment). The Overview
 // (index / README) always leads; unlisted pages follow alphabetically.
@@ -446,26 +407,22 @@ for (const g of sortedGroups) {
   sectionNodes.set(g.name, { label: g.label, rawLabel: !!GROUP_META[g.name], children, href, isCurrent });
 }
 
-// Repository tasks are site-owned pages, not synced docs: the section header
-// opens their overview and each task is a row, like any other section.
-sectionNodes.set("tasks", {
-  label: GROUP_META.tasks.label,
-  rawLabel: true,
-  href: "tasks",
-  isCurrent: currentSlug === "tasks",
-  children: REPOSITORY_TASKS.map((task, i) => ({
-    label: task.title,
-    href: `tasks/${task.slug}`,
-    isCurrent: currentSlug === `tasks/${task.slug}`,
-    _order: i,
-  })),
-});
+// The repository health tasks are site-owned pages (src/pages/docs/repo-health/),
+// not synced docs. They lead the family's own section, ahead of its install
+// page, since they are where most maintainers start.
+const repoHealth = sectionNodes.get("repo-health");
+repoHealth?.children?.push(...REPOSITORY_TASKS.map((task, i) => ({
+  label: task.title,
+  href: `repo-health/${task.slug}`,
+  isCurrent: currentSlug === `repo-health/${task.slug}`,
+  _order: -REPOSITORY_TASKS.length + i,
+})));
 
 // Super-categories: a shallow top level so the ~15 sections aren't all at the
 // root. Any section not listed here is appended to the last category so nothing
 // is ever dropped.
 const SUPER_CATEGORIES: { label: string; sections: string[] }[] = [
-  { label: "Start here", sections: ["quick-start", "tasks", "_root", "_updating", "setup"] },
+  { label: "Start here", sections: ["quick-start", "_root", "_updating", "setup"] },
   { label: "Learn", sections: ["education", "education/training"] },
   {
     label: "Maintainer workflows",

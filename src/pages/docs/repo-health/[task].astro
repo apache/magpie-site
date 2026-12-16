@@ -1,7 +1,7 @@
 ---
 import DocsLayout from "../../../layouts/DocsLayout.astro";
 import CopyBlock from "../../../components/shared/CopyBlock";
-import { REPOSITORY_TASKS, taskBySlug } from "../../../data/repository-tasks";
+import { REPOSITORY_TASKS, skillCommand, taskBySlug } from "../../../data/repository-tasks";
 import { siteEditUrl } from "../../../lib/site";
 import hardening from "../../../data/hardening.json";
 export function getStaticPaths() {
@@ -17,9 +17,10 @@ const headings = [
   ...(task.listsHardeningMeasures ? [{ depth: 2, slug: "what-it-checks", text: "What it checks" }] : []),
   { depth: 2, slug: "ask-your-agent", text: "Ask your agent" },
   { depth: 2, slug: "skills", text: "Skills it uses" },
+  { depth: 2, slug: "try-these-first", text: "Try these first" },
 ];
 ---
-<DocsLayout editUrl={siteEditUrl("src/data/repository-tasks.ts")} title={task.title} currentSlug={`tasks/${task.slug}`} markdown={false} headings={headings}>
+<DocsLayout editUrl={siteEditUrl("src/data/repository-tasks.ts")} title={task.title} currentSlug={`repo-health/${task.slug}`} markdown={false} headings={headings}>
   <h1>{task.title}</h1>
   <div class="docs-lead">{task.summary.map(statement => <p>{statement}</p>)}</div>
   {task.status && <blockquote><p><strong>Status:</strong> {task.status}</p></blockquote>}
@@ -44,4 +45,8 @@ const headings = [
   <h2 id="skills">Skills it uses</h2>
   <ul>{task.skills.map(skill => <li><a href={skill.href} {...external(skill.href)}><code>{skill.name}</code></a>: {skill.purpose}</li>)}</ul>
   <p>Every skill in a family, and what each one reads from your project configuration: {task.families.map((family, i) => <>{i > 0 && (i === task.families.length - 1 ? " and " : ", ")}<a href={family.overview}>{family.label}</a></>)}.</p>
+  <h2 id="try-these-first">Try these first</h2>
+  <p>Run one skill on its own by sending its command to your agent:</p>
+  <ul>{task.skills.map(skill => <li><code>{skillCommand(skill)}</code></li>)}</ul>
+  <p>Example runs of each skill: {task.families.map((family, i) => <>{i > 0 && (i === task.families.length - 1 ? " and " : ", ")}<a href={`${family.install}#try-these-first`}>{family.label}, Try these first</a></>)}.</p>
 </DocsLayout>

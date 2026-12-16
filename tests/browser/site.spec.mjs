@@ -290,19 +290,22 @@ test('homepage growth, protection layers and learning paths', async ({ page }) =
   }
   for (const card of await page.locator('.isolation-side').all()) await expect(card.locator('.workflow-card-body > :first-child')).toHaveClass('agent-diagram');
   await expect(page.locator('.project-fit .workflow-card .workflow-card-heading > .card-badge > svg')).toHaveCount(2);
-  // Repository hardening is surfaced on its own, directly after agent isolation.
-  const hardening = page.locator('#repo-hardening');
-  await expect(hardening.locator('.lifecycle-flow > .workflow-card')).toHaveCount(3);
+  // Repository health groups hardening, optimizing for agents and CI time, as
+  // the docs sidebar does, directly after agent isolation.
   const sectionOrder = await page.locator('main section[id]').evaluateAll(nodes => nodes.map(node => node.id));
   const isolation = sectionOrder.indexOf('agent-isolation');
-  expect(sectionOrder.slice(isolation, isolation + 4)).toEqual(['agent-isolation','repo-hardening','optimize-for-agents','project-rules']);
-  await expect(page.locator('.home-navigation a[href="#repo-hardening"]')).toHaveCount(1);
-  await expect(hardening.locator('.section-followup a')).toHaveAttribute('href','/docs/tasks/harden-your-repository');
-  // Optimizing for agents is its own entry, directly after hardening.
-  const agents = page.locator('#optimize-for-agents');
-  await expect(agents.locator('.lifecycle-flow > .workflow-card')).toHaveCount(3);
-  await expect(page.locator('.home-navigation a[href="#optimize-for-agents"]')).toHaveCount(1);
-  await expect(agents.locator('.section-followup a')).toHaveAttribute('href','/docs/tasks/optimize-for-agents');
+  expect(sectionOrder.slice(isolation, isolation + 6)).toEqual(['agent-isolation','repository-health','repo-hardening','optimize-for-agents','cut-ci-time','project-rules']);
+  await expect(page.locator('.home-navigation a[href="#repository-health"]')).toHaveCount(1);
+  const health = page.locator('#repository-health');
+  await expect(health.locator('h2')).toHaveText('Repository health');
+  for (const [id, title, href] of [['repo-hardening','Harden the repository, not just the agent','/docs/repo-health/harden-your-repository'],['optimize-for-agents','Optimize for agents','/docs/repo-health/optimize-for-agents'],['cut-ci-time','Cut your CI time','/docs/repo-health/cut-ci-time']]) {
+    const task = health.locator(`section#${id}`);
+    await expect(task.locator(':scope > .lifecycle-heading h3')).toHaveText(title);
+    await expect(task.locator('.lifecycle-flow > .workflow-card')).toHaveCount(3);
+    await expect(task.locator('.section-followup a')).toHaveAttribute('href', href);
+  }
+  // CI time is its own task, not a step of optimizing for agents.
+  await expect(health.locator('#optimize-for-agents')).not.toContainText('CI time');
   await expect(page.locator('.case-layout .security-walkthrough')).toHaveCount(1);
   const articleOrder = await page.locator('.case-layout').evaluate(el => [...el.children].map(child => child.className));
   expect(articleOrder).toEqual(['case-intro','case-evidence','case-quote','case-walkthrough']);
@@ -381,7 +384,7 @@ for (const width of [375,1440,1524]) for (const theme of ['light','dark']) {
       return Object.fromEntries(['font-family','font-size','font-weight','line-height','letter-spacing'].map(property => [property,style.getPropertyValue(property)]));
     });
     for (const [property,value] of Object.entries(introStyle)) await expect(page.locator('.case-intro p')).toHaveCSS(property,value);
-    for (const [name,selector] of [['hero','.hero'],['airflow','#airflow'],['story',width<=1100?'.security-walkthrough .mobile-workflows':'.story-comparison'],['isolation','.isolation-comparison'],['hardening','.repo-hardening'],['agents','.optimize-for-agents'],['project','.project-fit'],['learning','.learn-skills']]) {
+    for (const [name,selector] of [['hero','.hero'],['airflow','#airflow'],['story',width<=1100?'.security-walkthrough .mobile-workflows':'.story-comparison'],['isolation','.isolation-comparison'],['health','.repository-health'],['project','.project-fit'],['learning','.learn-skills']]) {
       // Hide only fixed chrome while capturing a tall section: otherwise the
       // header is composited across its middle. Geometry checks run unmodified.
       await page.locator(selector).first().screenshot({path:`.builds/visual/home-${name}-${width}-${theme}.png`,style:'.site-header, .site-header *, .skip-link { visibility:hidden; }'});

@@ -19,7 +19,7 @@ test('whole-card links highlight the destination without underlining description
   await arrow.evaluate(el=>el.closest('a').append(el));
   expect(await page.evaluate(measureLayout)).toContain('card entry arrow is detached from its title');
   await arrow.evaluate(el=>el.closest('a').querySelector('.card-title-end').append(el));
-  // A title that wraps keeps the arrow after its last word (issue seen on /docs/tasks/).
+  // A title that wraps keeps the arrow after its last word (issue seen on the old repository tasks index).
   await title.evaluate(el=>{ el.style.display='inline-block'; el.style.width='11ch'; });
   expect((await title.evaluate(el=>{ const r=document.createRange(); r.selectNodeContents(el); return r.getClientRects().length; }))).toBeGreaterThan(1);
   expect(await page.evaluate(measureLayout)).not.toContain('card entry arrow is detached from its title');
