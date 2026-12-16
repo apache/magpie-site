@@ -1,7 +1,8 @@
-import { ArrowRight, FileWarning, FileCheck2, ShieldAlert, PackageCheck, GitPullRequest, MessageSquare, Bug, Braces, TestTube2, Package, UserRound, ClipboardCheck, Boxes, Search, UserPlus, KeyRound, Bot, FolderCode, ShieldCheck, CircleCheck, LockOpen, Timer, Gauge } from "lucide-react";
+import { ArrowRight, FileWarning, FileCheck2, ShieldAlert, PackageCheck, GitPullRequest, MessageSquare, Bug, Braces, TestTube2, Package, UserRound, ClipboardCheck, Boxes, Search, UserPlus, KeyRound, Bot, FolderCode, ShieldCheck, CircleCheck, LockOpen, Timer, Gauge, ScrollText } from "lucide-react";
 
 const scenes = {
   security: { input: FileWarning, badge: ShieldAlert, output: PackageCheck, next: FileCheck2, labels: ["Release", "CVE"] },
+  model: { input: ScrollText, badge: Search, output: FileCheck2, next: ShieldCheck, labels: ["Model", "Scanner"] },
   review: { input: GitPullRequest, badge: Search, output: Braces, next: MessageSquare, labels: ["Code", "Review"] },
   bug: { input: Bug, badge: Search, output: Braces, next: TestTube2, labels: ["Patch", "Tests"] },
   release: { input: Package, badge: Search, output: PackageCheck, next: FileCheck2, labels: ["Verified", "Release"] },

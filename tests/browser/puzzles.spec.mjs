@@ -11,7 +11,7 @@ test('process puzzles mate only through Magpie on desktop and phones',async({pag
     await page.setViewportSize({width,height:1100}); await gotoInTheme(page,'/',theme);
     if(width<=1100) await page.getByLabel('Try an example').selectOption('0');
     else await page.locator('.reel-dot').first().click();
-    await expect(page.locator('.reel-flow.puzzle-flow')).toHaveCount(11);
+    await expect(page.locator('.reel-flow.puzzle-flow')).toHaveCount(12);
     await expect(page.locator('.lifecycle-flow.puzzle-flow')).toHaveCount(8);
     await expect(page.locator('.card-flow.puzzle-flow')).toHaveCount(1);
     expect(await page.evaluate(measurePuzzles)).toEqual([]);
@@ -125,4 +125,14 @@ test('standalone puzzles assemble the first time they come into view',async({pag
   }
   await page.emulateMedia({reducedMotion:'reduce'});
   expect(await page.locator('#repo-hardening .puzzle-flow').evaluate(el=>el.getAnimations({subtree:true}).filter(a=>a.animationName?.startsWith('puzzle-')).length)).toBe(0);
+});
+
+test('the homepage covers security models, getting your own PRs merged and PRs worth studying',async({page})=>{
+  await page.goto('/');
+  const reels=page.locator('.reel-flow.puzzle-flow');
+  await expect(reels.filter({hasText:'Drafts your first security model'})).toHaveCount(1);
+  await expect(reels.filter({hasText:'Enrols the project in a security scanner'})).toHaveCount(1);
+  const lifecycle=page.locator('.lifecycle-scene');
+  await expect(lifecycle.filter({hasText:'Gets your own PRs to merge'})).toHaveCount(1);
+  await expect(lifecycle.filter({hasText:'Picks past PRs worth studying'})).toHaveCount(1);
 });
