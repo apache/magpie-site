@@ -271,14 +271,14 @@ test('homepage growth, protection layers and learning paths', async ({ page }) =
   }
   const slope = (a,b) => (a.y-b.y)/(b.x-a.x);
   expect(slope(growth.history.at(-2),growth.history.at(-1))).toBeCloseTo(slope(growth.projected[0],growth.projected[1]),3);
-  await expect(page.locator('.isolation-open .card-badge svg')).toBeVisible();
+  await expect(page.locator('.isolation-protected .card-badge svg')).toBeVisible();
   for (const phase of await page.locator('.chart-phases > div').all()) await expect(phase.locator(':scope > .card-badge')).toHaveCount(1);
-  await expect(page.locator('.isolation-protected .protection-layer')).toHaveCount(4);
+  await expect(page.locator('.isolation-protected .defense-band:not(.defense-target)')).toHaveCount(4);
   await expect(page.locator('.isolation-protected')).toHaveAttribute('data-card-tone','result');
   await expect(page.locator('.section-followup p')).toHaveCount(0);
   await expect(page.locator('.example-quote')).toHaveCSS('font-style','italic');
   await expect(page.locator('.example-quote')).not.toContainText(/[“”]/);
-  await expect(page.locator('.protection-layer .protection-layer .protection-layer .protection-layer .protected-workspace')).toBeVisible();
+  await expect(page.locator('.isolation-protected .defense-target')).toBeVisible();
   await expect(page.locator('.learning-grid a')).toHaveCount(3);
   await expect(page.locator('.learning-grid .learning-path')).toHaveCount(3);
   await expect(page.locator('.learning-grid .surface-card')).toHaveCount(3);
@@ -288,24 +288,37 @@ test('homepage growth, protection layers and learning paths', async ({ page }) =
   for (const flow of await page.locator('.reel-flow,.lifecycle-flow').all()) {
     expect(await flow.locator(':scope > .workflow-card').evaluateAll(cards => cards.map(card => card.dataset.cardTone))).toEqual(['manual','prepared','result']);
   }
-  for (const card of await page.locator('.isolation-side').all()) await expect(card.locator('.workflow-card-body > :first-child')).toHaveClass('agent-diagram');
+  await expect(page.locator('.isolation-protected .workflow-card-body > :first-child')).toHaveClass('defense-layers');
   await expect(page.locator('.project-fit .workflow-card .workflow-card-heading > .card-badge > svg')).toHaveCount(2);
   // Repository health groups hardening, optimizing for agents and CI time, as
-  // the docs sidebar does, directly after agent isolation.
-  const sectionOrder = await page.locator('main section[id]').evaluateAll(nodes => nodes.map(node => node.id));
+  // the docs sidebar does, directly after agent isolation: one slide each.
+  const sectionOrder = await page.locator('main > section[id]').evaluateAll(nodes => nodes.map(node => node.id));
   const isolation = sectionOrder.indexOf('agent-isolation');
-  expect(sectionOrder.slice(isolation, isolation + 6)).toEqual(['agent-isolation','repository-health','repo-hardening','optimize-for-agents','cut-ci-time','project-rules']);
+  expect(sectionOrder.slice(isolation, isolation + 3)).toEqual(['agent-isolation','repository-health','project-rules']);
   await expect(page.locator('.home-navigation a[href="#repository-health"]')).toHaveCount(1);
   const health = page.locator('#repository-health');
   await expect(health.locator('h2')).toHaveText('Repository health');
-  for (const [id, title, href] of [['repo-hardening','Harden the repository, not just the agent','/docs/repo-health/harden-your-repository'],['optimize-for-agents','Optimize for agents','/docs/repo-health/optimize-for-agents'],['cut-ci-time','Cut your CI time','/docs/repo-health/cut-ci-time']]) {
-    const task = health.locator(`section#${id}`);
-    await expect(task.locator(':scope > .lifecycle-heading h3')).toHaveText(title);
-    await expect(task.locator('.lifecycle-flow > .workflow-card')).toHaveCount(3);
-    await expect(task.locator('.section-followup a')).toHaveAttribute('href', href);
+  await expect(health.getByRole('tablist',{name:'Repository health tasks'}).getByRole('tab')).toHaveText(['1Harden the repository','2Optimize for agents','3Cut your CI time']);
+  for (const [index, [id, title]] of [['repo-hardening','Harden the repository, not just the agent'],['optimize-for-agents','Optimize for agents'],['cut-ci-time','Cut your CI time']].entries()) {
+    await expect(health.locator(`#${id} h3`)).toHaveText(title);
+    await expect(health.locator(`#health-task-${index} .lifecycle-flow > .workflow-card`)).toHaveCount(3);
   }
   // CI time is its own task, not a step of optimizing for agents.
-  await expect(health.locator('#optimize-for-agents')).not.toContainText('CI time');
+  await expect(health.locator('#optimize-for-agents, #health-task-1')).not.toContainText(['CI time','CI time']);
+  // Each task keeps its anchor: arriving on one shows that task, without
+  // scrolling the slides sideways; a later anchor switches task, and the
+  // reader can still move on from it.
+  const healthTabs = health.getByRole('tab');
+  await page.goto('/#cut-ci-time');
+  await expect(healthTabs.nth(2)).toHaveAttribute('aria-selected','true');
+  await expect(health.locator('#cut-ci-time h3')).toBeVisible();
+  await expect(health.locator('#cut-ci-time h3')).toBeInViewport();
+  expect(await health.locator('.sequence-window').evaluate(el => el.scrollLeft)).toBe(0);
+  await page.evaluate(() => { location.hash = '#repo-hardening'; });
+  await expect(healthTabs.nth(0)).toHaveAttribute('aria-selected','true');
+  await healthTabs.nth(1).click();
+  await expect(healthTabs.nth(1)).toHaveAttribute('aria-selected','true');
+  await expect(health.locator('#optimize-for-agents h3')).toBeVisible();
   await expect(page.locator('.case-layout .security-walkthrough')).toHaveCount(1);
   const articleOrder = await page.locator('.case-layout').evaluate(el => [...el.children].map(child => child.className));
   expect(articleOrder).toEqual(['case-intro','case-evidence','case-quote','case-walkthrough']);
@@ -370,7 +383,7 @@ for (const width of [375,1440,1524]) for (const theme of ['light','dark']) {
     expect(new Set(separators.map(style => JSON.stringify(style))).size).toBe(1);
     expect(separators[0].slice(0,2)).toEqual(['1px','solid']);
     await expect(page.locator('.case-quote')).toHaveCSS('text-align','left');
-    const successAccent = await page.locator('.layer-label svg').first().evaluate(el => getComputedStyle(el).color);
+    const successAccent = await page.locator('.defense-layer-name svg').first().evaluate(el => getComputedStyle(el).color);
     await expect(page.locator('.time-line')).toHaveCSS('stroke',successAccent);
     await expect(page.locator('.saved-time-area')).toHaveCSS('fill',successAccent);
     await expect(page.locator('.saved-time-label')).toHaveCSS('fill',successAccent);

@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import type { CSSProperties } from "react";
 
 type Props = {
   phases: { label: string }[];
@@ -10,7 +11,7 @@ type Props = {
 };
 
 export default function WorkflowStages({ phases, active, label, tabPrefix, panelPrefix, select }: Props) {
-  return <div className="workflow-stages" role="tablist" aria-label={label}>
+  return <div className="workflow-stages" role="tablist" aria-label={label} style={{ "--stage-count": phases.length } as CSSProperties}>
     {phases.map((phase, index) => <button key={phase.label} type="button" role="tab"
       id={`${tabPrefix}${index}`} aria-label={phase.label} aria-selected={active === index}
       aria-controls={`${panelPrefix}${index}`} tabIndex={active === index ? 0 : -1}

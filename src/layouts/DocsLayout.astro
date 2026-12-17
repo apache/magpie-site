@@ -149,7 +149,8 @@ const overviewOrder = (body: string | undefined, slug: string): number => {
   if (!body) return -1;
   return body.search(new RegExp(`docs/${escapeRe(slug)}(?![\\w-])`));
 };
-// Sidebar order within a group: the Overview (README/index) leads; then pages
+// Sidebar order within a group: the Overview (README/index) leads, and a
+// family's Install page follows it in every section; then pages
 // in the order the section's README links them (so the sidebar tracks the doc's
 // own table of contents); then the curated PAGE_ORDER as a fallback for pages
 // the README doesn't link; then alphabetical. Mirrors the /docs index page.
@@ -161,6 +162,7 @@ const pageRank = (groupKey: string, item: NavItem, overviewBody?: string) => {
   // overview (it is not when a self-named page is, as for quick-start).
   if (item.overview ||
       ((seg === "index" || seg === "readme") && slug !== `${groupKey}/${seg}`)) return -1;
+  if (seg === "install") return -0.5;
   const i = (PAGE_ORDER[groupKey] ?? []).indexOf(seg);
   // Synthetic sections use the curated order; other sections track their
   // own README's table of contents.
@@ -408,14 +410,15 @@ for (const g of sortedGroups) {
 }
 
 // The repository health tasks are site-owned pages (src/pages/docs/repo-health/),
-// not synced docs. They lead the family's own section, ahead of its install
-// page, since they are where most maintainers start.
+// not synced docs. Like every section's, the family's Install page comes first
+// (rank -0.5, see pageRank); the tasks follow it, ahead of the synced pages
+// (rank 0 and up), since they are where most maintainers start.
 const repoHealth = sectionNodes.get("repo-health");
 repoHealth?.children?.push(...REPOSITORY_TASKS.map((task, i) => ({
   label: task.title,
   href: `repo-health/${task.slug}`,
   isCurrent: currentSlug === `repo-health/${task.slug}`,
-  _order: -REPOSITORY_TASKS.length + i,
+  _order: -0.5 + (i + 1) / (REPOSITORY_TASKS.length + 1) / 2,
 })));
 
 // Super-categories: a shallow top level so the ~15 sections aren't all at the

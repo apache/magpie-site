@@ -101,13 +101,26 @@ export function measureLayout() {
     const centerY = el => { const r = el.getBoundingClientRect(); return (r.top+r.bottom)/2; };
     if (icons.some(icon => Math.abs(centerY(icon)-centerY(connector)) > tolerance)) errors.push('diagram connector is not aligned with icons');
   }
-  for (const workspace of document.querySelectorAll('.protected-workspace')) {
-    if (!visible(workspace)) continue;
-    const box=workspace.getBoundingClientRect(), children=[...workspace.children].map(el=>el.getBoundingClientRect());
-    if (children.some(r=>Math.abs((r.left+r.right-box.left-box.right)/2)>tolerance) || getComputedStyle(workspace).textAlign!=='center') errors.push('workspace contents are not centered');
-    if (children.length && Math.abs((Math.min(...children.map(r=>r.top))+Math.max(...children.map(r=>r.bottom))-box.top-box.bottom)/2)>tolerance) errors.push('workspace contents are not vertically centered');
+  // The security layers: every attempt's marker sits in the band of the layer
+  // its text names, and its line runs from the first layer up to the marker.
+  for (const diagram of document.querySelectorAll('.defense-layers')) {
+    const bands = [...diagram.querySelectorAll(':scope > .defense-band')].filter(visible).map(el => el.getBoundingClientRect());
+    if (!visible(diagram) || !bands.length) continue;
+    const names = [...diagram.querySelectorAll('.defense-head > .defense-layer-name')];
+    names.forEach((name, index) => {
+      const r = name.getBoundingClientRect(), band = bands[index];
+      if (!band || Math.abs((r.left + r.right - band.left - band.right) / 2) > tolerance) errors.push('defense layer name is not over its band');
+    });
+    for (const attempt of diagram.querySelectorAll('.defense-attempt')) {
+      const said = attempt.querySelector('.attempt-stop').textContent.toLowerCase();
+      const band = bands[names.findIndex(name => said.endsWith(name.textContent.toLowerCase()))];
+      const marker = attempt.querySelector('.attempt-marker > svg').getBoundingClientRect(), path = attempt.querySelector('.attempt-path').getBoundingClientRect();
+      const center = (marker.left + marker.right) / 2;
+      if (!band || Math.abs(center - (band.left + band.right) / 2) > tolerance) errors.push('defense attempt stops outside its layer');
+      if (Math.abs(path.left - bands[0].left) > tolerance || path.right < marker.left - tolerance || path.right > center + tolerance) errors.push('defense path does not run from the first layer to its marker');
+    }
   }
-  for (const grid of document.querySelectorAll('.reel-flow,.lifecycle-flow,.story-comparison,.isolation-sides,.isolation-modes,.learning-grid,.card-flow,.tool-list,.docs-card-grid,.brand-grid,.arch-flow')) {
+  for (const grid of document.querySelectorAll('.reel-flow,.lifecycle-flow,.story-comparison,.learning-grid,.card-flow,.tool-list,.docs-card-grid,.brand-grid,.arch-flow')) {
     if (!visible(grid)) continue;
     const children = [...grid.children].filter(el => visible(el) && el.tagName.toLowerCase() !== 'svg');
     // Visible process pieces share content-sized rows so their edges mate.
@@ -180,13 +193,6 @@ export function measureLayout() {
     const reaction = card.querySelector(':scope > .workflow-card-emphasis'), body = card.querySelector(':scope > .workflow-card-body');
     if (reaction && body && visible(reaction) && visible(body) && reaction.getBoundingClientRect().top - body.getBoundingClientRect().bottom < parseFloat(style.getPropertyValue('--heading-gap')) - tolerance) errors.push('crowded card reaction');
     for (const edge of ['Top','Right','Bottom','Left']) if (Math.abs(parseFloat(style['padding' + edge]) - padding) > tolerance) errors.push('inconsistent card padding: ' + card.className + ` ${edge}: ${style['padding' + edge]} expected ${padding}`);
-    if (card.matches('.isolation-side')) {
-      const diagram = card.querySelector('.agent-diagram'), prose = card.querySelector('.workflow-card-body > p');
-      if (diagram && prose) {
-        const a = diagram.getBoundingClientRect(), b = prose.getBoundingClientRect();
-        if (Math.abs(a.left-b.left) > tolerance || Math.abs(a.right-b.right) > tolerance) errors.push('isolation diagram and prose need one content column');
-      }
-    }
     const label = card.querySelector('.centered-label-text'), heading = card.querySelector('.workflow-card-heading');
     if (label && heading) {
       const a = label.getBoundingClientRect(), b = heading.getBoundingClientRect();

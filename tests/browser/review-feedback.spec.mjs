@@ -1,4 +1,5 @@
 import { test, expect, installPausedClock } from './fixtures.mjs';
+import { measureLayout } from './layout.mjs';
 
 for (const seed of [.55,.999]) test.describe(`hero visit seeded ${seed}`, () => {
   test.use({heroRandom:seed});
@@ -50,29 +51,30 @@ test('section menu and heading links work with keyboard, queries and history', a
   }
 });
 
-test('isolation comparison aligns cards and keeps compact labels legible', async ({page}) => {
+test('security layers show each attempt stopped at its own layer, one line per attempt', async ({page}) => {
   await page.goto('/#agent-isolation');
-  for (const width of [375,801,1440]) {
+  await expect(page.locator('#agent-isolation .workflow-card')).toHaveCount(1);
+  await expect(page.locator('#agent-isolation')).not.toContainText('Hawaii');
+  for (const width of [375,801,1101,1440]) {
     await page.setViewportSize({width,height:1000});
-    await expect(page.locator('.isolation-side .workflow-card-body > p')).toHaveCount(0);
-    await expect(page.locator('.exposed-resources > li')).toHaveCount(3);
-    await expect(page.locator('.layer-label')).toHaveCount(4);
-    await expect(page.locator('.yolo-wildcard')).toContainText('A loan for Hawaii next?');
-    if(width<=800) await page.getByRole('button',{name:'In YOLO mode',exact:true}).click();
-    const tiles=await page.locator('.exposed-resources > li').evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().toJSON()));
-    for (let i=1;i<tiles.length;i++) expect(tiles[i].top).toBeGreaterThan(tiles[i-1].bottom);
-    const diagram=await page.locator('.isolation-open .agent-diagram').boundingBox();
-    for (const tile of tiles) { expect(tile.x).toBeGreaterThanOrEqual(diagram.x); expect(tile.x+tile.width).toBeLessThanOrEqual(diagram.x+diagram.width); }
-    const cards = await page.locator('.isolation-side').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height));
-    if (width > 800) {
-      expect(Math.abs(cards[0]-cards[1])).toBeLessThan(1);
-      const layers=await page.locator('.isolation-protected .agent-diagram > .protection-layer').boundingBox();
-      const open=await page.locator('.isolation-open .agent-diagram').boundingBox();
-      expect(Math.abs(layers.y+layers.height-open.y-open.height)).toBeLessThan(1);
+    const attempts=page.locator('.defense-attempt');
+    await expect(attempts).toHaveCount(5);
+    await expect(attempts.filter({has:page.locator('.lucide-x')})).toHaveCount(4);
+    await expect(attempts.last()).toHaveAttribute('data-outcome','allowed');
+    expect(await page.evaluate(measureLayout)).toEqual([]);
+    for (const text of await page.locator('.attempt-text, .defense-layer-name').all()) {
+      if (await text.isVisible()) expect(await text.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     }
-    if(width<=800) await page.getByRole('button',{name:'With Magpie',exact:true}).click();
-    for (const label of await page.locator('.layer-label').all()) {
-      expect(await label.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    if (width > 1100) {
+      await expect(page.locator('.defense-layer-name')).toHaveText(['Clean environment','Sandbox','Action guard','Your approval','Your project']);
+      // Every marker stops one layer further in than the one above it.
+      const centers=await attempts.locator('.attempt-marker > svg').evaluateAll(nodes => nodes.map(el => { const r=el.getBoundingClientRect(); return (r.left+r.right)/2; }));
+      for (let i=1;i<centers.length;i++) expect(centers[i]).toBeGreaterThan(centers[i-1]);
+      // Short rows: each attempt and its result take one line apiece, and the
+      // card's quote takes one line.
+      const lines = el => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+      for (const text of await page.locator('.attempt-text > *').all()) expect(await text.evaluate(lines)).toBe(1);
+      expect(await page.locator('.isolation-protected > .workflow-card-emphasis').evaluate(lines)).toBe(1);
     }
     await expect(page.locator('.security-scene .workflow-card-heading').filter({hasText:'Good old days'})).toHaveCount(6);
   }

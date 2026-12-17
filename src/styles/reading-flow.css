@@ -23,12 +23,12 @@
 #hero-title { font-size:clamp(2.25rem,5vw,4rem); font-weight:480; line-height:1.12; letter-spacing:-.06em; margin:0; }
 #hero-question { display:grid; text-wrap:balance; color:var(--blue); }
 #hero-question > span { grid-area:1 / 1; }
-#hero-question > span, .security-prompts > h4 { opacity:1; transform:translateY(0); visibility:visible; transition:opacity var(--motion-content) var(--motion-ease),transform var(--motion-content) var(--motion-ease),visibility 0s; }
-:is(#hero-question > span,.security-prompts > h4)[aria-hidden=true] { opacity:0; transform:translateY(6px); visibility:hidden; pointer-events:none; transition-delay:0s,0s,var(--motion-content); }
+#hero-question > span, .security-prompts > h4, .health-prompts > div { opacity:1; transform:translateY(0); visibility:visible; transition:opacity var(--motion-content) var(--motion-ease),transform var(--motion-content) var(--motion-ease),visibility 0s; }
+:is(#hero-question > span,.security-prompts > h4,.health-prompts > div)[aria-hidden=true] { opacity:0; transform:translateY(6px); visibility:hidden; pointer-events:none; transition-delay:0s,0s,var(--motion-content); }
 .hero-experience { display:flex; flex-direction:column; }
 .hero-experience .workflow-reel { order:2; margin-top:var(--block-gap); }
 .hero-experience .hero-story { order:3; }
-.hero-mobile-title, .hero-start, .mobile-example-picker, .mobile-workflows, .isolation-choice { display:none; }
+.hero-mobile-title, .hero-start, .mobile-example-picker, .mobile-workflows { display:none; }
 /* Paint the complete shadow outside the rail without adding layout height:
    Clip does not create a scroll container that keyboard focus can move. */
 .sequence-window { overflow-x:clip; overflow-y:visible; overflow-clip-margin:var(--page-gutter); }
@@ -64,11 +64,6 @@
 .band-blue { --band-color:var(--tint-blue); }
 .case-heading { --heading-gap:var(--block-gap); max-width:900px; }
 .case-evidence { width:100%; max-width:916px; margin-inline:auto; }
-/* Repository health holds one task per sub-section: their headings step down
-   to the detail size, as the case study's do, and each starts a section's
-   distance below the previous one's follow-up link. */
-.repository-health section { --title-section:var(--title-detail); }
-.repository-health section + section { margin-top:var(--section-padding); }
 .case-layout { grid-template-columns:minmax(0,1fr); --title-section:var(--title-detail); font-size:var(--text-reading); display:grid; gap:var(--block-gap); }
 .case-intro { display:grid; justify-items:start; gap:var(--heading-gap); width:100%; max-width:900px; margin-inline:auto; text-align:left; }
 .case-quote { display:grid; gap:var(--content-gap); width:100%; max-width:900px; margin-inline:auto; padding-left:var(--heading-gap); border-left:2px solid var(--prepared-border); text-align:left; }
@@ -76,8 +71,8 @@
 .airflow-brand { width:120px; height:auto; }
 .case-quote blockquote { margin:0; font-size:var(--text-lead); line-height:var(--leading-body); text-wrap:balance; }
 .case-quote .quote-person { text-align:left; }
-.software-workbench .sequence-navigation { margin-top:var(--block-gap); }
-.workflow-stages { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:0; margin:0; }
+:is(.software-workbench,.repository-health-workbench) .sequence-navigation { margin-top:var(--block-gap); }
+.workflow-stages { display:grid; grid-template-columns:repeat(var(--stage-count),minmax(0,1fr)); gap:0; margin:0; }
 .workflow-stages button { position:relative; border:0; border-radius:var(--radius-control); background:none; display:flex; flex-direction:column; align-items:center; gap:12px; min-height:64px; padding:5px 0; scroll-margin-block:8px; color:var(--muted); font-size:var(--text-reading); }
 .workflow-stages button:hover { color:var(--blue); }
 .workflow-stages button::after { content:''; height:1px; background:var(--line); position:absolute; top:21px; left:calc(50% + 22px); width:calc(100% - 44px); }
@@ -86,39 +81,46 @@
 .workflow-stages button[aria-selected=true] { color:var(--blue); font-weight:600; }
 .workflow-stages button[data-complete=true] .workflow-stage-point { background:var(--result-bg); color:var(--result-ink); border-color:var(--result-border); }
 .workflow-stages button[aria-selected=true] .workflow-stage-point { background:var(--action-bg); color:var(--action-ink); border-color:var(--action-bg); box-shadow:0 0 0 4px var(--prepared-border); }
-.security-prompts { display:grid; margin:var(--block-gap) 0; }
-.security-prompts > h4 { grid-area:1 / 1; margin:0; font-size:var(--title-detail); line-height:1.3; letter-spacing:-.03em; font-weight:500; }
+/* A walkthrough's prompt for the current step: the steps' prompts are stacked
+   in one cell, so the longest sets the height and nothing moves between steps. */
+.security-prompts, .health-prompts { display:grid; margin:var(--block-gap) 0; }
+.security-prompts > h4, .health-prompts > div { grid-area:1 / 1; }
+.security-prompts > h4, .health-prompts .sequence-prompt { margin:0; font-size:var(--title-detail); line-height:1.3; letter-spacing:-.03em; font-weight:500; }
 .story-comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--card-gap); align-self:start; width:100%; max-width:calc(2 * var(--card-width) + var(--card-gap)); margin-inline:auto; }
 .lifecycle-detail { min-width:0; }
-.isolation-sides { --card-width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--card-gap); align-items:stretch; }
-:is(.isolation-side,.isolation-modes .workflow-card) .workflow-card-body { display:grid; gap:var(--content-gap); width:var(--card-measure); max-width:100%; margin-inline:auto; }
-.diagram-agent { display:flex; align-items:center; justify-content:center; gap:var(--space-3); font-size:var(--text-reading); }
-.open-access { height:32px; width:0; margin:18px auto 16px; border-left:2px solid var(--risk-ink); position:relative; }
-.open-access::after { content:''; position:absolute; bottom:0; left:-5px; width:8px; height:8px; border-right:2px solid var(--risk-ink); border-bottom:2px solid var(--risk-ink); transform:rotate(45deg); }
-.exposed-resources { display:grid; gap:var(--space-6); margin:0; padding:var(--space-3); list-style:none; }
-.exposed-resources > li { width:92%; background:color-mix(in srgb,var(--paper) 35%,var(--risk-bg)); display:flex; align-items:center; gap:var(--space-3); padding:var(--space-3); border:1px solid color-mix(in srgb,var(--risk-ink) 35%,transparent); border-radius:var(--radius-control); color:var(--risk-ink); font-size:var(--text-reading); line-height:1.5; }
-/* A scattered diagram contrasts with the bounded workspace. The reading
-   order stays intact, and rotations have space inside the diagram column. */
-.exposed-resources > li:nth-child(1) { rotate:-3deg; }
-.exposed-resources > li:nth-child(2) { rotate:3deg; justify-self:end; }
-.exposed-resources > li:nth-child(3) { rotate:-2deg; justify-self:center; }
-.yolo-wildcard { display:flex; align-items:center; gap:var(--space-3); margin:var(--space-6) var(--space-3) 0; padding:var(--space-3); border:1px dashed var(--risk-border); border-radius:var(--radius-control); rotate:2deg; color:var(--risk-ink); font-size:var(--text-reading); line-height:1.5; }
-.yolo-wildcard > svg { width:32px; height:32px; flex:none; }
-.yolo-question { flex:none; white-space:nowrap; margin-left:auto; font-size:var(--title-page); font-weight:600; line-height:1; rotate:-12deg; }
-.exposed-resources svg { flex:none; width:24px; height:24px; }
-.exposed-resources strong, .protected-workspace strong { display:block; font-weight:600; }
-.protected-workspace > svg { flex:none; }
-.protected-access { height:32px; flex:none; margin-top:18px; }
-.protection-route { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke:var(--result-accent); stroke-width:2px; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
-.isolation-protected .agent-diagram { position:relative; display:flex; flex-direction:column; }
-.protection-layer { display:flex; flex-direction:column; flex:1; padding:8px; border:1px solid var(--result-border); border-radius:var(--radius-control); background:color-mix(in srgb,var(--paper) 55%,transparent); }
-.layer-label { padding-right:var(--space-6); display:flex; align-items:flex-start; gap:var(--space-2); margin:0 4px 8px; font-size:var(--text-reading); line-height:1.5; text-align:left; }
-.layer-label > svg { flex:none; width:20px; height:1lh; }
-.layer-label svg { color:var(--result-accent); }
-.protected-workspace { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-3); text-align:center; padding:16px 8px; border:1px solid var(--result-border); border-radius:var(--radius-control); background:var(--result-bg); color:var(--result-ink); font-size:var(--text-reading); line-height:1.4; }
-.isolation-modes { --card-width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--card-gap); margin-top:var(--card-gap); }
-.isolation-modes .workflow-card-body p { margin:0; font-size:var(--text-reading); line-height:var(--leading-body); text-align:center; text-wrap:balance; }
-.isolation-modes code { overflow-wrap:anywhere; }
+/* The secure setup's layers as walls, outermost first. Each hidden
+   instruction travels in from the left and stops inside the band of the layer
+   that refuses it; the one ordinary task reaches the project. */
+.setup-utilities > .isolation-protected { max-width:calc(3 * var(--card-width) + 2 * var(--flow-gap)); }
+.isolation-protected .workflow-card-body { width:100%; }
+/* The diagram card is three cards wide; its quote may use that width too. */
+.isolation-protected > .workflow-card-emphasis { max-width:none; }
+.defense-layers { display:grid; grid-template-columns:max-content repeat(5,minmax(0,1fr)); column-gap:var(--space-1); text-align:left; }
+.defense-head, .defense-attempts, .defense-attempt { display:grid; grid-template-columns:subgrid; grid-column:1 / -1; }
+.defense-head, .defense-attempts { position:relative; z-index:1; }
+.defense-head { grid-row:1; align-items:end; padding-bottom:var(--space-3); color:var(--muted); line-height:1.3; }
+.defense-layer-name { display:grid; justify-items:center; gap:var(--space-1); text-align:center; color:var(--result-ink); font-weight:600; }
+.defense-layer-name > svg { width:20px; height:20px; color:var(--result-accent); }
+.defense-band { grid-column:var(--column); grid-row:1 / span 2; border:1px solid var(--result-border); border-radius:var(--radius-control); background:color-mix(in srgb,var(--paper) 55%,transparent); }
+.defense-target { border-style:dashed; background:none; }
+.defense-attempts { grid-row:2; margin:0; padding:0; list-style:none; }
+.defense-attempt { align-items:center; padding-block:var(--space-3); border-top:1px solid var(--result-border); }
+/* Each attempt and its result keep one line apiece, so every row stays two lines tall. */
+.attempt-text { grid-column:1; grid-row:1; display:grid; gap:2px; padding-right:var(--space-4); line-height:1.4; white-space:nowrap; }
+.attempt-text > q { font-weight:600; }
+.attempt-text > span { color:var(--muted); }
+.attempt-path { grid-column:2 / span var(--reach); grid-row:1; height:2px; margin-right:calc(50% / var(--reach)); background:var(--risk-ink); }
+.attempt-marker { grid-column:var(--stop-column); grid-row:1; justify-self:center; }
+.attempt-marker > svg { display:block; width:30px; height:30px; padding:5px; border:1px solid var(--risk-border); border-radius:50%; background:var(--risk-bg); color:var(--risk-ink); }
+.defense-attempt[data-outcome=allowed] .attempt-path { background:var(--result-accent); }
+.defense-attempt[data-outcome=allowed] .attempt-marker > svg { border-color:var(--result-border); background:var(--result-bg); color:var(--result-ink); }
+/* The column headings name the layer on wide screens; the narrow list says it. */
+.attempt-stop { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.defense-note { max-width:850px; margin:var(--block-gap) auto 0; color:var(--muted); font-size:var(--text-reading); line-height:var(--leading-body); text-align:center; text-wrap:balance; }
+/* "Never use" gets a line of its own; only the switches that remove every
+   layer read as a hazard: red, slanted and glitching. */
+.danger-flags { display:block; margin-top:var(--space-2); }
+.danger-flags code { white-space:nowrap; color:var(--risk-ink); font-family:"Rubik Glitch",ui-monospace,monospace; font-style:italic; font-size:var(--text-body); letter-spacing:.02em; }
 .section-followup { display:flex; flex-direction:column; align-items:center; gap:var(--space-4); margin-top:var(--space-8); }
 .section-followup > a { flex-shrink:0; }
 .card-flow { grid-template-columns:repeat(2,minmax(0,1fr)); max-width:calc(2 * var(--card-width) + var(--flow-gap)); margin-inline:auto; }
@@ -156,20 +158,30 @@
 @media(min-width:801px) {
   .example-navigation { column-gap:var(--space-3); }
   .reel-dot { width:44px; }
-  .story-comparison, .isolation-sides, .isolation-modes { grid-template-rows:auto auto; row-gap:var(--content-gap); }
-  :is(.story-comparison,.isolation-sides,.isolation-modes) > .workflow-card { grid-row:1 / span 2; grid-template-rows:subgrid; }
-  :is(.story-comparison,.isolation-sides,.isolation-modes):has(> .workflow-card > .workflow-card-emphasis) { grid-template-rows:auto auto auto; }
-  :is(.story-comparison,.isolation-sides,.isolation-modes):has(> .workflow-card > .workflow-card-emphasis) > .workflow-card { grid-row:1 / span 3; grid-template-rows:subgrid; }
+  .story-comparison { grid-template-rows:auto auto; row-gap:var(--content-gap); }
+  .story-comparison > .workflow-card { grid-row:1 / span 2; grid-template-rows:subgrid; }
+  .story-comparison:has(> .workflow-card > .workflow-card-emphasis) { grid-template-rows:auto auto auto; }
+  .story-comparison:has(> .workflow-card > .workflow-card-emphasis) > .workflow-card { grid-row:1 / span 3; grid-template-rows:subgrid; }
   .story-comparison .workflow-checklist { height:100%; grid-auto-rows:1fr; }
 }
 @media(max-width:1100px) {
+  /* One attempt per row: its marker, what it asked, and the layer that stopped it. */
+  .defense-layers { display:block; }
+  .defense-head, .defense-band, .attempt-path { display:none; }
+  .defense-attempts { display:grid; grid-template-columns:minmax(0,1fr); }
+  .defense-attempt { grid-template-columns:auto minmax(0,1fr); column-gap:var(--space-3); align-items:start; }
+  .defense-attempt:first-child { border-top:0; }
+  .attempt-marker { display:contents; }
+  .attempt-marker > svg { grid-column:1; grid-row:1 / span 2; }
+  .attempt-text { grid-column:2; padding-right:0; white-space:normal; }
+  .attempt-stop { position:static; width:auto; height:auto; overflow:visible; clip-path:none; white-space:normal; grid-column:2; grid-row:2; margin-top:var(--space-1); color:var(--result-ink); font-weight:600; }
   .sequence-body { grid-template-columns:1fr 1fr; }
   .sequence-content { grid-column:1 / -1; grid-row:1; }
   .sequence-body > button:last-child { justify-self:end; }
   .reel-flow, .lifecycle-flow { grid-template-columns:minmax(0,1fr); }
 }
 @media(max-width:800px) {
-  .story-comparison, .isolation-sides, .isolation-modes, .card-flow { grid-template-columns:minmax(0,1fr); }
+  .story-comparison, .card-flow { grid-template-columns:minmax(0,1fr); }
 
 }
 @media(max-width:700px) {
@@ -242,14 +254,9 @@
   .mobile-workflow-before .workflow-checklist { margin-top:var(--space-3); }
 }
 @media(max-width:800px) {
-  .isolation-choice { display:flex; justify-content:center; gap:var(--space-2); margin-bottom:var(--space-6); }
-  .isolation-choice button[aria-pressed=false] { --button-bg:transparent; --button-ink:var(--muted); }
-  .isolation-choice button[aria-pressed=true] { --button-bg:var(--action-soft-bg); --button-ink:var(--blue); }
-  .isolation-sides[data-mobile-side=protected] .isolation-open, .isolation-sides[data-mobile-side=open] .isolation-protected { display:none; }
-  .isolation-protected .protection-layer .protection-layer { display:contents; }
-  .isolation-protected .protection-layer { padding:var(--space-3); }
-  .isolation-protected .layer-label { margin-bottom:var(--space-4); }
-  .isolation-protected .protected-workspace { margin-top:var(--space-2); }
+  /* Phones: the longest switch takes a line of its own, scaled to the screen
+     so it never breaks; "or --yolo" follows on the next. */
+  .danger-flags code:first-child { display:block; font-size:min(var(--text-body),4.2vw); }
   .section-followup > .button { width:100%; max-width:26rem; }
   .case-attribution .quote-person { align-items:flex-start; }
 }

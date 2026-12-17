@@ -62,7 +62,7 @@ export function criticalProgressionTests() {
       await page.goto('/');
       await expect(page.locator('astro-island[ssr][client=load]')).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready);
-      for (const name of ['security','software']) {
+      for (const name of ['security','software','repository-health']) {
         const workbench = page.locator(`.${name}-workbench`);
         const controls = workbench.getByRole('tablist');
         const currentPanel = workbench.locator('[role=tabpanel]:not([inert])');
@@ -275,7 +275,7 @@ export function criticalProgressionTests() {
         const {x,y,width,height} = await target.boundingBox();
         return {x:Math.round(x+width/2), y:Math.round(y+height/2)};
       };
-      for (const selector of ['.security-walkthrough','.software-lifecycle']) {
+      for (const selector of ['.security-walkthrough','.software-lifecycle','.repository-health-sequence']) {
         const scene = page.locator(selector);
         const narrow = width <= 1100;
         const summaries = scene.locator('.mobile-workflow > summary');
@@ -324,7 +324,7 @@ export function criticalProgressionTests() {
   // One scene's stage controls, three ways: each its own test, so none of them
   // runs the whole sequence alone, which on the dev server on a one-CPU runner
   // took up to two minutes and ran out of time.
-  for (const [selector,name] of [['.software-lifecycle','Software lifecycle phases'],['.security-walkthrough','Security lifecycle phases']]) {
+  for (const [selector,name] of [['.software-lifecycle','Software lifecycle phases'],['.security-walkthrough','Security lifecycle phases'],['.repository-health-sequence','Repository health tasks']]) {
     const open = async page => {
       await page.setViewportSize({width:1524,height:1495});
       await page.emulateMedia({reducedMotion:'no-preference'});
@@ -357,6 +357,22 @@ export function criticalProgressionTests() {
             await expect(links.nth(position)).toHaveAttribute('href',href);
           }
         }
+        if (selector === '.repository-health-sequence') {
+          const panel = scene.locator('[role=tabpanel]:not([inert])');
+          expect(await panel.locator('.workflow-card').evaluateAll(nodes => nodes.map(el => el.dataset.cardTone))).toEqual(['manual','prepared','result']);
+          const [id, title, label, href] = [
+            ['repo-hardening','Harden the repository, not just the agent','Harden your repository','/docs/repo-health/harden-your-repository'],
+            ['optimize-for-agents','Optimize for agents','Optimize your repository','/docs/repo-health/optimize-for-agents'],
+            ['cut-ci-time','Cut your CI time','Cut your CI time','/docs/repo-health/cut-ci-time'],
+          ][index];
+          await expect(scene.locator('.health-prompts > [aria-hidden=false]')).toHaveAttribute('id', id);
+          await expect(scene.locator(`#${id} h3`)).toHaveText(title);
+          await expect(scene.locator(`#${id} h3`)).toBeVisible();
+          const links = scene.locator('.sequence-navigation-middle a');
+          await expect(links).toHaveText([label]);
+          await expect(links).toHaveAttribute('href', href);
+          await expect(links).toHaveAttribute('target','_blank');
+        }
       };
       return {scene, tabs, count, selected};
     };
@@ -381,7 +397,7 @@ export function criticalProgressionTests() {
       await tabs.first().focus();
       await page.keyboard.press('Shift+ArrowRight');
       await selected(0);
-      const controlName = selector === '.security-walkthrough' ? 'security stage' : 'workflow';
+      const controlName = {'.security-walkthrough':'security stage','.repository-health-sequence':'task'}[selector] ?? 'workflow';
       const previous = scene.getByRole('button',{name:`Previous ${controlName}`,exact:true});
       const next = scene.getByRole('button',{name:new RegExp(`^Next ${controlName}`)});
       await expect(previous).toBeDisabled();
@@ -412,9 +428,10 @@ export function criticalProgressionTests() {
       await tabs.nth(2).click();
       await tabs.nth(2).evaluate(el => scrollBy({top:el.getBoundingClientRect().bottom-innerHeight-12,behavior:'instant'}));
       await page.keyboard.press('ArrowRight');
-      await selected(3);
-      await expect(tabs.nth(3)).toBeFocused();
-      await expect(tabs.nth(3)).toBeInViewport({ratio:1});
+      const after = 3 % count;
+      await selected(after);
+      await expect(tabs.nth(after)).toBeFocused();
+      await expect(tabs.nth(after)).toBeInViewport({ratio:1});
     });
 
     test(`critical progression: ${name}, wheel on controls`, async ({page}) => {
