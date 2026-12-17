@@ -33,6 +33,9 @@ export async function auditBuild(tree, publicNames = []) {
     const $ = load(html), route = routeOf(file), redirect = $('meta[http-equiv="refresh" i]').attr('content');
     pages.set(file, { $, route, redirect }); edges.set(file, new Set());
     if ($('body style').length) errors.push(`${file}: element-permitted-content: styles must be in head`);
+    // scripts/markdown-mermaid.mjs draws diagrams at build time; a fence that
+    // reaches the page as highlighted code is one it could not draw.
+    if ($('pre[data-language="mermaid"], pre > code.language-mermaid').length) errors.push(`${file}: mermaid diagram shown as source, not rendered`);
     const report = await validator.validateString(html, file);
     for (const result of report.results) for (const message of result.messages) errors.push(`${file}:${message.line}: ${message.ruleId}: ${message.message}`);
     if (!redirect) {

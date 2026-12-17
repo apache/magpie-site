@@ -10,7 +10,8 @@ import { readTree, fail } from './files.mjs';
 export const runtimeClasses = new Set(['t-prompt', 't-muted', 't-result', 't-gate',
   'doc-callout', 'doc-callout-title', 'doc-callout-note', 'doc-callout-tip',
   'doc-callout-important', 'doc-callout-warning', 'doc-callout-caution',
-  'table-label']);
+  'table-label',
+  'mermaid-diagram', 'mermaid-diagram-light', 'mermaid-diagram-dark', 'mermaid-diagram-source']);
 
 export function sourceTokens(sources) {
   const tokens = new Set(runtimeClasses);

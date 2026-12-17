@@ -46,6 +46,7 @@ for (const [name, body, pattern] of [
   ['missing ARIA target','<button aria-controls="missing">Expand</button>', /aria-controls/],
   ['unlabelled control','<input type="text">', /input-missing-label/],
   ['unclosed HTML','<aside>Open', /close-order/],
+  ['unrendered Mermaid diagram','<pre class="astro-code" data-language="mermaid"><code>flowchart TD</code></pre>', /mermaid diagram shown as source/],
 ]) test('build checker rejects ' + name, async () => {
   assert.match((await auditBuild(tree(body))).errors.join('\n'), pattern);
 });

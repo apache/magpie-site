@@ -78,6 +78,17 @@
 .doc-callout>:last-child { margin-bottom:0; }
 .doc-callout-tip { border-color:#87a87a; }
 .doc-callout-warning, .doc-callout-caution { border-color:#bc964d; }
+/* Mermaid diagrams are drawn at build time (scripts/markdown-mermaid.mjs),
+   once per theme; show the copy that matches the page. */
+.mermaid-diagram { margin:var(--space-6) 0; }
+/* Mermaid sized each box for its own font, which it writes as var() inside
+   presentation attributes; not every browser resolves those, and the text
+   would inherit the wider prose font and overflow. Properties always do. */
+.mermaid-diagram svg { display:block; height:auto; margin-inline:auto; font-family:var(--_ff); font-size:var(--_fs); letter-spacing:normal; word-spacing:normal; }
+.mermaid-diagram-dark, html[data-theme=dark] .mermaid-diagram-light { display:none; }
+html[data-theme=dark] .mermaid-diagram-dark { display:block; }
+.mermaid-diagram-source { margin-top:var(--space-4); }
+.mermaid-diagram-source summary { width:fit-content; cursor:pointer; color:var(--muted); font-size:var(--text-small); }
 .doc-callout-important { border-color:#9b8eb8; }
 @media(max-width:1150px) {
   .docs-shell { grid-template-columns:220px minmax(0,1fr); }
