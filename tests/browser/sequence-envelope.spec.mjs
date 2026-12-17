@@ -13,7 +13,8 @@ for(const width of [375,1524]) test(`sequence shadows retain their full fade at 
     for(const [name,selector,all,controls] of [
       ['hero','.reel-slide:not([inert]) .puzzle-flow','.reel-slide .puzzle-flow','.reel-dot'],
       ['security','.security-scene:not([inert]) .story-comparison','.security-scene .story-comparison','.security-workbench [role=tab]'],
-      ['software','.lifecycle-scene:not([inert]) .puzzle-flow','.lifecycle-scene .puzzle-flow','.software-workbench [role=tab]'],
+      ['software','.software-workbench .lifecycle-scene:not([inert]) .puzzle-flow','.software-workbench .lifecycle-scene .puzzle-flow','.software-workbench [role=tab]'],
+      ['health','.repository-health-workbench .lifecycle-scene:not([inert]) .puzzle-flow','.repository-health-workbench .lifecycle-scene .puzzle-flow','.repository-health-workbench [role=tab]'],
     ].filter(([name])=>width>1100||name==='hero')) {
       // The tallest panel reaches the shared envelope's edge. Shorter panels
       // can accidentally hide clipping behind the rail's reserved empty space.

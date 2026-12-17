@@ -3,24 +3,12 @@ import { CardHeading } from "./WorkflowCard";
 import SectionHeading from "./SectionHeading";
 import { ArrowRight, BookOpen, MessagesSquare, Wrench } from "lucide-react";
 import SetupUtilities from "./SetupUtilities.astro";
-import { CutCiTime, OptimizeForAgents, ProjectRules, RepoHardening } from "./ProjectExamples";
+import { ProjectRules, RepositoryHealth } from "./ProjectExamples";
 ---
 <SetupUtilities />
 <section id="repository-health" class="repository-health" aria-labelledby="repository-health-title">
-  <div class="container">
-    <div class="lifecycle-heading"><SectionHeading id="repository-health-title" target="repository-health" level="h2">Repository health</SectionHeading><p>Keep the repository itself secure, ready for agents and quick to test.</p><p>You approve every change.</p></div>
-    <section id="repo-hardening" aria-labelledby="repo-hardening-title">
-      <div class="lifecycle-heading"><SectionHeading id="repo-hardening-title" target="repo-hardening" level="h3">Harden the repository, not just the agent</SectionHeading><p>Control who can push to protected branches and publish releases.</p><p>Keep your secrets and cloud accounts out of reach of untrusted pull requests.</p></div>
-      <RepoHardening client:visible />
-    </section>
-    <section id="optimize-for-agents" aria-labelledby="optimize-for-agents-title">
-      <div class="lifecycle-heading"><SectionHeading id="optimize-for-agents-title" target="optimize-for-agents" level="h3">Optimize for agents</SectionHeading><p>Tell agents once how your project works: how to build and test, what a good change looks like, and which rules never to break.</p><p>Every contributor’s agent follows your guidance and spends fewer tokens doing it.</p><p>Harness your contributors’ tokens to do what you want.</p></div>
-      <OptimizeForAgents client:visible />
-    </section>
-    <section id="cut-ci-time" aria-labelledby="cut-ci-time-title">
-      <div class="lifecycle-heading"><SectionHeading id="cut-ci-time-title" target="cut-ci-time" level="h3">Cut your CI time</SectionHeading><p>Stop pull requests queuing for runners.</p><p>Find the CI work that costs time without adding coverage, and decide what to cut first.</p></div>
-      <CutCiTime client:visible />
-    </section>
+  <div class="container sequence-container">
+    <RepositoryHealth client:load />
   </div>
 </section>
 <section id="project-rules" class="project-fit" aria-labelledby="project-fit-title">

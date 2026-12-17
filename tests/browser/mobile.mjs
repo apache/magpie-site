@@ -32,18 +32,19 @@ for (const width of [320,390,768,1024]) test(`mobile reading flow stays usable a
   await picker.selectOption('2');
   await page.locator('#hero-title').scrollIntoViewIfNeeded();
   await page.screenshot({path:`.builds/visual/mobile-hero-${width}.png`});
-  for(const selector of ['.security-walkthrough','.software-lifecycle']) {
+  for(const [selector,count,items] of [['.security-walkthrough',6,3],['.software-lifecycle',6,3],['.repository-health-sequence',3,3]]) {
     const scene=page.locator(selector), rows=scene.locator('.mobile-workflow');
     await expect(scene.locator('.workflow-sequence-content')).toBeHidden();
-    await expect(rows).toHaveCount(6);
-    for(let i=0;i<6;i++) {
+    await expect(rows).toHaveCount(count);
+    for(let i=0;i<count;i++) {
       await rows.nth(i).locator(':scope > summary').click();
       await expect(scene.locator('.mobile-workflow[open]')).toHaveCount(1);
       await expect(rows.nth(i).locator('.mobile-workflow-body')).toBeVisible();
-      await expect(rows.nth(i).locator('.mobile-workflow-body > .workflow-checklist > li')).toHaveCount(3);
-      if(selector==='.software-lifecycle') {
+      await expect(rows.nth(i).locator('.mobile-workflow-body > .workflow-checklist > li')).toHaveCount(items);
+      if(selector!=='.security-walkthrough') {
         await expect(rows.nth(i).locator('.mobile-workflow-context')).not.toBeEmpty();
-        await expect(rows.nth(i).locator('.mobile-workflow-result .workflow-checklist > li')).toHaveCount(3);
+        await expect(rows.nth(i).locator('.mobile-workflow-result .workflow-checklist > li')).toHaveCount(items);
+        await expect(rows.nth(i).locator('.mobile-workflow-body > a')).not.toHaveCount(0);
       } else {
         await rows.nth(i).locator('.mobile-workflow-before > summary').click();
         await expect(rows.nth(i).locator('.mobile-workflow-before .workflow-checklist')).toBeVisible();

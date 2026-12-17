@@ -1,5 +1,5 @@
 import SectionHeading from "./SectionHeading";
-import { useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
 import MagpieCard from "./MagpieCard";
 import WorkflowCard from "./WorkflowCard";
 import WorkflowStages from "./WorkflowStages";
@@ -11,8 +11,8 @@ import { useWorkflowSequence } from "./useWorkflowSequence";
 import { taskBySlug, taskHref } from "../../data/repository-tasks";
 import { ArrowRight, Boxes, FileText, Hourglass, ListOrdered, LockOpen, Minus, ShieldCheck, Sparkles, Bug, ClipboardCheck, Compass, FileCheck2, GitPullRequest, Inbox, MessageSquareText, Package, PackageCheck, SlidersHorizontal, UserRound, Wrench } from "lucide-react";
 
-// The repository health tasks share one homepage section; their buttons open
-// the task pages in the docs' Repository health section.
+// The repository health tasks open their task pages in the docs' Repository
+// health section.
 const HARDENING_DOCS = taskHref(taskBySlug("harden-your-repository"));
 const AGENTS_DOCS = taskHref(taskBySlug("optimize-for-agents"));
 const CI_DOCS = taskHref(taskBySlug("cut-ci-time"));
@@ -68,44 +68,66 @@ export function ProjectRules() {
   <div className="section-followup"><a className="button button-soft" href="/docs/setup/agentic-overrides" target="_blank" rel="noreferrer"><span>See how project rules work</span><ArrowRight className="cta-arrow" aria-hidden="true" /></a></div></>;
 }
 
-type StandaloneExampleProps = {
-  input: {title: string; icon: ReactNode; emphasis: string; points: string[]};
-  work: string[];
-  outcome: {title: string; icon: ReactNode; emphasis: string; outputs: string[]};
-  link: {label: string; href: string};
-};
+// Repository health: three tasks for the repository itself, one slide each.
+// Each task keeps its homepage anchor (#repo-hardening, …) on its heading,
+// which stays in place while the slides move, so a link jumps to the section
+// and then shows that task.
+const repositoryHealth = [
+  { id: "repo-hardening", label: "Harden the repository", title: "Harden the repository, not just the agent",
+    intro: "Control who can push and release, and keep your secrets and cloud accounts out of reach of untrusted pull requests.",
+    input: {title: "One weak setting from a breach", icon: LockOpen, emphasis: "Who just pushed a release in our name?!", points: ["Anyone with write access can tag a release.", "A leaked token still works months later.", "A stranger’s pull request can read your secrets."]},
+    work: ["Finds who can push, merge and release", "Checks where secrets and cloud access live", "Drafts the file fixes for the gaps"],
+    outcome: {title: "Every gap has a next step", icon: ShieldCheck, emphasis: "I know what still leaves us exposed.", outputs: ["The measures that apply are listed.", "Each gap goes to someone who can fix it.", "You approve the pull request before any push."]},
+    link: {label: "Harden your repository", href: HARDENING_DOCS} },
+  { id: "optimize-for-agents", label: "Optimize for agents", title: "Optimize for agents",
+    intro: "Tell agents once how your project works, and every contributor’s agent follows your rules on fewer tokens.",
+    input: {title: "Agents don’t listen to you", icon: FileText, emphasis: "I told it not to do that!", points: ["Your rules are scattered across many files.", "Each agent reads a different one.", "Long instructions burn tokens every session."]},
+    work: ["Writes your guidance into the appropriate AGENTS.md", "Points every agent’s own file at it", "Cuts token use, keeping every rule"],
+    outcome: {title: "Ready for agentic contributions", icon: Sparkles, emphasis: "Any agent can pick this up.", outputs: ["Every agent follows your guidance.", "Each session spends fewer tokens.", "Contributors know how to disclose AI help."]},
+    link: {label: "Optimize your repository", href: AGENTS_DOCS} },
+  { id: "cut-ci-time", label: "Cut your CI time", title: "Cut your CI time",
+    intro: "Stop pull requests queuing for runners: find the CI work that costs time without adding coverage.",
+    input: {title: "Every pull request waits", icon: Hourglass, emphasis: "Why is CI still running?!", points: ["Failing setup steps burn retries.", "The same checks run twice after a merge.", "Nobody knows which jobs are worth their cost."]},
+    work: ["Reviews a week of workflow runs", "Finds broken and duplicate jobs", "Estimates what each change saves"],
+    outcome: {title: "A plan to cut CI time", icon: ListOrdered, emphasis: "I know which jobs to cut first.", outputs: ["Broken jobs come first.", "Each finding points to its workflow line.", "You review one pull request at a time."]},
+    link: {label: "Cut your CI time", href: CI_DOCS} },
+];
 
-// One manual → Magpie → result flow outside the lifecycle sequence, with its
-// follow-up link. Shared by the standalone homepage sections.
-function StandaloneExample({input, work, outcome, link}: StandaloneExampleProps) {
-  return <><PuzzleFlow className="lifecycle-flow">
-    <WorkflowCard title={input.title} icon={input.icon} tone="manual" emphasis={input.emphasis} work={input.points} checklistIcon={Minus} />
-    <MagpieCard work={work} emphasis="I’ve got a workflow for this." />
-    <WorkflowCard title={outcome.title} icon={outcome.icon} tone="result" work={outcome.outputs} emphasis={outcome.emphasis} />
-  </PuzzleFlow>
-  <div className="section-followup"><a className="button button-soft" href={link.href} target="_blank" rel="noreferrer"><span>{link.label}</span><ArrowRight className="cta-arrow" aria-hidden="true" /></a></div></>;
-}
-
-export function RepoHardening() {
-  return <StandaloneExample
-    input={{title: "One weak setting from a breach", icon: <LockOpen />, emphasis: "Who just pushed a release in our name?!", points: ["Anyone with write access can tag a release.", "A leaked token still works months later.", "A stranger’s pull request can read your secrets.", "Malware ships to your users under your name."]}}
-    work={["Finds who can push, merge and release", "Reviews branch and tag protection", "Checks where secrets and cloud access live", "Drafts the file fixes for the gaps"]}
-    outcome={{title: "Every gap has a next step", icon: <ShieldCheck />, emphasis: "I know what still leaves us exposed.", outputs: ["The measures that apply are listed.", "Each gap goes to someone who can fix it.", "Skipped measures keep a recorded reason.", "You approve the pull request before any push."]}}
-    link={{label: "Harden your repository", href: HARDENING_DOCS}} />;
-}
-
-export function OptimizeForAgents() {
-  return <StandaloneExample
-    input={{title: "Agents don’t listen to you", icon: <FileText />, emphasis: "I told it not to do that!", points: ["Your rules are scattered across many files.", "Each agent reads a different one.", "Long instructions burn tokens every session.", "Your rules get skipped anyway."]}}
-    work={["Scores how ready the repository is", "Writes your guidance into the appropriate AGENTS.md", "Points every agent’s own file at it", "Cuts token use, keeping every rule"]}
-    outcome={{title: "Ready for agentic contributions", icon: <Sparkles />, emphasis: "Any agent can pick this up.", outputs: ["Every agent follows your guidance.", "Each session spends fewer tokens.", "Project skills stay within budget.", "Contributors know how to disclose AI help."]}}
-    link={{label: "Optimize your repository", href: AGENTS_DOCS}} />;
-}
-
-export function CutCiTime() {
-  return <StandaloneExample
-    input={{title: "Every pull request waits", icon: <Hourglass />, emphasis: "Why is CI still running?!", points: ["Every pull request waits for runners.", "Failing setup steps burn retries.", "The same checks run twice after a merge.", "Nobody knows which jobs are worth their cost."]}}
-    work={["Reviews a week of workflow runs", "Finds broken and duplicate jobs", "Estimates what each change saves", "Splits the plan into small pull requests"]}
-    outcome={{title: "A plan to cut CI time", icon: <ListOrdered />, emphasis: "I know which jobs to cut first.", outputs: ["Broken jobs come first.", "Each finding points to its workflow line.", "Each change has an estimated saving.", "You review one pull request at a time."]}}
-    link={{label: "Cut your CI time", href: CI_DOCS}} />;
+export function RepositoryHealth() {
+  const puzzleIntroduced = useRef(false);
+  const {active, contentRef, select} = useWorkflowSequence(repositoryHealth.length);
+  // Follow the task anchors: on arrival with one in the URL, and when a link
+  // on the page changes it.
+  const follow = useEffectEvent(() => {
+    const index = repositoryHealth.findIndex(task => `#${task.id}` === location.hash);
+    if (index >= 0) select(index);
+  });
+  useEffect(() => {
+    follow();
+    addEventListener("hashchange", follow);
+    return () => removeEventListener("hashchange", follow);
+  }, []);
+  return <div className="workflow-sequence repository-health-sequence">
+    <div className="repository-health-workbench">
+      <div className="lifecycle-heading"><SectionHeading id="repository-health-title" target="repository-health" level="h2">Repository health</SectionHeading><p>Keep the repository itself secure, ready for agents and quick to test.</p><p>You approve every change.</p></div>
+      <div className="workflow-sequence-content" ref={contentRef}>
+        <WorkflowStages phases={repositoryHealth} active={active} label="Repository health tasks" tabPrefix="health-tab-" panelPrefix="health-task-" select={select} />
+        <div className="health-prompts">{repositoryHealth.map((task, index) => <div id={task.id} key={task.id} aria-hidden={active !== index}>
+          <SectionHeading id={`${task.id}-title`} target={task.id} level="h3" className="sequence-prompt">{task.title}</SectionHeading>
+        </div>)}</div>
+        <SequenceNavigation previousLabel="Previous task" nextLabel={active < repositoryHealth.length - 1 ? `Next task: ${repositoryHealth[active + 1].label}` : "Next task"} onPrevious={() => select(active - 1)} onNext={() => select(active + 1)} previousDisabled={active === 0} nextDisabled={active === repositoryHealth.length - 1} content={
+        <SequenceSlides className="health-scenes" active={active}>{repositoryHealth.map((task, index) => <section className="lifecycle-scene" key={task.id} id={`health-task-${index}`} role="tabpanel" aria-labelledby={`health-tab-${index} ${task.id}-title`} aria-hidden={active !== index} inert={active !== index} tabIndex={0}>
+          <div className="lifecycle-detail"><PuzzleFlow className="lifecycle-flow" active={active === index} introduced={puzzleIntroduced}>
+            <WorkflowCard title={task.input.title} icon={<task.input.icon />} tone="manual" emphasis={task.input.emphasis} work={task.input.points} checklistIcon={Minus} />
+            <MagpieCard work={task.work} emphasis="I’ve got a workflow for this." />
+            <WorkflowCard title={task.outcome.title} icon={<task.outcome.icon />} tone="result" work={task.outcome.outputs} emphasis={task.outcome.emphasis} />
+          </PuzzleFlow></div>
+        </section>)}</SequenceSlides>
+        }>
+          <a className="button button-soft" href={repositoryHealth[active].link.href} target="_blank" rel="noreferrer"><span>{repositoryHealth[active].link.label}</span><ArrowRight className="cta-arrow" aria-hidden="true" /></a>
+        </SequenceNavigation>
+      </div>
+      <MobileWorkflows name="health-mobile" items={repositoryHealth.map(task => ({label:task.label, prompt:task.intro, context:task.input.points.join(" "), work:task.work, outcome:task.outcome.title, outputs:task.outcome.outputs, links:[task.link]}))} />
+    </div>
+  </div>;
 }

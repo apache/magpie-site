@@ -291,21 +291,34 @@ test('homepage growth, protection layers and learning paths', async ({ page }) =
   for (const card of await page.locator('.isolation-side').all()) await expect(card.locator('.workflow-card-body > :first-child')).toHaveClass('agent-diagram');
   await expect(page.locator('.project-fit .workflow-card .workflow-card-heading > .card-badge > svg')).toHaveCount(2);
   // Repository health groups hardening, optimizing for agents and CI time, as
-  // the docs sidebar does, directly after agent isolation.
-  const sectionOrder = await page.locator('main section[id]').evaluateAll(nodes => nodes.map(node => node.id));
+  // the docs sidebar does, directly after agent isolation: one slide each.
+  const sectionOrder = await page.locator('main > section[id]').evaluateAll(nodes => nodes.map(node => node.id));
   const isolation = sectionOrder.indexOf('agent-isolation');
-  expect(sectionOrder.slice(isolation, isolation + 6)).toEqual(['agent-isolation','repository-health','repo-hardening','optimize-for-agents','cut-ci-time','project-rules']);
+  expect(sectionOrder.slice(isolation, isolation + 3)).toEqual(['agent-isolation','repository-health','project-rules']);
   await expect(page.locator('.home-navigation a[href="#repository-health"]')).toHaveCount(1);
   const health = page.locator('#repository-health');
   await expect(health.locator('h2')).toHaveText('Repository health');
-  for (const [id, title, href] of [['repo-hardening','Harden the repository, not just the agent','/docs/repo-health/harden-your-repository'],['optimize-for-agents','Optimize for agents','/docs/repo-health/optimize-for-agents'],['cut-ci-time','Cut your CI time','/docs/repo-health/cut-ci-time']]) {
-    const task = health.locator(`section#${id}`);
-    await expect(task.locator(':scope > .lifecycle-heading h3')).toHaveText(title);
-    await expect(task.locator('.lifecycle-flow > .workflow-card')).toHaveCount(3);
-    await expect(task.locator('.section-followup a')).toHaveAttribute('href', href);
+  await expect(health.getByRole('tablist',{name:'Repository health tasks'}).getByRole('tab')).toHaveText(['1Harden the repository','2Optimize for agents','3Cut your CI time']);
+  for (const [index, [id, title]] of [['repo-hardening','Harden the repository, not just the agent'],['optimize-for-agents','Optimize for agents'],['cut-ci-time','Cut your CI time']].entries()) {
+    await expect(health.locator(`#${id} h3`)).toHaveText(title);
+    await expect(health.locator(`#health-task-${index} .lifecycle-flow > .workflow-card`)).toHaveCount(3);
   }
   // CI time is its own task, not a step of optimizing for agents.
-  await expect(health.locator('#optimize-for-agents')).not.toContainText('CI time');
+  await expect(health.locator('#optimize-for-agents, #health-task-1')).not.toContainText(['CI time','CI time']);
+  // Each task keeps its anchor: arriving on one shows that task, without
+  // scrolling the slides sideways; a later anchor switches task, and the
+  // reader can still move on from it.
+  const healthTabs = health.getByRole('tab');
+  await page.goto('/#cut-ci-time');
+  await expect(healthTabs.nth(2)).toHaveAttribute('aria-selected','true');
+  await expect(health.locator('#cut-ci-time h3')).toBeVisible();
+  await expect(health.locator('#cut-ci-time h3')).toBeInViewport();
+  expect(await health.locator('.sequence-window').evaluate(el => el.scrollLeft)).toBe(0);
+  await page.evaluate(() => { location.hash = '#repo-hardening'; });
+  await expect(healthTabs.nth(0)).toHaveAttribute('aria-selected','true');
+  await healthTabs.nth(1).click();
+  await expect(healthTabs.nth(1)).toHaveAttribute('aria-selected','true');
+  await expect(health.locator('#optimize-for-agents h3')).toBeVisible();
   await expect(page.locator('.case-layout .security-walkthrough')).toHaveCount(1);
   const articleOrder = await page.locator('.case-layout').evaluate(el => [...el.children].map(child => child.className));
   expect(articleOrder).toEqual(['case-intro','case-evidence','case-quote','case-walkthrough']);
