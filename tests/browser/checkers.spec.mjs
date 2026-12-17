@@ -15,18 +15,6 @@ test('diagram connectors stay on the icon row when captions wrap', async ({page}
   expect((await page.evaluate(measureLayout)).join('\n')).toContain('diagram connector is not aligned with icons');
 });
 
-test('isolation diagrams share the prose column at every width', async ({page}) => {
-  await page.setContent('<div class="isolation-sides"><div class="surface-card workflow-card isolation-side"><h3 class="workflow-card-heading">Access</h3><div class="workflow-card-body"><div class="agent-diagram">Agent and boundaries</div><p>The agent works inside the allowed workspace.</p></div></div></div>');
-  for (const file of ['src/styles/spacing.css','src/styles/redesign.css','src/styles/reading-flow.css','src/components/landing/workflow-card.css']) await page.addStyleTag({content:readFileSync(file,'utf8')});
-  for (const width of [320,800,1524]) {
-    await page.setViewportSize({width,height:900});
-    expect(await page.evaluate(measureLayout)).toEqual([]);
-    await page.locator('.agent-diagram').evaluate(el => el.style.width = 'calc(100% + 24px)');
-    expect((await page.evaluate(measureLayout)).join('\n')).toContain('isolation diagram and prose need one content column');
-    await page.locator('.agent-diagram').evaluate(el => el.removeAttribute('style'));
-  }
-});
-
 test('puzzle rows fit visible content instead of the tallest hidden slide', async ({page}) => {
   const card = text => `<div class="surface-card workflow-card"><h3 class="workflow-card-heading"><span class="workflow-card-title">A workflow</span></h3><div class="workflow-card-body"><p>${text}</p></div><p class="workflow-card-emphasis">A reaction</p></div>`;
   await page.setContent(`<div style="display:grid"><div style="grid-area:1/1;align-self:center"><div class="lifecycle-flow puzzle-flow">${card('One short explanation.')}${card('A longer explanation. '.repeat(8))}${card('A useful result.')}</div></div><div style="grid-area:1/1" aria-hidden="true" inert><div style="height:900px">A taller inactive stage</div></div></div>`);
@@ -206,10 +194,10 @@ test('design checker rejects compressed section spacing on phone and desktop', a
 });
 
 test('design checker keeps badges filled within their silhouettes, without painted tiles', async ({page}) => {
-  await page.setContent('<main class="redesign-home"><span class="card-badge">◇</span><input class="field-control" aria-label="Search"><div class="protection-layer">Allowed access</div></main>');
+  await page.setContent('<main class="redesign-home"><span class="card-badge">◇</span><input class="field-control" aria-label="Search"><div class="defense-band">Layer</div></main>');
   for (const file of ['src/styles/spacing.css','src/styles/redesign.css','src/styles/reading-flow.css','src/components/landing/workflow-card.css']) await page.addStyleTag({content:readFileSync(file,'utf8')});
   expect(await page.evaluate(measureDesign)).toEqual([]);
-  for (const selector of ['.field-control','.protection-layer']) await expect(page.locator(selector)).toHaveCSS('border-top-width','1px');
+  for (const selector of ['.field-control','.defense-band']) await expect(page.locator(selector)).toHaveCSS('border-top-width','1px');
   for (const edge of ['Top','Right','Bottom','Left']) {
     await page.locator('.card-badge').evaluate((el,edge) => el.style['border'+edge] = '1px solid red',edge);
     expect((await page.evaluate(measureDesign)).join('\n')).toContain('card border');
@@ -534,15 +522,6 @@ test('reading introductions align their heading and prose on desktop and phones'
 });
 
 
-test('isolation comparison flags unequal card heights', async ({page}) => {
-  await page.setViewportSize({width:1440,height:900});
-  await page.setContent('<div class="isolation-sides"><div class="surface-card workflow-card"><h3>Open access</h3><p>One explanation</p></div><div class="surface-card workflow-card"><h3>Protected access</h3><p>Another explanation</p></div></div>');
-  for (const file of ['src/styles/spacing.css','src/styles/redesign.css','src/styles/reading-flow.css','src/components/landing/workflow-card.css']) await page.addStyleTag({content:readFileSync(file,'utf8')});
-  expect(await page.evaluate(measureLayout)).toEqual([]);
-  await page.locator('.workflow-card').last().evaluate(el => {el.style.transform = 'scaleY(.7)'; el.style.transformOrigin = 'top';});
-  expect((await page.evaluate(measureLayout)).join('\n')).toContain('unequal card bottoms: isolation-sides');
-});
-
 test('documentation detects independent shell and breadcrumb widths', async ({page}) => {
   await page.setContent('<header class="header-inner"></header><div class="container docs-shell"><aside class="docs-sidebar"></aside><main class="docs-main"><div class="docs-breadcrumb">Documentation</div><article class="docs-prose"><h1>Guide</h1><p>Reading content.</p></article></main><aside class="docs-toc"></aside></div>');
   for (const file of ['src/styles/spacing.css','src/styles/redesign.css','src/styles/docs-redesign.css']) await page.addStyleTag({content:readFileSync(file,'utf8')});
@@ -572,4 +551,28 @@ test('copyable text uses reading and code sizes without arbitrary typography', a
   expect((await page.evaluate(measureDesign)).join('\n')).not.toContain('unsupported card text size');
   await page.locator('pre').evaluate(el => el.style.fontSize='30px');
   expect((await page.evaluate(measureDesign)).join('\n')).toContain('unsupported card text size');
+});
+
+test('security layers flag an attempt drawn outside the layer that stops it', async ({page}) => {
+  await page.setViewportSize({width:1440,height:900});
+  const band = column => `<span class="defense-band" style="--column:${column}"></span>`;
+  const attempt = (stop, said) => `<li class="defense-attempt" style="--reach:${stop + 1};--stop-column:${stop + 2}"><span class="attempt-text"><q>Ask</q><span>Result</span></span><span class="attempt-path"></span><span class="attempt-marker"><svg viewBox="0 0 24 24"></svg><span class="attempt-stop">${said}</span></span></li>`;
+  await page.setContent(`<div class="defense-layers"><div class="defense-head"><span>Hidden in an issue</span><span class="defense-layer-name">Clean environment</span><span class="defense-layer-name">Sandbox</span><span class="defense-layer-name">Action guard</span><span class="defense-layer-name">Your approval</span><span class="defense-layer-name">Your project</span></div>${[2,3,4,5,6].map(band).join('')}<ol class="defense-attempts">${attempt(1,'Stopped by Sandbox')}${attempt(4,'Reaches your project')}</ol></div>`);
+  for (const file of ['src/styles/spacing.css','src/styles/redesign.css','src/styles/reading-flow.css']) await page.addStyleTag({content:readFileSync(file,'utf8')});
+  expect(await page.evaluate(measureLayout)).toEqual([]);
+  const first = page.locator('.defense-attempt').first();
+  await first.evaluate(el => el.style.setProperty('--stop-column','4'));
+  expect((await page.evaluate(measureLayout)).join('\n')).toContain('defense attempt stops outside its layer');
+  await first.evaluate(el => { el.style.setProperty('--stop-column','3'); el.style.setProperty('--reach','1'); });
+  expect((await page.evaluate(measureLayout)).join('\n')).toContain('defense path does not run from the first layer to its marker');
+});
+
+test('only the security layers card may widen its quote past the card measure', async ({page}) => {
+  await page.setViewportSize({width:1440,height:900});
+  const card = extra => `<div class="surface-card workflow-card ${extra}" style="max-width:none"><h3 class="workflow-card-heading">Heading</h3><div class="workflow-card-body"></div><p class="workflow-card-emphasis" style="max-width:none">A quote long enough to run well past the shared card reading measure on one line.</p></div>`;
+  await page.setContent(`<main>${card('magpie-card isolation-protected')}</main>`);
+  for (const file of ['src/styles/spacing.css','src/styles/redesign.css','src/styles/reading-flow.css','src/components/landing/workflow-card.css']) await page.addStyleTag({content:readFileSync(file,'utf8')});
+  expect((await page.evaluate(measureDesign)).join('\n')).not.toContain('overwide card prose');
+  await page.locator('.workflow-card').evaluate(el => el.classList.remove('isolation-protected'));
+  expect((await page.evaluate(measureDesign)).join('\n')).toContain('overwide card prose');
 });

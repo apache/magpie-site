@@ -107,7 +107,10 @@ export function measureDesign() {
     for (const paragraph of card.querySelectorAll('p')) {
       if (!visible(paragraph)) continue;
       const r = paragraph.getBoundingClientRect(), owner = paragraph.parentElement.getBoundingClientRect();
-      if (r.width > cardMeasure + .5) errors.push('overwide card prose');
+      // The one deliberate exception: the security layers card spans three card
+      // widths, and its quote is kept to a single line across it.
+      const singleLineQuote = paragraph.matches('.isolation-protected > .workflow-card-emphasis');
+      if (r.width > cardMeasure + .5 && !singleLineQuote) errors.push('overwide card prose');
       if (Math.abs((r.left+r.right-owner.left-owner.right)/2) > 2) errors.push('off-center card prose column');
     }
   }

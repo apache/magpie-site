@@ -58,14 +58,12 @@ for (const width of [320,390,768,1024]) test(`mobile reading flow stays usable a
   await page.locator('#how-it-works').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
   await page.screenshot({path:`.builds/visual/mobile-workflows-${width}.png`});
   if(width<=800) {
-    await expect(page.locator('.isolation-protected')).toBeVisible();
-    await expect(page.locator('.isolation-open')).toBeHidden();
-    await page.getByRole('button',{name:'In YOLO mode',exact:true}).click();
-    await expect(page.locator('.isolation-open')).toBeVisible();
-    await expect(page.locator('.exposed-resources > li')).toHaveCount(3);
-    await page.getByRole('button',{name:'With Magpie',exact:true}).click();
-    await expect(page.locator('.isolation-protected')).toBeVisible();
-    expect(await page.locator('.layer-label').first().evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThan(170);
+    await expect(page.locator('.defense-head')).toBeHidden();
+    await expect(page.locator('.defense-band').first()).toBeHidden();
+    const stops=page.locator('.defense-attempt .attempt-stop');
+    await expect(stops).toHaveText(['Stopped by Clean environment','Stopped by Sandbox','Stopped by Action guard','Stopped by Your approval','Reaches your project']);
+    for (const stop of await stops.all()) await expect(stop).toBeVisible();
+    expect(await page.evaluate(measureLayout)).toEqual([]);
     await page.locator('#agent-isolation').screenshot({path:`.builds/visual/mobile-isolation-${width}.png`});
   }
   await page.setViewportSize({width:1440,height:900});

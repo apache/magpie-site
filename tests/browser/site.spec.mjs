@@ -271,14 +271,14 @@ test('homepage growth, protection layers and learning paths', async ({ page }) =
   }
   const slope = (a,b) => (a.y-b.y)/(b.x-a.x);
   expect(slope(growth.history.at(-2),growth.history.at(-1))).toBeCloseTo(slope(growth.projected[0],growth.projected[1]),3);
-  await expect(page.locator('.isolation-open .card-badge svg')).toBeVisible();
+  await expect(page.locator('.isolation-protected .card-badge svg')).toBeVisible();
   for (const phase of await page.locator('.chart-phases > div').all()) await expect(phase.locator(':scope > .card-badge')).toHaveCount(1);
-  await expect(page.locator('.isolation-protected .protection-layer')).toHaveCount(4);
+  await expect(page.locator('.isolation-protected .defense-band:not(.defense-target)')).toHaveCount(4);
   await expect(page.locator('.isolation-protected')).toHaveAttribute('data-card-tone','result');
   await expect(page.locator('.section-followup p')).toHaveCount(0);
   await expect(page.locator('.example-quote')).toHaveCSS('font-style','italic');
   await expect(page.locator('.example-quote')).not.toContainText(/[“”]/);
-  await expect(page.locator('.protection-layer .protection-layer .protection-layer .protection-layer .protected-workspace')).toBeVisible();
+  await expect(page.locator('.isolation-protected .defense-target')).toBeVisible();
   await expect(page.locator('.learning-grid a')).toHaveCount(3);
   await expect(page.locator('.learning-grid .learning-path')).toHaveCount(3);
   await expect(page.locator('.learning-grid .surface-card')).toHaveCount(3);
@@ -288,7 +288,7 @@ test('homepage growth, protection layers and learning paths', async ({ page }) =
   for (const flow of await page.locator('.reel-flow,.lifecycle-flow').all()) {
     expect(await flow.locator(':scope > .workflow-card').evaluateAll(cards => cards.map(card => card.dataset.cardTone))).toEqual(['manual','prepared','result']);
   }
-  for (const card of await page.locator('.isolation-side').all()) await expect(card.locator('.workflow-card-body > :first-child')).toHaveClass('agent-diagram');
+  await expect(page.locator('.isolation-protected .workflow-card-body > :first-child')).toHaveClass('defense-layers');
   await expect(page.locator('.project-fit .workflow-card .workflow-card-heading > .card-badge > svg')).toHaveCount(2);
   // Repository health groups hardening, optimizing for agents and CI time, as
   // the docs sidebar does, directly after agent isolation: one slide each.
@@ -383,7 +383,7 @@ for (const width of [375,1440,1524]) for (const theme of ['light','dark']) {
     expect(new Set(separators.map(style => JSON.stringify(style))).size).toBe(1);
     expect(separators[0].slice(0,2)).toEqual(['1px','solid']);
     await expect(page.locator('.case-quote')).toHaveCSS('text-align','left');
-    const successAccent = await page.locator('.layer-label svg').first().evaluate(el => getComputedStyle(el).color);
+    const successAccent = await page.locator('.defense-layer-name svg').first().evaluate(el => getComputedStyle(el).color);
     await expect(page.locator('.time-line')).toHaveCSS('stroke',successAccent);
     await expect(page.locator('.saved-time-area')).toHaveCSS('fill',successAccent);
     await expect(page.locator('.saved-time-label')).toHaveCSS('fill',successAccent);
