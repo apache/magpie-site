@@ -78,15 +78,15 @@ test.describe('touch heading links', () => {
   });
 });
 
-test('the repository health tasks lead the Repository health section of the sidebar', async ({page}) => {
+test('Install, then the repository health tasks, lead the Repository health section of the sidebar', async ({page}) => {
   const tasks = [['Harden your repository','/docs/repo-health/harden-your-repository'],['Optimize for agents','/docs/repo-health/optimize-for-agents'],['Cut your CI time','/docs/repo-health/cut-ci-time']];
   await page.goto('/docs/repo-health/readme');
   // No separate section for them, and the family's section is named for its plugin.
   await expect(page.locator('#docs-sidebar summary', {hasText: /^Repository (tasks|maintenance)$/})).toHaveCount(0);
   const section = page.locator('#docs-sidebar details').filter({has: page.locator('> summary', {hasText: /^Repository health$/})});
   const rows = section.locator(':scope > ul > li > a');
-  await expect(rows.first()).toHaveAttribute('href', tasks[0][1]);
-  for (const [index, [, href]] of tasks.entries()) await expect(rows.nth(index)).toHaveAttribute('href', href);
+  await expect(rows.first()).toHaveAttribute('href', '/docs/repo-health/install');
+  for (const [index, [, href]] of tasks.entries()) await expect(rows.nth(index + 1)).toHaveAttribute('href', href);
   for (const [title, href] of tasks) {
     await section.getByRole('link', {name: title, exact: true}).click();
     await expect(page).toHaveURL(new RegExp(`${href}/?$`));
@@ -102,6 +102,17 @@ test('the repository health tasks lead the Repository health section of the side
     expect(commands.map(command => command.replace(/^\/magpie-[a-z-]+:/, ''))).toEqual(names);
     for (const link of await page.locator('main h2#try-these-first ~ p a').all()) expect(await link.getAttribute('href')).toMatch(/^\/docs\/[a-z-]+\/install#try-these-first$/);
   }
+});
+
+test('every section with an Install page lists it directly below its Overview', async ({page}) => {
+  await page.goto('/docs/repo-health/readme');
+  const orders = await page.locator('#docs-sidebar details').evaluateAll(sections => sections.map(section => ({
+    section: section.querySelector(':scope > summary').textContent.trim(),
+    rows: [...section.querySelectorAll(':scope > ul > li > a')].map(a => a.getAttribute('href')),
+  })).filter(({rows}) => rows.some(href => href.endsWith('/install'))));
+  // Every plugin family has one, so this must not pass vacuously.
+  expect(orders.length).toBeGreaterThan(8);
+  for (const {section, rows} of orders) expect(rows[0], section).toMatch(/\/install$/);
 });
 
 test('the old repository task addresses redirect to their new pages', async ({page}) => {
