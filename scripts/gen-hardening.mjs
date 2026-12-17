@@ -17,7 +17,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const CHECKS_DIR = "plugins/magpie-repo-health/skills/hardening-audit/checks";
-const BLOB = "https://github.com/apache/magpie/blob/main";
+const DOCS_REF = process.env.MAGPIE_DOCS_BRANCH || "main";
+const BLOB = `https://github.com/apache/magpie/blob/${DOCS_REF}`;
 
 // Areas in reading order; each holds the catalogue categories it covers.
 export const AREAS = [

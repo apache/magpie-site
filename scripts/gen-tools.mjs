@@ -38,6 +38,7 @@ if (!root || !outPath) {
   console.error("usage: gen-tools.mjs <magpie-root> <out-json>");
   process.exit(1);
 }
+const DOCS_REF = process.env.MAGPIE_DOCS_BRANCH || "main";
 
 const toolsDir = join(root, "tools");
 const specsDir = join(root, "tools", "spec-loop", "specs");
@@ -230,7 +231,7 @@ for (const name of readdirSync(toolsDir).sort()) {
     hasCode,
     maturity: toolMaturity[name] ?? null,
     state: hasCode ? "implemented" : "adapter",
-    docUrl: `https://github.com/apache/magpie/tree/main/tools/${name}`,
+    docUrl: `https://github.com/apache/magpie/tree/${DOCS_REF}/tools/${name}`,
   });
 }
 

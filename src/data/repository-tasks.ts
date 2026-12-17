@@ -4,6 +4,8 @@
 // docs sidebar and the homepage's Repository health section. Skill details and
 // example runs stay in the synced family docs, which these pages link to.
 
+import { DOCS_REF, SOURCE_REPO } from "../lib/channel";
+
 export const REPOSITORY_PREPARATION_PROMPT = "Prepare this repository for agentic contributions. Score it first, then propose each change for my approval.";
 
 type Family = { label: string; plugin: string; install: string; overview: string };
@@ -73,9 +75,9 @@ export const REPOSITORY_TASKS: RepositoryTask[] = [
     prompt: REPOSITORY_PREPARATION_PROMPT,
     families: [UTILITIES],
     skills: [
-      { name: "prepare-for-agents", plugin: UTILITIES.plugin, purpose: "Scores how ready the repository is and proposes each change, with or without adopting Magpie.", href: "https://github.com/apache/magpie/blob/main/plugins/magpie-utilities/skills/prepare-for-agents/SKILL.md" },
-      { name: "optimize-agents-md", plugin: UTILITIES.plugin, purpose: "Makes AGENTS.md and CLAUDE.md cheaper to load and proves every rule survives.", href: "https://github.com/apache/magpie/blob/main/plugins/magpie-utilities/skills/optimize-agents-md/SKILL.md" },
-      { name: "optimize-skill", plugin: UTILITIES.plugin, purpose: "Makes your project’s own skills leaner without changing what they do.", href: "https://github.com/apache/magpie/blob/main/plugins/magpie-utilities/skills/optimize-skill/SKILL.md" },
+      { name: "prepare-for-agents", plugin: UTILITIES.plugin, purpose: "Scores how ready the repository is and proposes each change, with or without adopting Magpie.", href: `${SOURCE_REPO}/blob/${DOCS_REF}/plugins/magpie-utilities/skills/prepare-for-agents/SKILL.md` },
+      { name: "optimize-agents-md", plugin: UTILITIES.plugin, purpose: "Makes AGENTS.md and CLAUDE.md cheaper to load and proves every rule survives.", href: `${SOURCE_REPO}/blob/${DOCS_REF}/plugins/magpie-utilities/skills/optimize-agents-md/SKILL.md` },
+      { name: "optimize-skill", plugin: UTILITIES.plugin, purpose: "Makes your project’s own skills leaner without changing what they do.", href: `${SOURCE_REPO}/blob/${DOCS_REF}/plugins/magpie-utilities/skills/optimize-skill/SKILL.md` },
     ],
   },
   {
