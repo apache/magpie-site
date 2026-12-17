@@ -6,6 +6,7 @@ import { useWorkflowKeyboard } from "./useWorkflowSequence";
 import SequenceNavigation from "./SequenceNavigation";
 import SequenceSlides from "./SequenceSlides";
 import PuzzleFlow from "./PuzzleFlow";
+import { withBase } from "@/ui/lib/utils";
 
 const examples = [
   { scene: "security" as WorkflowScene, question: "triaging security reports?", input: "A security report arrives", frustration: "There goes the work I had planned!", work: ["Investigates the report", "Writes and tests the fix", "Coordinates release & CVE"], outcome: "A released fix and a published CVE", relief: "I can stop chasing this report." },
@@ -84,7 +85,7 @@ export default function HeroWorkflows() {
     <h1 id="hero-title"><span className="hero-desktop-title">Still manually<br /><span id="hero-question">{examples.map((item, i) => <span key={item.scene} aria-hidden={selected !== i}>{item.question}</span>)}</span></span><span className="hero-mobile-title">Put your coding agent to work</span></h1>
   </div>
   <p className="hero-story"><span className="hero-expertise">Apache Magpie is an open-source library of <strong><mark>dozens of reusable agent skills</mark></strong><span className="hero-story-detail"> across the software lifecycle, already used to handle thousands of issues in software the world depends on</span>.</span></p>
-  <a className="button hero-start" href="/start" target="_blank" rel="noreferrer">Get started</a>
+  <a className="button hero-start" href={withBase("/start")} target="_blank" rel="noreferrer">Get started</a>
   <div ref={root} className="workflow-reel" role="region" aria-roledescription="carousel" aria-label="Nine ways maintainers use Magpie" tabIndex={0}>
     <label className="mobile-example-picker">Try an example<select className="field-control" value={selected} onChange={event => select(Number(event.target.value))}>{examples.map((item,i) => <option key={item.scene} value={i}>{item.input}</option>)}</select></label>
     <SequenceNavigation previousLabel="Previous use case" nextLabel="Next use case" onPrevious={() => select((selected - 1 + examples.length) % examples.length)} onNext={() => select((selected + 1) % examples.length)} content={

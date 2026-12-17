@@ -21,7 +21,7 @@ echo "→ Cloning $REPO@$BRANCH (sparse, docs/ + images/ + assets/ + skills/ + p
 # credential.helper=osxkeychain tries to store into a keychain that is unwritable in
 # sandboxed/CI environments and spams `fatal: failed to store: -60008`.
 git clone --depth 1 --branch "$BRANCH" --filter=blob:none --sparse \
-  --config credential.helper= "$REPO" "$TMP" >/dev/null 2>&1
+  --config credential.helper= --config core.autocrlf=false "$REPO" "$TMP" >/dev/null 2>&1
 # plugins/ holds the actual skill directories; skills/ is a flat tree of
 # symlinks into it, so without plugins/ every one of those symlinks dangles and
 # the skill-family counts come out empty.
@@ -85,12 +85,16 @@ for src in images assets; do
   fi
 done
 
-echo "→ Rewriting image refs in markdown (../../{images,assets} → /docs-assets, etc.)"
+BASE_PATH="${SITE_BASE:-/}"
+BASE_PATH="${BASE_PATH%/}"
+
+echo "→ Rewriting image refs in markdown (../../{images,assets} → ${BASE_PATH}/docs-assets, etc.)"
 # perl -i is portable across GNU/Linux and BSD/macOS (sed -i differs between them)
-find "$DEST" -name '*.md' -exec perl -pi -e '
-  s{\.\./\.\./(?:images|assets)/}{/docs-assets/}g;
-  s{\.\./(?:images|assets)/}{/docs-assets/}g;
-  s{\((?:images|assets)/}{(/docs-assets/}g;
+BASE_PATH="$BASE_PATH" find "$DEST" -name '*.md' -exec perl -pi -e '
+  my $prefix = $ENV{BASE_PATH} . "/docs-assets/";
+  s{\.\./\.\./(?:images|assets)/}{$prefix}g;
+  s{\.\./(?:images|assets)/}{$prefix}g;
+  s{\((?:images|assets)/}{($prefix}g;
 ' {} +
 
 # The site renders its own "On this page" column from the heading tree, so the

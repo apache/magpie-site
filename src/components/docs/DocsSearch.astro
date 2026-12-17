@@ -18,7 +18,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   let selected = -1;
   let matches: SearchEntry[] = [];
   let loadFailed = false;
-  const defaults = ['/start', '/docs/security/readme', '/docs/pr-management/readme', '/docs/setup/privacy-llm', '/docs/education/readme'];
+  const defaults = ['/start', '/docs/security/readme', '/docs/pr-management/readme', '/docs/setup/privacy-llm', '/docs/education/readme'].map(path => `${new URL(dialog.dataset.index!, location.origin).pathname.replace(/\/search-index\.json$/, '')}${path}`);
   const render = () => {
     if (!entries) return;
     const query = input.value.trim().toLowerCase();

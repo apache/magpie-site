@@ -4,6 +4,7 @@ import { goodOldDays } from "../landing/story-labels";
 import { MagpieToolkit } from "../landing/MagpieCard";
 import CenteredLabel from "../landing/CenteredLabel";
 import report from "../../data/airflow.json";
+import { withBase } from "../../lib/utils";
 
 // A qualitative story, informed by the source's growth in incoming reports.
 // Keep the time scale real, but do not confuse elapsed response time with effort.
@@ -70,7 +71,7 @@ const ticks = [
     <li class="chart-key time-key">Maintainer time with Magpie</li>
   </ul>
   <p class="saved-time-caption">Shaded area: time back for maintainers</p>
-  <figcaption class="chart-note"><span>Illustrative trends</span> <a class="text-link" href="/stories/airflow" target="_blank" rel="noreferrer"><span>Read the story and data</span><ArrowRight className="cta-arrow" aria-hidden="true" /></a></figcaption>
+  <figcaption class="chart-note"><span>Illustrative trends</span> <a class="text-link" href={withBase("/stories/airflow")} target="_blank" rel="noreferrer"><span>Read the story and data</span><ArrowRight className="cta-arrow" aria-hidden="true" /></a></figcaption>
 </figure>
 <style>
 .airflow-chart-story{--incoming:#b4483d;--time:var(--result-accent);--without:#936000;--chart-rule:color-mix(in srgb,var(--ink) 18%,transparent);display:grid;gap:var(--heading-gap);margin:0 auto;max-width:900px;color:var(--ink)}
