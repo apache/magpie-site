@@ -42,7 +42,7 @@ export function SoftwareLifecycle() {
   const {active, contentRef, select} = useWorkflowSequence(lifecycle.length);
   return <div className="workflow-sequence software-lifecycle">
     <div className="software-workbench">
-      <div className="lifecycle-heading"><SectionHeading id="choose-work-title" target="how-it-works" level="h2">Skills for the work you do every day</SectionHeading><p>Magpie has dozens of skills for fixing bugs, reviewing code, preparing releases, and more. Pick the ones your project needs.</p></div>
+      <div className="lifecycle-heading"><SectionHeading id="choose-work-title" target="how-it-works" level="h2">Skills for the work you do every day</SectionHeading><p>Dozens of skills for bugs, reviews, releases and more. Pick the ones you need.</p></div>
       <div className="workflow-sequence-content" ref={contentRef}>
         <WorkflowStages phases={lifecycle} active={active} label="Software lifecycle phases" tabPrefix="lifecycle-tab-" panelPrefix="lifecycle-detail-" select={select} />
         <SequenceNavigation previousLabel="Previous workflow" nextLabel={active < lifecycle.length - 1 ? `Next workflow: ${lifecycle[active + 1].label}` : "Next workflow"} onPrevious={() => select(active - 1)} onNext={() => select(active + 1)} previousDisabled={active === 0} nextDisabled={active === lifecycle.length - 1} content={
