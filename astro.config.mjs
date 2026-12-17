@@ -9,6 +9,7 @@ import projectFiles from './scripts/markdown-project-files.mjs';
 import tableLabels from './scripts/markdown-table-labels.mjs';
 import { frontmatterBlock } from './scripts/markdown-frontmatter.mjs';
 import { markdownSemantics, taskLabels } from './scripts/markdown-semantics.mjs';
+import { mermaidDiagrams } from './scripts/markdown-mermaid.mjs';
 import islandStyle from './scripts/quality/hoist-island-style.mjs';
 import publishDocAssets from './scripts/quality/prune-doc-assets.mjs';
 import * as vite from 'vite';
@@ -68,7 +69,7 @@ export default defineConfig({
   devToolbar: { enabled: process.env.MAGPIE_DEV_TOOLBAR !== '0' },
   markdown: {
     shikiConfig: { theme:'github-dark-high-contrast' },
-    processor: satteri({ mdastPlugins: [frontmatterBlock, markdownSemantics], hastPlugins: [callouts, projectFiles, taskLabels, tableLabels] }),
+    processor: satteri({ mdastPlugins: [frontmatterBlock, markdownSemantics, mermaidDiagrams], hastPlugins: [callouts, projectFiles, taskLabels, tableLabels] }),
   },
   // Markdown twins of docs pages (/docs/<page>.md) are alternates of the HTML
   // page, not pages, so they stay out of the sitemap.
