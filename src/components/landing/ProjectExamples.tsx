@@ -109,7 +109,7 @@ export function RepositoryHealth() {
   }, []);
   return <div className="workflow-sequence repository-health-sequence">
     <div className="repository-health-workbench">
-      <div className="lifecycle-heading"><SectionHeading id="repository-health-title" target="repository-health" level="h2">Repository health</SectionHeading><p>Keep the repository itself secure, ready for agents and quick to test.</p><p>You approve every change.</p></div>
+      <div className="lifecycle-heading"><SectionHeading id="repository-health-title" target="repository-health" level="h2">Repository health</SectionHeading><p>Keep the repository itself secure, ready for agents and quick to test.</p></div>
       <div className="workflow-sequence-content" ref={contentRef}>
         <WorkflowStages phases={repositoryHealth} active={active} label="Repository health tasks" tabPrefix="health-tab-" panelPrefix="health-task-" select={select} />
         <div className="health-prompts">{repositoryHealth.map((task, index) => <div id={task.id} key={task.id} aria-hidden={active !== index}>
