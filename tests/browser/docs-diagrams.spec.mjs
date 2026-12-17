@@ -38,3 +38,25 @@ for (const [name, viewport] of [['desktop', { width:1280, height:900 }], ['phone
     }
   });
 }
+
+// Mermaid sizes every box for its own font (the SVG's font-family and
+// font-size attributes, written as var() values). A browser that ignores var()
+// in a presentation attribute falls back to the page's wider prose font and
+// the labels overflow their boxes. The stylesheet must pin the font for every
+// browser, so the labels fit even with those attributes gone.
+test('Mermaid diagram labels stay inside their boxes, even where var() font attributes are ignored', { annotation:pages.map(route => ({ type:'route', description:route })) }, async ({ page }) => {
+  await page.setViewportSize({ width:1280, height:900 });
+  const overflowing = () => page.evaluate(() => [...document.querySelectorAll('.mermaid-diagram-light svg text')].flatMap(text => {
+    const shape = text.closest('g.node, g.edgeLabel, g[class*="edge-label"]')?.querySelector(':scope > rect, :scope > polygon, :scope > path, :scope > circle, :scope > ellipse');
+    if (!shape) return [];
+    const label = text.getBoundingClientRect(), box = shape.getBoundingClientRect();
+    return label.left < box.left - 0.5 || label.right > box.right + 0.5 ? [text.textContent] : [];
+  }));
+  for (const route of pages) {
+    await page.goto(route);
+    expect(await page.locator('.mermaid-diagram-light svg text').count(), route).toBeGreaterThan(10);
+    expect(await overflowing(), `${route} as shipped`).toEqual([]);
+    await page.evaluate(() => document.querySelectorAll('.mermaid-diagram svg').forEach(svg => { svg.removeAttribute('font-family'); svg.removeAttribute('font-size'); }));
+    expect(await overflowing(), `${route} without the var() font attributes`).toEqual([]);
+  }
+});
