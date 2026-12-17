@@ -21,14 +21,14 @@
 // the same text the .md twins serve; agents that want one fetch use this one.
 
 import type { APIRoute } from "astro";
-import { SITE_NAME, SITE_URL, allDocs, docMarkdown } from "../lib/site";
+import { SITE_NAME, SITE_ROOT_URL, allDocs, docMarkdown } from "../lib/site";
 
 export const GET: APIRoute = async () => {
   const docs = await allDocs();
   const body = [
     `# ${SITE_NAME}: full documentation`,
     "",
-    `Index: ${SITE_URL}/llms.txt`,
+    `Index: ${SITE_ROOT_URL}/llms.txt`,
     "",
     ...docs.map((entry) => `---\n\n${docMarkdown(entry)}`),
   ].join("\n");

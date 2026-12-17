@@ -12,12 +12,35 @@ import { markdownSemantics, taskLabels } from './scripts/markdown-semantics.mjs'
 import { mermaidDiagrams } from './scripts/markdown-mermaid.mjs';
 import islandStyle from './scripts/quality/hoist-island-style.mjs';
 import publishDocAssets from './scripts/quality/prune-doc-assets.mjs';
+import { readFile, writeFile } from 'node:fs/promises';
+import { resolveSiteChannel } from './scripts/versions.mjs';
 import * as vite from 'vite';
 
 // Production is served directly at the apex https://magpie.apache.org/ (root path).
-// Override SITE_URL / SITE_BASE if you ever need to preview under a subpath.
-const site = process.env.SITE_URL ?? 'https://magpie.apache.org';
-const base = process.env.SITE_BASE ?? '/';
+// Override SITE_URL / SITE_BASE / MAGPIE_SITE_CHANNEL for dev or versioned subpath builds.
+const channel = resolveSiteChannel(process.env);
+const site = channel.siteUrl;
+const base = channel.base;
+
+/** @returns {import('astro').AstroIntegration} */
+function devRobotsHeader() {
+  return {
+    name: 'magpie-dev-htaccess',
+    hooks: {
+      'astro:build:done': async ({ dir }) => {
+        if (!channel.isDev) return;
+        const htaccess = new URL('.htaccess', dir);
+        const current = await readFile(htaccess, 'utf8');
+        if (!current.includes('Header set X-Robots-Tag "noindex"')) {
+          await writeFile(
+            htaccess,
+            `${current.trimEnd()}\n\n# Keep the entire development site out of search results.\nHeader set X-Robots-Tag "noindex"\n`,
+          );
+        }
+      },
+    },
+  };
+}
 // Preview builds only: the preview-annotate action (apache/infrastructure-actions
 // website-comment) hands over its Vite plugin, which stamps data-preview-src so
 // the review overlay can map a marked region back to a diff line.
@@ -85,10 +108,17 @@ export default defineConfig({
     sitemap({ filter: (page) => !page.endsWith('.md') }),
     islandStyle(),
     publishDocAssets(),
+    devRobotsHeader(),
     react(),
   ],
   vite: {
     cacheDir: `${cache}/vite`,
+    define: {
+      __MAGPIE_CHANNEL__: JSON.stringify(channel.channel),
+      __MAGPIE_SITE_VERSION__: JSON.stringify(channel.siteVersion),
+      __MAGPIE_DOCS_REF__: JSON.stringify(channel.docsRef),
+      __MAGPIE_STABLE_URL__: JSON.stringify(channel.stableSiteUrl),
+    },
     server: { strictPort:true, watch:{ignored:['**/.builds/**']} },
     plugins: [
       tailwindcss(),

@@ -6,14 +6,24 @@ import { files, readTree, fail } from './files.mjs';
 import { leadingFrontmatter } from '../markdown-frontmatter.mjs';
 
 const origin = 'https://magpie.apache.org';
+function normBase(base = '/') {
+  const trimmed = String(base || '/').replace(/^\/+|\/+$/g, '');
+  return trimmed ? `/${trimmed}` : '';
+}
 export function routeOf(file) {
   return file === 'index.html' ? '/' : `/${file.replace(/\/index\.html$/, '/').replace(/\.html$/, '')}`;
 }
-export function resolveTarget(value, route, names) {
+export function resolveTarget(value, route, names, base = '/') {
   if (!value || /^(?:mailto:|tel:|data:|blob:)/i.test(value)) return null;
-  const url = new URL(value, `${origin}${route}`);
+  const basePrefix = normBase(base);
+  const fullRoute = `${basePrefix}${route}`;
+  const url = new URL(value, `${origin}${fullRoute}`);
   if (url.origin !== origin) return null;
-  const path = decodeURIComponent(url.pathname).replace(/^\//, '');
+  let pathname = decodeURIComponent(url.pathname);
+  if (basePrefix && (pathname === basePrefix || pathname.startsWith(`${basePrefix}/`))) {
+    pathname = pathname.slice(basePrefix.length) || '/';
+  }
+  const path = pathname.replace(/^\//, '');
   const file = [path, `${path.replace(/\/$/, '')}/index.html`, `${path.replace(/\/$/, '')}.html`].find(p => names.has(p)) ?? (path === '' && names.has('index.html') ? 'index.html' : null);
   return { file, hash: decodeURIComponent(url.hash.slice(1)), url: url.pathname };
 }
@@ -26,7 +36,7 @@ const validator = new HtmlValidate({ elements: ['html5'], rules: {
   'input-missing-label': 'error', 'wcag/h37': 'error'
 } });
 
-export async function auditBuild(tree, publicNames = []) {
+export async function auditBuild(tree, publicNames = [], { base = '/', allowVersionTargets = false } = {}) {
   const errors = [], names = new Set(tree.keys()), pages = new Map(), edges = new Map(), referenced = new Set();
   for (const [file, html] of tree) {
     if (!file.endsWith('.html')) continue;
@@ -48,7 +58,7 @@ export async function auditBuild(tree, publicNames = []) {
   }
   function reference(value, from, isLink = false, fragment = true) {
     let target;
-    try { target = resolveTarget(value, pages.get(from)?.route ?? `/${from}`, names); }
+    try { target = resolveTarget(value, pages.get(from)?.route ?? `/${from}`, names, base); }
     catch { errors.push(`${from}: malformed URL ${value}`); return; }
     if (!target) return;
     if (!target.file) { errors.push(`${from}: missing target ${value}`); return; }
@@ -57,7 +67,10 @@ export async function auditBuild(tree, publicNames = []) {
     if (fragment && target.hash && pages.has(target.file) && !pages.get(target.file).$('[id]').toArray().some(node => node.attribs.id === target.hash)) errors.push(`${from}: missing fragment ${value}`);
   }
   for (const [file, { $, redirect }] of pages) {
-    $('a[href],area[href]').each((_, node) => reference($(node).attr('href'), file, true));
+    $('a[href],area[href]').each((_, node) => {
+      if (allowVersionTargets && $(node).is('[data-version-target]')) return;
+      reference($(node).attr('href'), file, true);
+    });
     $('[src],link[href],image[href],use[href],video[poster],[data-index],[data-markdown]').each((_, node) => {
       for (const attr of ['src', 'href', 'poster', 'data-index', 'data-markdown']) if ($(node).attr(attr)) reference($(node).attr(attr), file, false, attr !== 'src');
     });
@@ -83,7 +96,7 @@ export async function auditBuild(tree, publicNames = []) {
   // through some in-body link: the sidebar is the docs' table of contents.
   const sidebar = new Set();
   for (const [file, { $ }] of pages) $('#docs-sidebar a[href]').each((_, node) => {
-    try { const target = resolveTarget($(node).attr('href'), pages.get(file).route, names); if (target?.file) sidebar.add(target.file); } catch { /* reported above */ }
+    try { const target = resolveTarget($(node).attr('href'), pages.get(file).route, names, base); if (target?.file) sidebar.add(target.file); } catch { /* reported above */ }
   });
   if (sidebar.size) for (const [file, page] of pages) if (!page.redirect && /^\/docs(?:\/|$)/.test(page.route) && !sidebar.has(file)) errors.push(`${file}: docs page is not linked from the docs sidebar`);
   const reached = new Set(), queue = ['index.html'];
@@ -108,7 +121,7 @@ export function auditFrontmatter(tree, sources) {
   return errors;
 }
 
-export async function checkBuilt(root = process.cwd(), buildDir = resolve(root, 'dist')) {
+export async function checkBuilt(root = process.cwd(), buildDir = resolve(root, 'dist'), options = {}) {
   const tree = await readTree(buildDir, p => /\.(html|css|js|json|txt|md|svg)$/.test(p));
   // Binary resources participate in target resolution without being decoded.
   for (const path of await files(buildDir)) { const name = path.slice(buildDir.length + 1); if (!tree.has(name)) tree.set(name, ''); }
@@ -116,7 +129,7 @@ export async function checkBuilt(root = process.cwd(), buildDir = resolve(root, 
   // source files remain in the sync cache; every published one is audited.
   const publicNames = (await files(resolve(root, 'public'))).map(p => p.slice(resolve(root, 'public').length + 1)).filter(p => !p.startsWith('docs-assets/') && !/(?:^|\/)(?:README|SOURCES)\.md$/.test(p) && !['_headers', '.htaccess', 'robots.txt'].includes(p));
   publicNames.push(...[...tree.keys()].filter(p => p.startsWith('docs-assets/')));
-  const result = await auditBuild(tree, publicNames);
+  const result = await auditBuild(tree, publicNames, { base: process.env.SITE_BASE || '/', ...options });
   result.errors.push(...auditFrontmatter(tree, await readTree(resolve(root, 'src/content/docs'), p => p.endsWith('.md'))));
   fail(result.errors, 'Build integrity');
   console.log(`Build integrity: ${result.pages.length} HTML pages; links, fragments, structure, reachability and ${publicNames.length} assets passed.`);

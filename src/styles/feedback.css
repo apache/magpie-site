@@ -19,6 +19,7 @@ html[data-theme=dark] .redesign-home {
 html[data-theme=dark] .theme-moon { display:none; }
 html[data-theme=dark] .theme-sun { display:block; }
 html[data-theme=dark] .official-wordmark { filter:brightness(1.8) saturate(.6); }
-html[data-theme=dark] .airflow-brand { content:url('/vendor-logos/airflow-dark.svg'); }
+.airflow-brand-dark, html[data-theme=dark] .airflow-brand-light { display:none; }
+html[data-theme=dark] .airflow-brand-dark { display:block; }
 html[data-theme=dark] .hero-expertise mark { background:linear-gradient(transparent 62%,#4d5a34 62%); }
 html[data-theme=dark] .supported-agents img[src$='/copilot.svg'] { filter:brightness(0) invert(.9); }
