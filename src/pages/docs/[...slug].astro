@@ -1,7 +1,8 @@
 ---
 import { render } from "astro:content";
 import DocsLayout from "../../layouts/DocsLayout.astro";
-import { SOURCE_REPO, allDocs, docSlug } from "../../lib/site";
+import { SOURCE_REPO, allDocs, docSlug, docSourcePath, docTitle } from "../../lib/site";
+import { FAMILY_SECTIONS, familyDocs, type FamilyDoc } from "../../lib/family-designs";
 
 export async function getStaticPaths() {
   // allDocs() and docSlug() are shared with llms.txt, search and the Markdown
@@ -27,15 +28,56 @@ const title =
   entry.data.title ??
   firstH1(entry.body) ??
   entry.id.split("/").pop()?.replace(/\.md$/, "").replace(/-/g, " ");
-// Docs markdown is synced from apache/magpie/docs, so edits go to that repo.
-// filePath keeps the original name and case (README.md); entry.id is
-// lowercased by the glob loader and loses its extension.
-const docRelPath = entry.filePath
-  ? entry.filePath.replace(/^.*\/content\/docs\//, "")
-  : `${entry.id.replace(/\.md$/, "")}.md`;
-const editUrl = `${SOURCE_REPO}/edit/main/docs/${docRelPath}`;
+// Docs markdown is synced from apache/magpie, so edits go to that repo: to
+// docs/, or for a page copied from elsewhere (a spec) to where it lives.
+const editUrl = `${SOURCE_REPO}/edit/main/${docSourcePath(entry)}`;
+
+// A family Overview ends with the same list on every family: its spec, the
+// other specs that cover it, and the designs that concern it (see
+// lib/family-designs). The upstream text links them in its own words, if at
+// all; this is the one place they are always found.
+const slug = docSlug(entry);
+const family = FAMILY_SECTIONS.find((f) => slug === `${f}/readme`);
+const related = family
+  ? familyDocs(family, (await allDocs()).map((d) => ({ slug: docSlug(d), title: docTitle(d), body: d.body ?? "" })))
+  : undefined;
+const listed: { kind: string; doc: FamilyDoc }[] = related
+  ? [
+      ...(related.spec ? [{ kind: "Spec", doc: related.spec }] : []),
+      ...related.specs.map((doc) => ({ kind: "Related spec", doc })),
+      ...related.designs.map((doc) => ({ kind: "Design", doc })),
+    ]
+  : [];
+const pageHeadings = family
+  ? [...headings, { depth: 2, slug: "specs-and-designs", text: "Specs and designs" }]
+  : headings;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+// Document titles are Markdown: `complete-upgrade` is code, not backticks.
+const titleParts = (t: string) => t.split("`").map((text, i) => ({ text, code: i % 2 === 1 }));
 ---
 
-<DocsLayout title={title} currentSlug={docSlug(entry)} headings={headings} editUrl={editUrl}>
+<DocsLayout title={title} currentSlug={slug} headings={pageHeadings} editUrl={editUrl}>
   <Content />
+  {family && (
+    <section class="family-designs">
+      <h2 id="specs-and-designs">Specs and designs</h2>
+      <p>
+        A spec states what this family does today, and the spec-loop keeps it
+        current as the code changes; a design records why it is shaped the way
+        it is. All of them are listed under{" "}
+        <a href={`${base}/docs/specs/readme`}>Specs</a> and{" "}
+        <a href={`${base}/docs/designs/readme`}>Designs</a>.
+      </p>
+      {listed.length > 0 && (
+        <ul>
+          {listed.map(({ kind, doc }) => (
+            <li>
+              {kind}:{" "}
+              <a href={`${base}/docs/${doc.slug}`}>{titleParts(doc.title).map((p) => (p.code ? <code>{p.text}</code> : p.text))}</a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )}
 </DocsLayout>

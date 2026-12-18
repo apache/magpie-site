@@ -66,6 +66,12 @@ else
   echo "⚠ no tools/ in framework checkout; /docs/tools/* will be missing"
 fi
 
+# Publish the spec-loop's specs as /docs/specs/<name> (scripts/published-dirs.mjs
+# lists such directories). Before the link rewrite, which resolves their links
+# from where they live upstream.
+echo "→ Publishing spec-loop specs → $DEST/specs/<name>.md"
+node "$(dirname "$0")/sync-specs.mjs" "$TMP" "$DEST"
+
 ASSET_DEST="$(dirname "$0")/../public/docs-assets"
 echo "→ Syncing images/ + assets/ to $ASSET_DEST"
 rm -rf "$ASSET_DEST"

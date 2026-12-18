@@ -21,3 +21,26 @@ test("links outside docs/ go to GitHub; absolute, external and fragment links ar
   assert.equal(rewriteTarget("/docs/modes", "", opts), null);
   assert.equal(rewriteTarget("#anchor", "", opts), null);
 });
+
+test("a spec's links resolve from tools/spec-loop/specs, where it lives upstream", () => {
+  // Published at /docs/specs/, but its relative links are written for its real home.
+  assert.equal(rewriteTarget("overview.md#scope", "specs", opts), "/docs/specs/overview#scope");
+  assert.equal(rewriteTarget("../../../docs/modes.md", "specs", opts), "/docs/modes");
+  assert.equal(
+    rewriteTarget("../IMPLEMENTATION_PLAN.md", "specs", opts),
+    "https://github.com/apache/magpie/blob/main/tools/spec-loop/IMPLEMENTATION_PLAN.md",
+  );
+});
+
+test("a link from docs/ to a spec becomes its /docs/specs page", () => {
+  assert.equal(
+    rewriteTarget("../../tools/spec-loop/specs/release-management-skills.md#release-promote", "release-management", opts),
+    "/docs/specs/release-management-skills#release-promote",
+  );
+  assert.equal(rewriteTarget("../tools/spec-loop/specs/README.md", "", opts), "/docs/specs/readme");
+  // The directory itself is not a page.
+  assert.equal(
+    rewriteTarget("../tools/spec-loop/specs/", "", opts),
+    "https://github.com/apache/magpie/tree/main/tools/spec-loop/specs/",
+  );
+});
