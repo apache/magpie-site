@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { auditBuild, auditFrontmatter } from './check-built.mjs';
+import { auditBuild, auditDevBuild, auditFrontmatter } from './check-built.mjs';
 import { auditStyles, sourceTokens } from './check-styles.mjs';
 
 test('Lucide runtime class requires its component import, without a prefix exemption', () => {
@@ -165,4 +165,48 @@ test('frontmatter checker requires the source block in the page and at the top o
   const errors = auditFrontmatter(built('<h1>Template</h1>', '# Template\n\n---\nskill: x\n---\n'), source).join('\n');
   assert.match(errors, /docs\/template\.md: Markdown twin does not open/);
   assert.match(errors, /docs\/template\/index\.html: source frontmatter is not shown/);
+});
+
+test('build checker rejects root-relative links missing base prefix on versioned subpath builds', async () => {
+  const valid = new Map([
+    ['index.html', page('<a href="/0.9.0/docs">Docs</a><a href="https://magpie.apache.org">Live</a><img src="/0.9.0/bird.svg" alt="Bird">')],
+    ['docs/index.html', page('<a href="/0.9.0/">Home</a><a href="/docs" data-version-target="1.0.0">Latest</a>')],
+    ['bird.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>'],
+  ]);
+  // In a subpath build without allowVersionTargets, the unprefixed version-selector target must fail;
+  // with allowVersionTargets: true, only unprefixed normal links/assets fail.
+  assert.deepEqual((await auditBuild(valid, ['bird.svg'], { base: '/0.9.0/', allowVersionTargets: true })).errors, []);
+  const unprefixed = new Map([
+    ['index.html', page('<a href="/docs">Docs</a><img src="/bird.svg" alt="Bird">')],
+    ['docs/index.html', page('<a href="/0.9.0/">Home</a>')],
+    ['bird.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>'],
+  ]);
+  const errors = (await auditBuild(unprefixed, ['bird.svg'], { base: '/0.9.0/' })).errors.join('\n');
+  assert.match(errors, /missing base prefix \/0\.9\.0: \/docs/);
+  assert.match(errors, /missing base prefix \/0\.9\.0: \/bird\.svg/);
+});
+
+test('dev build checker validates headers, robots.txt, canonical, og:url and channel banner', () => {
+  const validHtml = '<!doctype html><html lang="en"><head><meta name="robots" content="noindex"><link rel="canonical" href="https://magpie.apache.org/docs/"><meta property="og:url" content="https://magpie-dev.staged.apache.org/docs/"><title>Docs</title></head><body><div class="channel-banner"><a href="https://magpie.apache.org">magpie.apache.org</a></div><main id="main-content"><h1>Docs</h1></main></body></html>';
+  const validTree = new Map([
+    ['.htaccess', '<FilesMatch "\\.md$">\n  Header set X-Robots-Tag "noindex"\n</FilesMatch>\nHeader set X-Robots-Tag "noindex"\n'],
+    ['robots.txt', 'User-agent: *\nAllow: /\n'],
+    ['docs/index.html', validHtml],
+  ]);
+  assert.deepEqual(auditDevBuild(validTree), []);
+
+  const badTree = new Map([
+    ['.htaccess', '<FilesMatch "\\.md$">\n  Header set X-Robots-Tag "noindex"\n</FilesMatch>\n'],
+    ['robots.txt', 'User-agent: *\nDisallow: /\nSitemap: https://magpie-dev.staged.apache.org/sitemap-index.xml\n'],
+    ['docs/index.html', '<!doctype html><html lang="en"><head><link rel="canonical" href="https://magpie-dev.staged.apache.org/docs/"><meta property="og:url" content="https://magpie.apache.org/docs/"></head><body><details class="version-picker"></details></body></html>'],
+  ]);
+  const badErrors = auditDevBuild(badTree).join('\n');
+  assert.match(badErrors, /missing top-level Header set X-Robots-Tag "noindex"/);
+  assert.match(badErrors, /dev build must allow crawlers to observe noindex headers/);
+  assert.match(badErrors, /dev build must omit Sitemap/);
+  assert.match(badErrors, /missing <meta name="robots" content="noindex">/);
+  assert.match(badErrors, /dev canonical must target https:\/\/magpie\.apache\.org/);
+  assert.match(badErrors, /dev og:url must target https:\/\/magpie-dev\.staged\.apache\.org/);
+  assert.match(badErrors, /missing channel banner/);
+  assert.match(badErrors, /must not render version picker/);
 });

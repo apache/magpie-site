@@ -247,11 +247,11 @@ jobs:
           generator: astro
           production-output: dist
 
-      # Build the development site (https://dev.magpie.apache.org/) from main.
+      # Build the development site (https://magpie-dev.staged.apache.org/) from main.
       - name: Build the development site
         if: github.ref == 'refs/heads/main'
         env:
-          SITE_URL: https://dev.magpie.apache.org
+          SITE_URL: https://magpie-dev.staged.apache.org
           SITE_BASE: /
           MAGPIE_SITE_CHANNEL: dev
           MAGPIE_SITE_VERSION: main
@@ -260,6 +260,10 @@ jobs:
           PREVIEW_VITE_PLUGIN: ${{ env.MAIN_REVIEW_OVERLAY == 'true' && steps.annotate.outputs.vite-plugin || '' }}
           ASTRO_TELEMETRY_DISABLED: "1"
         run: npx astro build --force --outDir dist-dev
+
+      - name: Audit the development site build
+        if: github.ref == 'refs/heads/main'
+        run: node scripts/quality/check-built.mjs dist-dev --dev
 
       - name: Add the review overlay to the development site
         if: github.ref == 'refs/heads/main' && env.MAIN_REVIEW_OVERLAY == 'true'

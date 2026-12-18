@@ -4,8 +4,10 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { files, readTree, fail } from './files.mjs';
 import { leadingFrontmatter } from '../markdown-frontmatter.mjs';
+import { STABLE_SITE_URL } from '../versions.mjs';
 
-const origin = 'https://magpie.apache.org';
+const origin = STABLE_SITE_URL;
+const DEV_ORIGIN = 'https://magpie-dev.staged.apache.org';
 function normBase(base = '/') {
   const trimmed = String(base || '/').replace(/^\/+|\/+$/g, '');
   return trimmed ? `/${trimmed}` : '';
@@ -20,12 +22,16 @@ export function resolveTarget(value, route, names, base = '/') {
   const url = new URL(value, `${origin}${fullRoute}`);
   if (url.origin !== origin) return null;
   let pathname = decodeURIComponent(url.pathname);
-  if (basePrefix && (pathname === basePrefix || pathname.startsWith(`${basePrefix}/`))) {
-    pathname = pathname.slice(basePrefix.length) || '/';
+  if (basePrefix) {
+    if (pathname === basePrefix || pathname.startsWith(`${basePrefix}/`)) {
+      pathname = pathname.slice(basePrefix.length) || '/';
+    } else if (/^\/(?!\/)/.test(value)) {
+      return { file: null, hash: decodeURIComponent(url.hash.slice(1)), url: url.pathname, outsideBase: true };
+    }
   }
   const path = pathname.replace(/^\//, '');
   const file = [path, `${path.replace(/\/$/, '')}/index.html`, `${path.replace(/\/$/, '')}.html`].find(p => names.has(p)) ?? (path === '' && names.has('index.html') ? 'index.html' : null);
-  return { file, hash: decodeURIComponent(url.hash.slice(1)), url: url.pathname };
+  return { file, hash: decodeURIComponent(url.hash.slice(1)), url: url.pathname, outsideBase: false };
 }
 
 // Validate raw HTML, before the browser silently repairs invalid nesting.
@@ -61,6 +67,7 @@ export async function auditBuild(tree, publicNames = [], { base = '/', allowVers
     try { target = resolveTarget(value, pages.get(from)?.route ?? `/${from}`, names, base); }
     catch { errors.push(`${from}: malformed URL ${value}`); return; }
     if (!target) return;
+    if (target.outsideBase) { errors.push(`${from}: root-relative URL missing base prefix ${normBase(base)}: ${value}`); return; }
     if (!target.file) { errors.push(`${from}: missing target ${value}`); return; }
     referenced.add(target.file);
     if (isLink && pages.has(target.file)) edges.get(from)?.add(target.file);
@@ -121,18 +128,46 @@ export function auditFrontmatter(tree, sources) {
   return errors;
 }
 
+export function auditDevBuild(tree, { stableOrigin = origin, devOrigin = DEV_ORIGIN } = {}) {
+  const errors = [];
+  const htaccess = tree.get('.htaccess') ?? '';
+  if (!/^Header set X-Robots-Tag "noindex"$/m.test(htaccess)) errors.push('.htaccess: missing top-level Header set X-Robots-Tag "noindex"');
+  const robots = tree.get('robots.txt') ?? '';
+  if (!/^Allow:\s*\/$/m.test(robots)) errors.push('robots.txt: dev build must allow crawlers to observe noindex headers');
+  if (/^Sitemap:/im.test(robots)) errors.push('robots.txt: dev build must omit Sitemap');
+  for (const [file, html] of tree) {
+    if (!file.endsWith('.html')) continue;
+    const $ = load(html);
+    if ($('meta[http-equiv="refresh" i]').length) continue;
+    if (!$('meta[name="robots"][content="noindex" i]').length) errors.push(`${file}: dev build missing <meta name="robots" content="noindex">`);
+    const canonical = $('link[rel="canonical"]').attr('href') ?? '';
+    if (!canonical.startsWith(`${stableOrigin}/`)) errors.push(`${file}: dev canonical must target ${stableOrigin}, got ${canonical || '(none)'}`);
+    const ogUrl = $('meta[property="og:url"]').attr('content') ?? '';
+    if (!ogUrl.startsWith(`${devOrigin}/`)) errors.push(`${file}: dev og:url must target ${devOrigin}, got ${ogUrl || '(none)'}`);
+    if (!$('.channel-banner').length || !$(`.channel-banner a[href^="${stableOrigin}"]`).length) errors.push(`${file}: dev build missing channel banner linking to ${stableOrigin}`);
+    if ($('.version-picker').length) errors.push(`${file}: dev build must not render version picker`);
+  }
+  return [...new Set(errors)];
+}
+
 export async function checkBuilt(root = process.cwd(), buildDir = resolve(root, 'dist'), options = {}) {
-  const tree = await readTree(buildDir, p => /\.(html|css|js|json|txt|md|svg)$/.test(p));
+  const tree = await readTree(buildDir, p => /\.(html|css|js|json|txt|md|svg)$/.test(p) || /(?:^|[/\\])\.htaccess$/.test(p));
   // Binary resources participate in target resolution without being decoded.
-  for (const path of await files(buildDir)) { const name = path.slice(buildDir.length + 1); if (!tree.has(name)) tree.set(name, ''); }
+  for (const path of await files(buildDir)) { const name = path.slice(buildDir.length + 1).replaceAll('\\', '/'); if (!tree.has(name)) tree.set(name, ''); }
   // Host configuration and asset provenance are not UI assets. Upstream asset
   // source files remain in the sync cache; every published one is audited.
-  const publicNames = (await files(resolve(root, 'public'))).map(p => p.slice(resolve(root, 'public').length + 1)).filter(p => !p.startsWith('docs-assets/') && !/(?:^|\/)(?:README|SOURCES)\.md$/.test(p) && !['_headers', '.htaccess', 'robots.txt'].includes(p));
+  const publicNames = (await files(resolve(root, 'public'))).map(p => p.slice(resolve(root, 'public').length + 1).replaceAll('\\', '/')).filter(p => !p.startsWith('docs-assets/') && !/(?:^|\/)(?:README|SOURCES)\.md$/.test(p) && !['_headers', '.htaccess', 'robots.txt'].includes(p));
   publicNames.push(...[...tree.keys()].filter(p => p.startsWith('docs-assets/')));
   const result = await auditBuild(tree, publicNames, { base: process.env.SITE_BASE || '/', ...options });
   result.errors.push(...auditFrontmatter(tree, await readTree(resolve(root, 'src/content/docs'), p => p.endsWith('.md'))));
+  if (options.dev) result.errors.push(...auditDevBuild(tree, options));
   fail(result.errors, 'Build integrity');
   console.log(`Build integrity: ${result.pages.length} HTML pages; links, fragments, structure, reachability and ${publicNames.length} assets passed.`);
   return result;
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await checkBuilt();
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const args = process.argv.slice(2);
+  const dev = args.includes('--dev');
+  const dirArg = args.find(arg => !arg.startsWith('--'));
+  await checkBuilt(process.cwd(), dirArg ? resolve(dirArg) : resolve(process.cwd(), 'dist'), { dev });
+}

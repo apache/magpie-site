@@ -18,7 +18,19 @@
  */
 
 export const STABLE_SITE_URL = "https://magpie.apache.org";
-const DEV_SITE_HOST = "dev.magpie.apache.org";
+const DEV_SITE_HOST = "magpie-dev.staged.apache.org";
+const DEV_ROBOTS_HEADER = 'Header set X-Robots-Tag "noindex"';
+
+/**
+ * Ensure `.htaccess` sets a top-level `X-Robots-Tag: noindex` response header
+ * for all development-channel files (HTML, `llms.txt`, etc.).
+ */
+export function ensureDevRobotsHeader(htaccessContent) {
+  if (/^Header set X-Robots-Tag "noindex"$/m.test(htaccessContent)) {
+    return htaccessContent;
+  }
+  return `${htaccessContent.trimEnd()}\n\n# Keep the entire development site out of search results.\n${DEV_ROBOTS_HEADER}\n`;
+}
 
 /**
  * Normalize SITE_BASE to always start with "/" and end with "/"
@@ -150,14 +162,44 @@ export function stableDownloadRelease(config) {
   };
 }
 
+const HARNESS_PINNERS = {
+  claude(command, releaseTag) {
+    const target = releaseTag ? `apache/magpie@${releaseTag}` : "apache/magpie";
+    return command.replace(
+      /^(\/plugin marketplace add )apache\/magpie(?:@[^\s]+)?/m,
+      `$1${target}`,
+    );
+  },
+  codex(command, releaseTag) {
+    const suffix = releaseTag ? ` --ref ${releaseTag}` : "";
+    return command.replace(
+      /^(codex plugin marketplace add apache\/magpie)(?: --ref [^\s]+)?/m,
+      `$1${suffix}`,
+    );
+  },
+  copilot(command, releaseTag) {
+    const target = releaseTag
+      ? `apache/magpie#${releaseTag}`
+      : "https://github.com/apache/magpie";
+    return command.replace(
+      /^(?:https:\/\/github\.com\/)?apache\/magpie(?:#[^\s]+)?$/m,
+      target,
+    );
+  },
+  // Antigravity and Cursor install flows read from the repository URL without a tag ref.
+  antigravity(command) {
+    return command;
+  },
+  cursor(command) {
+    return command;
+  },
+};
+
 /**
- * Pin or unpin the Claude Code marketplace add command according to release tag.
+ * Pin or unpin an agent harness install command according to release tag.
  */
-export function pinMarketplaceCommand(command, releaseTag) {
+export function pinInstallCommands(harnessId, command, releaseTag) {
   if (!command) return command;
-  const target = releaseTag ? `apache/magpie@${releaseTag}` : "apache/magpie";
-  return command.replace(
-    /^(\/plugin marketplace add )apache\/magpie(?:@[^\s]+)?/m,
-    `$1${target}`,
-  );
+  const pinner = HARNESS_PINNERS[harnessId];
+  return pinner ? pinner(command, releaseTag) : command;
 }

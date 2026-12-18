@@ -1,17 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  ensureDevRobotsHeader,
   latestPatchPerLine,
   normalizeBase,
-  pinMarketplaceCommand,
+  pinInstallCommands,
   resolveSiteChannel,
   stableDownloadRelease,
   versionSelectorOptions,
 } from "./versions.mjs";
-import { finalizeSubpathDir, linkVersionSelectors } from "./build-versions.mjs";
+import { buildVersions, finalizeSubpathDir, linkVersionSelectors } from "./build-versions.mjs";
 
 test("normalizeBase enforces leading and trailing slashes", () => {
   assert.equal(normalizeBase(), "/");
@@ -39,10 +41,10 @@ test("resolveSiteChannel distinguishes stable and dev channels", () => {
   assert.equal(tagged.siteVersion, "0.9.0");
   assert.equal(tagged.docsRef, "0.9.0");
 
-  const devByUrl = resolveSiteChannel({ SITE_URL: "https://dev.magpie.apache.org/" });
+  const devByUrl = resolveSiteChannel({ SITE_URL: "https://magpie-dev.staged.apache.org/" });
   assert.equal(devByUrl.channel, "dev");
   assert.equal(devByUrl.isDev, true);
-  assert.equal(devByUrl.siteUrl, "https://dev.magpie.apache.org");
+  assert.equal(devByUrl.siteUrl, "https://magpie-dev.staged.apache.org");
   assert.equal(devByUrl.stableSiteUrl, "https://magpie.apache.org");
   assert.equal(devByUrl.docsRef, "main");
 });
@@ -111,16 +113,53 @@ test("stableDownloadRelease tracks latest version when released and falls back b
   );
 });
 
-test("pinMarketplaceCommand pins stable releases and tracks main on dev", () => {
-  const raw = "/plugin marketplace add apache/magpie\n/plugin install magpie-setup@apache-magpie";
+test("pinInstallCommands pins tag-capable harnesses on stable and keeps main on dev", () => {
+  const claudeRaw = "/plugin marketplace add apache/magpie\n/plugin install magpie-setup@apache-magpie";
   assert.equal(
-    pinMarketplaceCommand(raw, "0.9.0"),
+    pinInstallCommands("claude", claudeRaw, "0.9.0"),
     "/plugin marketplace add apache/magpie@0.9.0\n/plugin install magpie-setup@apache-magpie",
   );
   assert.equal(
-    pinMarketplaceCommand("/plugin marketplace add apache/magpie@0.9.0\n/plugin install x", ""),
+    pinInstallCommands("claude", "/plugin marketplace add apache/magpie@0.9.0\n/plugin install x", ""),
     "/plugin marketplace add apache/magpie\n/plugin install x",
   );
+
+  const codexRaw = "codex plugin marketplace add apache/magpie\ncodex plugin add magpie-setup@apache-magpie";
+  assert.equal(
+    pinInstallCommands("codex", codexRaw, "0.9.0"),
+    "codex plugin marketplace add apache/magpie --ref 0.9.0\ncodex plugin add magpie-setup@apache-magpie",
+  );
+  assert.equal(
+    pinInstallCommands("codex", "codex plugin marketplace add apache/magpie --ref 0.9.0\ncodex plugin add x", ""),
+    "codex plugin marketplace add apache/magpie\ncodex plugin add x",
+  );
+
+  assert.equal(
+    pinInstallCommands("copilot", "https://github.com/apache/magpie", "0.9.0"),
+    "apache/magpie#0.9.0",
+  );
+  assert.equal(
+    pinInstallCommands("copilot", "apache/magpie#0.9.0", ""),
+    "https://github.com/apache/magpie",
+  );
+
+  const antigravityRaw = "agy plugin install https://github.com/apache/magpie";
+  assert.equal(pinInstallCommands("antigravity", antigravityRaw, "0.9.0"), antigravityRaw);
+  assert.equal(pinInstallCommands("antigravity", antigravityRaw, ""), antigravityRaw);
+
+  const cursorRaw = "https://github.com/apache/magpie";
+  assert.equal(pinInstallCommands("cursor", cursorRaw, "0.9.0"), cursorRaw);
+  assert.equal(pinInstallCommands("cursor", cursorRaw, ""), cursorRaw);
+});
+
+test("ensureDevRobotsHeader appends top-level noindex even when FilesMatch already sets it", () => {
+  const realHtaccess = readFileSync(new URL("../public/.htaccess", import.meta.url), "utf8");
+  assert.match(realHtaccess, /^\s+Header set X-Robots-Tag "noindex"$/m);
+  assert.doesNotMatch(realHtaccess, /^Header set X-Robots-Tag "noindex"$/m);
+
+  const updated = ensureDevRobotsHeader(realHtaccess);
+  assert.match(updated, /^Header set X-Robots-Tag "noindex"$/m);
+  assert.equal(ensureDevRobotsHeader(updated), updated);
 });
 
 test("linkVersionSelectors links to matching pages across versions with home-page fallback", () => {
@@ -176,6 +215,75 @@ test("finalizeSubpathDir scopes ErrorDocument 404 and static redirects to the su
       '<!doctype html><meta http-equiv="refresh" content="0;url=/0.9.0/docs"><link rel="canonical" href="https://magpie.apache.org/0.9.0/docs"><a href="/0.9.0/docs">Redirect</a>',
     );
     assert.throws(() => readFileSync(join(dir, "robots.txt"), "utf8"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("build-versions CLI executes main when invoked directly and buildVersions assembles root and subpaths", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "magpie-build-versions-"));
+  try {
+    const nullConfig = join(dir, "versions-null.json");
+    writeFileSync(nullConfig, JSON.stringify({ latest: null, versions: [] }));
+    const cli = spawnSync(
+      process.execPath,
+      ["scripts/build-versions.mjs", `--out=${join(dir, "cli-out")}`, `--config=${nullConfig}`],
+      { encoding: "utf8" },
+    );
+    assert.notEqual(cli.status, 0, "CLI invocation must execute main() rather than exiting 0 silently");
+    assert.match(cli.stderr, /has no `latest` release configured/);
+
+    const configPath = join(dir, "versions.json");
+    writeFileSync(
+      configPath,
+      JSON.stringify({ latest: "1.0.0", versions: [{ version: "1.0.0" }, { version: "0.9.0" }] }),
+    );
+    const outDir = join(dir, "dist");
+    const stageDir = join(dir, "stage");
+    const calls = [];
+    const result = await buildVersions({
+      outDir,
+      configPath,
+      stageDir,
+      cacheRoot: join(dir, "cache"),
+      runCommand(cmd, args, env) {
+        calls.push({ cmd, args, base: env.SITE_BASE, version: env.MAGPIE_SITE_VERSION });
+        const outFlag = args.indexOf("--outDir");
+        if (outFlag === -1) return;
+        const buildOut = args[outFlag + 1];
+        mkdirSync(join(buildOut, "docs/guide"), { recursive: true });
+        writeFileSync(join(buildOut, ".htaccess"), "ErrorDocument 404 /404.html\n");
+        writeFileSync(join(buildOut, "robots.txt"), "User-agent: *\nAllow: /\n");
+        const nav = '<a href="/" data-version-target="1.0.0">1.0.0 (latest)</a><a href="/0.9.0/" data-version-target="0.9.0">0.9.0</a>';
+        writeFileSync(join(buildOut, "index.html"), `<!doctype html><html><body>${nav}</body></html>`);
+        if (env.MAGPIE_SITE_VERSION === "1.0.0") {
+          writeFileSync(join(buildOut, "docs/guide/index.html"), `<!doctype html><html><body>${nav}</body></html>`);
+        } else {
+          mkdirSync(join(buildOut, "skills"), { recursive: true });
+          writeFileSync(
+            join(buildOut, "skills/index.html"),
+            '<!doctype html><meta http-equiv="refresh" content="0;url=/docs"><link rel="canonical" href="https://magpie.apache.org/docs">',
+          );
+        }
+      },
+      auditBuildDir() {},
+    });
+
+    assert.equal(result.targets, 3);
+    assert.deepEqual(
+      calls.filter((c) => c.args.includes("--outDir")).map((c) => `${c.version}:${c.base}`),
+      ["1.0.0:/", "1.0.0:/1.0.0/", "0.9.0:/0.9.0/"],
+    );
+    assert.match(readFileSync(join(outDir, "0.9.0/.htaccess"), "utf8"), /^ErrorDocument 404 \/0\.9\.0\/404\.html$/m);
+    assert.throws(() => readFileSync(join(outDir, "0.9.0/robots.txt"), "utf8"));
+    assert.match(
+      readFileSync(join(outDir, "docs/guide/index.html"), "utf8"),
+      /<a href="\/0\.9\.0\/" data-version-target="0\.9\.0">0\.9\.0<\/a>/,
+    );
+    assert.match(
+      readFileSync(join(outDir, "1.0.0/docs/guide/index.html"), "utf8"),
+      /<a href="\/docs\/guide\/" data-version-target="1\.0\.0">1\.0\.0 \(latest\)<\/a>/,
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
