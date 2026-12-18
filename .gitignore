@@ -9,6 +9,7 @@ dist/
 # synced docs and data (regenerated via scripts/sync-docs.sh)
 src/content/docs/
 public/docs-assets/
+public/.magpie-source
 src/data/tools.json
 src/data/hardening.json
 

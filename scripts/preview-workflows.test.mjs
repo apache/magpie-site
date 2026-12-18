@@ -81,19 +81,42 @@ test("previews are offered only for site changes, on both sides", async () => {
   const publish = await workflow("preview-publish.yml");
   const upload = /- name: Upload the preview\n\s+if: (.*)\n\s+uses: apache\/infrastructure-actions\/website-comment\/preview-artifact@/.exec(build)?.[1];
   assert.equal(upload, "github.event_name == 'pull_request' && needs.changes.outputs.site == 'true'");
-  assert.match(build, /^ {2}build:\n(?: *\n| {4}.*\n)*? {4}needs: \[changes, lint\]$/m, "build waits for the decision, not for the browser suites");
+  assert.match(build, /^ {2}build:\n(?: *\n| {4}.*\n)*? {4}needs: \[upstream, changes, lint\]$/m, "build waits for the decisions, not for the browser suites");
   assert.match(publish, /^\s+howto: with-preview-artifact$/m);
 });
 
-test("the browser suites run on what `changes` decided, and on every other event", async () => {
+test("the browser suites run on what `changes` decided, and on every other event but the hourly check", async () => {
   const build = await workflow("build.yml");
   const job = /^ {2}browser:\n((?: *\n| {4}.*\n)+)/m.exec(build)?.[1] ?? "";
   assert.match(job, /^ {4}needs: changes$/m);
   assert.match(
     job,
-    /^ {4}if: \$\{\{ !cancelled\(\) && github\.event_name != 'push' && \(github\.event_name != 'pull_request' \|\| needs\.changes\.outputs\.browser == 'true'\) \}\}$/m,
-    "skipped only on a pull request that changes neither the site nor the suites",
+    /^ {4}if: \$\{\{ !cancelled\(\) && github\.event_name != 'push' && github\.event\.schedule != '17 \* \* \* \*' && \(github\.event_name != 'pull_request' \|\| needs\.changes\.outputs\.browser == 'true'\) \}\}$/m,
+    "skipped on a push, on the hourly check, and on a pull request that changes neither the site nor the suites",
   );
+});
+
+test("the hourly run rebuilds the published site only when apache/magpie main moved", async () => {
+  // #343: nothing in apache/magpie notifies this repository, so an hourly
+  // schedule compares apache/magpie's main with the commit the live site was
+  // built from. The full run (lint and browser suites) stays three times a week.
+  const build = await workflow("build.yml");
+  const HOURLY = "17 \\* \\* \\* \\*";
+  const job = (name) => new RegExp(`^ {2}${name}:\\n((?: *\\n| {4}.*\\n)+)`, "m").exec(build)?.[1] ?? "";
+  assert.match(build, /^ {4}- cron: "41 3 \* \* 1,3,5"\n {4}- cron: "17 \* \* \* \*"$/m, "full run three times a week, check hourly");
+  assert.match(build, new RegExp(`^ {2}group: build-\\$\\{\\{ github\\.ref \\}\\}\\$\\{\\{ github\\.event\\.schedule == '${HOURLY}' && '-hourly' \\|\\| '' \\}\\}$`, "m"), "an hourly run cannot cancel the full run");
+  const upstream = job("upstream");
+  assert.match(upstream, new RegExp(`^ {4}if: github\\.event\\.schedule == '${HOURLY}'$`, "m"), "the check runs only hourly");
+  assert.match(upstream, /^ {4}permissions:\n {6}contents: read\n(?! {6})/m, "the check holds a read-only token");
+  assert.match(job("lint"), new RegExp(`^ {4}if: github\\.event_name != 'push' && github\\.event\\.schedule != '${HOURLY}'$`, "m"), "no lint hourly");
+  assert.match(job("build"), new RegExp(`&& \\(github\\.event\\.schedule != '${HOURLY}' \\|\\| needs\\.upstream\\.outputs\\.changed == 'true'\\) \\}\\}$`, "m"), "an hourly run builds only on change");
+  // The commit the deploy names is the one the check reads back.
+  const deploy = job("deploy");
+  assert.match(deploy, /message="\$\{message\} from apache\/magpie@\$\(cat \.magpie-source\)"/, "the deploy names the apache/magpie commit");
+  assert.match(upstream, /sed -n 's\|\.\*from apache\/magpie@\\\(\[0-9a-f\]\\\{40\\\}\\\)\.\*\|\\1\|p'/, "the check reads that commit back");
+  const sync = await readFile(new URL("./sync-docs.sh", import.meta.url), "utf8");
+  assert.match(sync, /^git -C "\$TMP" rev-parse HEAD > "\$SOURCE_FILE"$/m, "sync-docs records the commit it cloned");
+  assert.match(sync, /^SOURCE_FILE="\$\(dirname "\$0"\)\/\.\.\/public\/\.magpie-source"$/m, "into public/, so it ships in dist/");
 });
 
 test("the browser suites build the site once, select from it and fit ASF's concurrency limit", async () => {
