@@ -18,6 +18,8 @@ done
 - `magpie-flying.png`: wings raised in flight.
 - `magpie-looking-back.png`: looking over its shoulder.
 
+`public/brand/magpie-takeoff.svg` animates the three poses: the bird looks back, turns its head, crouches and takes off, once, and rests on the flying pose (the only pose shown under reduced motion). `scripts/gen-magpie-takeoff.mjs` draws the in-between frames from the plain pose SVGs: it resamples each outline at matching points pinned to landmarks (tail tip, beak, back, belly), swings the head and wings around pivots, and writes the keyframes as SVG `<animate>`. The homepage inlines the same file. After changing a pose, run `node scripts/gen-magpie-takeoff.mjs` (`npm test` fails while the asset is out of date).
+
 ## Generation prompts
 
 ### Image 1

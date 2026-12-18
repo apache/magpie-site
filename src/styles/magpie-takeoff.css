@@ -1,0 +1,12 @@
+/* The magpie take-off (scripts/gen-magpie-takeoff.mjs): the homepage imports
+   this, and the generator copies it into public/brand/magpie-takeoff.svg.
+
+   The resting state, with no script and under reduced motion, is the flying
+   pose drawn still, and the take-off ends exactly on it. On the homepage
+   data-takeoff="ready" holds the first frame until the bird is in view and
+   "play" runs it once; the standalone file is "play" from the start. */
+.magpie-takeoff .takeoff-motion { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .magpie-takeoff:is([data-takeoff=ready],[data-takeoff=play]) .takeoff-motion { display:inline; }
+  .magpie-takeoff:is([data-takeoff=ready],[data-takeoff=play]) .takeoff-still { display:none; }
+}
