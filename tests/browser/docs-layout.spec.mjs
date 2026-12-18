@@ -115,6 +115,85 @@ test('every section with an Install page lists it directly below its Overview', 
   for (const {section, rows} of orders) expect(rows[0], section).toMatch(/\/install$/);
 });
 
+const sidebarSection = (page, label) => page.locator('#docs-sidebar details')
+  .filter({has: page.locator('> summary', {hasText: new RegExp(`^${label}$`)})});
+
+test('the spec-loop specs are published under Specs, and the old family spec URLs follow them', async ({page}) => {
+  const moved = [
+    ['/docs/mentoring/spec', '/docs/specs/mentoring-mode', 'Agentic Mentoring mode'],
+    ['/docs/release-management/spec', '/docs/specs/release-management-skills', 'Release-management skill contracts'],
+  ];
+  for (const [old, href, title] of moved) {
+    await page.goto(old);
+    await expect(page).toHaveURL(new RegExp(`${href}/?$`));
+    await expect(page.locator('main h1')).toHaveText(title);
+    await expect(page.locator('.docs-breadcrumb > span').last()).toHaveText('Specs');
+    await expect(sidebarSection(page, 'Specs').locator(`:scope > ul > li > a[href="${href}"]`)).toHaveAttribute('aria-current', 'page');
+    // The frontmatter (status, acceptance criteria) is shown, not parsed away.
+    await expect(page.locator('main pre[data-language="yaml"]').first()).toContainText(`title: ${title}`);
+    // Edits go to the spec where the spec-loop keeps it, not to docs/.
+    const file = href.split('/').pop();
+    await expect(page.locator(`a[href="https://github.com/apache/magpie/edit/main/tools/spec-loop/specs/${file}.md"]`)).toHaveCount(1);
+  }
+  // A docs page's link to a spec stays on the site, anchor included.
+  await page.goto('/docs/release-management/process');
+  await expect(page.locator('main a[href="/docs/specs/release-management-skills#cross-cutting-commitments"]').first()).toBeAttached();
+});
+
+test('every family Overview ends with the same Specs and designs section, its own spec first', async ({page}) => {
+  // The spec each family's Overview leads with. apache/magpie's
+  // spec-family-coverage check keeps one for every family.
+  const familySpec = {
+    setup: 'adoption-and-setup', 'pr-management': 'pr-management-family',
+    'issue-management': 'issue-management-family', security: 'security-issue-lifecycle',
+    'repo-health': 'repo-health-family', 'release-management': 'release-management-lifecycle',
+    mentoring: 'mentoring-mode', 'contributor-growth': 'contributor-growth',
+    pairing: 'pairing-mode', utilities: 'utilities-family',
+  };
+  const alsoListed = {
+    'release-management': ['/docs/specs/release-management-skills', '/docs/designs/2026-09-20-reproducible-releases'],
+    security: ['/docs/designs/2026-10-15-security-tracker-backends'],
+    'repo-health': ['/docs/specs/repo-hardening', '/docs/designs/2026-12-12-repo-hardening'],
+  };
+  for (const [family, spec] of Object.entries(familySpec)) {
+    await page.goto(`/docs/${family}/readme`);
+    const section = page.locator('main .family-designs');
+    await expect(section, family).toHaveCount(1);
+    await expect(section.locator('h2#specs-and-designs')).toHaveText('Specs and designs');
+    await expect(section.locator('a[href="/docs/specs/readme"]')).toHaveCount(1);
+    await expect(section.locator('a[href="/docs/designs/readme"]')).toHaveCount(1);
+    await expect(page.locator('.docs-toc a[href="#specs-and-designs"]')).toHaveCount(1);
+    // The section closes the overview: nothing of the upstream text follows it.
+    expect(await section.evaluate(s => s.nextElementSibling)).toBeNull();
+    const rows = section.locator('li');
+    await expect(rows.first(), family).toHaveText(/^Spec: /);
+    await expect(rows.first().locator('a')).toHaveAttribute('href', `/docs/specs/${spec}`);
+    const links = await section.locator('li a').evaluateAll(as => as.map(a => a.getAttribute('href')));
+    for (const href of alsoListed[family] ?? []) expect(links, family).toContain(href);
+    expect(new Set(links).size, family).toBe(links.length);
+    // Titles are rendered, not raw Markdown.
+    for (const text of await section.locator('li a').allTextContents()) expect(text).not.toContain('`');
+  }
+});
+
+test('every Specs and Designs row is a capitalised name, and no plan is listed', async ({page}) => {
+  await page.goto('/docs/designs/readme');
+  for (const label of ['Specs', 'Designs']) {
+    const rows = sidebarSection(page, label).locator(':scope > ul > li > a');
+    const labels = (await rows.allTextContents()).map(l => l.trim());
+    expect(labels.length, label).toBeGreaterThan(10);
+    for (const row of labels) {
+      expect(row, row).toMatch(/^[A-Z]/);
+      expect(row, row).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    }
+    const hrefs = await rows.evaluateAll(as => as.map(a => a.getAttribute('href')));
+    expect(hrefs.filter(h => /-plan(-[a-z])?$/.test(h)), label).toEqual([]);
+  }
+  // A plan's old address follows its design.
+  await page.goto('/docs/designs/2026-12-12-repo-hardening-plan');
+  await expect(page).toHaveURL(/\/docs\/designs\/2026-12-12-repo-hardening\/?$/);
+});
+
 test('the old repository task addresses redirect to their new pages', async ({page}) => {
   await page.goto('/docs/tasks/cut-ci-time/');
   await expect(page).toHaveURL(/\/docs\/repo-health\/cut-ci-time\/?$/);

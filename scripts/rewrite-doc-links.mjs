@@ -16,6 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { githubSourceUrl } from "./github-source.mjs";
+import { publishedPathOf, repoDirOf } from "./published-dirs.mjs";
 
 /**
  * The site URL for one link in a synced doc, or null to leave the link as is.
@@ -30,18 +31,19 @@ export function rewriteTarget(target, currentDir, { root, base }) {
   const rawPath = hashAt === -1 ? target : target.slice(0, hashAt);
   const hash = hashAt === -1 ? "" : target.slice(hashAt);
   if (!rawPath) return null;
+  // A page copied from outside docs/ (a spec, see published-dirs.mjs) links
+  // relative to where it really lives, so resolve from there.
   const repoPath = path.posix.normalize(
-    path.posix.join("docs", currentDir, rawPath),
+    path.posix.join(repoDirOf(currentDir), rawPath),
   );
-  // A `.md` page that resolves inside docs/ becomes an on-site route; every
-  // other repo-relative target (a doc directory, or a file/dir above docs/ such
-  // as ../../skills/, ../tools/vcs/, ../../MISSION.md) has no page here, so it
-  // points at its GitHub source.
-  if (/\.md$/i.test(rawPath) && repoPath.startsWith("docs/")) {
-    const slug = repoPath
-      .slice("docs/".length)
-      .replace(/\.md$/i, "")
-      .toLowerCase();
+  // A `.md` page the site publishes (anything in docs/, and the directories
+  // in published-dirs.mjs) becomes an on-site route; every other repo-relative
+  // target (a doc directory, or a file/dir above docs/ such as ../../skills/,
+  // ../tools/vcs/, ../../MISSION.md) has no page here, so it points at its
+  // GitHub source.
+  const published = /\.md$/i.test(rawPath) ? publishedPathOf(repoPath) : null;
+  if (published !== null) {
+    const slug = published.replace(/\.md$/i, "").toLowerCase();
     // The framework overview is published at /docs/about, beside the /docs
     // landing page (DOC_ROUTES in src/lib/site.ts).
     if (slug === "index") return `${base}/docs/about${hash}`;

@@ -34,7 +34,10 @@ export const GROUP_META: Record<string, { label: string; order: number }> = {
   // page links, are not title-cased by CSS).
   "skill-sources": { label: "External skill sources", order: 14 },
   utilities: { label: "Skill tools", order: 15 },
-  designs: { label: "Designs", order: 16 },
+  // What the shipped system does (the spec-loop's specs, synced from
+  // tools/spec-loop/specs/), then why it is shaped that way.
+  specs: { label: "Specs", order: 16 },
+  designs: { label: "Designs", order: 17 },
 };
 
 // The label a search result shows for its section: the sidebar's own name for

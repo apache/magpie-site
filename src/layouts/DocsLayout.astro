@@ -65,8 +65,7 @@ const PAGE_ORDER: Record<string, string[]> = {
   "quick-start": ["two-ways", "families", "security", "first-run", "other-install-methods", "prerequisites", "readme"],
   setup: ["readme", "marketplace", "individual-use", "team-adoption", "secure-agent-setup", "secure-agent-internals", "sandbox-troubleshooting", "agentic-overrides", "privacy-llm", "uninstall"],
   security: ["readme", "roles", "process", "threat-model", "how-the-security-team-works", "fixing-security-issues", "forwarder-routing-policy"],
-  "release-management": ["readme", "process", "spec"],
-  mentoring: ["readme", "spec"],
+  "release-management": ["readme", "process"],
 };
 
 const prettify = (s: string) => s.replace(/-/g, " ");
@@ -125,21 +124,35 @@ const sectionTitle = (entry: { body?: string }, groupKey: string): string | null
 const LESSON_RE = /^Lesson\s+(\d+):\s*(.+)$/;
 const lessonMatch = (entry: { body?: string }) =>
   (firstH1(entry.body) ?? "").match(LESSON_RE);
-// Design docs are filed as <date>-<topic>-<design|plan-x>. The date says
-// nothing in a menu (every variant of one design shares it) and the topic
-// slugs are long, so each gets a short name; anything unlisted keeps its
-// prettified topic.
+const capitalize = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
+// Design docs are filed as <date>-<topic>[-design]. The date says nothing in a
+// menu, so the label is
+// the topic, capitalised like every other sidebar row ("Reproducible releases",
+// not "reproducible releases": design labels render verbatim, so the sidebar's
+// title-casing never reaches them). A topic whose slug loses punctuation or a
+// proper name's casing, or is too long for the sidebar, gets a curated name.
 const DESIGN_SHORT_TOPICS: Record<string, string> = {
   "repo-committed-setup": "Committed setup",
-  "install-adopt-upgrade": "Install & adopt",
+  "install-adopt-upgrade": "Install, adopt, upgrade",
+  "body-owned-config-layers": "Body-owned config layers",
+  "contributor-growth-calibration-and-screening": "Contributor calibration",
+  "issue-sync-bulk-summary-email": "Issue-sync summary email",
+  "vetted-ops-batch-tracker-writes": "Vetted-ops batch writes",
+  "vetted-ops-uv-cache": "Vetted-ops uv cache",
+  "opensandbox-integration": "OpenSandbox integration",
+  "release-branches-and-versioned-site": "Release branches",
 };
 const designLabel = (seg: string): string => {
-  const bare = seg.replace(/^\d{4}-\d{2}-\d{2}-/, "");
-  const m = bare.match(/^(.*?)-(?:design|plan-([a-z]))$/);
-  if (!m) return prettify(bare);
-  const topic = DESIGN_SHORT_TOPICS[m[1]] ?? prettify(m[1]);
-  return `${topic} ${m[2] ? `plan ${m[2].toUpperCase()}` : "design"}`;
+  const topic = seg.replace(/^\d{4}-\d{2}-\d{2}-/, "").replace(/-design$/, "");
+  return DESIGN_SHORT_TOPICS[topic] ?? capitalize(prettify(topic));
 };
+// A spec is labelled with its title (its H1; see scripts/sync-specs.mjs), less
+// what only qualifies it:
+// "Sandbox diagnostics — catalog, hint hook, …" and "Release-management
+// lifecycle (end-to-end)" are "Sandbox diagnostics" and "Release-management
+// lifecycle" in a menu. The page itself keeps the full title.
+const specLabel = (entry: { body?: string }, seg: string): string =>
+  (firstH1(entry.body) ?? capitalize(prettify(seg))).replace(/\s+(?:—.*|\(.*\))$/, "");
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Character offset of the first link to `slug` in a section overview's body —
 // i.e. the order its README / table of contents presents that page. -1 if the
@@ -273,6 +286,8 @@ for (const entry of all) {
         ? shortRfc(entry)
         : groupKey === "designs"
           ? designLabel(seg)
+        : groupKey === "specs"
+          ? specLabel(entry, seg)
         : groupKey === "education/training"
           ? // The hands-on lab carries no number; it just loses the prefix.
             (lesson
@@ -292,6 +307,7 @@ for (const entry of all) {
     !!lesson ||
     groupKey === "rfcs" ||
     groupKey === "designs" ||
+    groupKey === "specs" ||
     (isOverview && groupKey === "_root");
   // rank is filled in after the loop, once every group's overview body is known.
   // The item links to the page's route, which is not always its file name.
@@ -434,7 +450,10 @@ const SUPER_CATEGORIES: { label: string; sections: string[] }[] = [
       "release-management", "mentoring", "contributor-growth", "pairing",
     ],
   },
-  { label: "Extend & reference", sections: ["adapters", "tools", "rfcs", "skill-sources", "utilities"] },
+  {
+    label: "Extend & reference",
+    sections: ["adapters", "tools", "rfcs", "skill-sources", "utilities", "specs", "designs"],
+  },
 ];
 const placed = new Set(SUPER_CATEGORIES.flatMap((c) => c.sections));
 const leftovers = sortedGroups.map((g) => g.name).filter((n) => !placed.has(n));

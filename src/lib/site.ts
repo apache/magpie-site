@@ -20,6 +20,7 @@
 import { readFileSync } from "node:fs";
 import { getCollection, type CollectionEntry } from "astro:content";
 import { leadingFrontmatter } from "../../scripts/markdown-frontmatter.mjs";
+import { repoDirOf } from "../../scripts/published-dirs.mjs";
 
 export const SITE_URL = "https://magpie.apache.org";
 export const SITE_NAME = "Apache Magpie";
@@ -85,9 +86,19 @@ function docRelPath(entry: DocEntry): string {
   return entry.filePath ? entry.filePath.replace(/^.*\/content\/docs\//, "") : `${docSlug(entry)}.md`;
 }
 
+/**
+ * The page's file in apache/magpie: under docs/, or for a page copied from
+ * elsewhere (a spec, see scripts/published-dirs.mjs) where it really lives.
+ */
+export function docSourcePath(entry: DocEntry): string {
+  const rel = docRelPath(entry);
+  const slash = rel.lastIndexOf("/");
+  return `${repoDirOf(slash < 0 ? "" : rel.slice(0, slash))}/${rel.slice(slash + 1)}`;
+}
+
 /** Upstream file the page was synced from, so agents can read or edit the source. */
 function docSourceUrl(entry: DocEntry): string {
-  return `${SOURCE_REPO}/blob/main/docs/${docRelPath(entry)}`;
+  return `${SOURCE_REPO}/blob/main/${docSourcePath(entry)}`;
 }
 
 /** The body's first "# heading", wherever it sits: synced files open with a licence comment and a TOC. */

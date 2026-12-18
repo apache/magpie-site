@@ -54,6 +54,14 @@ const redirects = {
   // overview replaces their own index page.
   "/docs/tasks": "/docs/repo-health/readme",
   "/docs/tasks/[task]": "/docs/repo-health/[task]",
+  // The family specs moved into the spec-loop (tools/spec-loop/specs/), which
+  // keeps them current; they are published under /docs/specs/. The section
+  // anchors those pages are linked by carry over.
+  "/docs/mentoring/spec": "/docs/specs/mentoring-mode",
+  "/docs/release-management/spec": "/docs/specs/release-management-skills",
+  // Implementation plans are no longer kept; each follows its design.
+  "/docs/designs/2026-10-15-security-tracker-backends-plan": "/docs/designs/2026-10-15-security-tracker-backends",
+  "/docs/designs/2026-12-12-repo-hardening-plan": "/docs/designs/2026-12-12-repo-hardening",
 };
 
 // https://astro.build/config
