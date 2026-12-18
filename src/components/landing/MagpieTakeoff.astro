@@ -1,0 +1,38 @@
+---
+// The magpie takes off the first time it scrolls into view: it looks back,
+// turns its head, crouches and flies. This is the brand asset
+// /brand/magpie-takeoff.svg inlined, so the page can start it (see
+// scripts/gen-magpie-takeoff.mjs). Without script, or under reduced motion, it
+// is the flying pose throughout.
+import "../../styles/magpie-takeoff.css";
+import asset from "../../../public/brand/magpie-takeoff.svg?raw";
+// The file's own copy of the stylesheet stays in the file: a page keeps styles in its head.
+const takeoff = asset.replace(/<style>[\s\S]*?<\/style>\n/, "");
+
+interface Props { class?: string }
+const { class: className = "" } = Astro.props;
+---
+<span class={className} aria-hidden="true" set:html={takeoff} />
+<script is:inline>
+  // Inline, so the first frame is held before the bird can paint mid-flight.
+  (() => {
+    const svg = document.currentScript.previousElementSibling.querySelector("svg");
+    const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+    const settle = () => { svg.pauseAnimations?.(); svg.dataset.takeoff = "done"; };
+    if (!motion.matches || !("IntersectionObserver" in window) || !svg.pauseAnimations) return settle();
+    svg.pauseAnimations();
+    svg.setCurrentTime(0);
+    svg.dataset.takeoff = "ready";
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      if (!motion.matches) return settle();
+      svg.querySelector("animate").addEventListener("endEvent", settle, { once: true });
+      svg.setCurrentTime(0);
+      svg.dataset.takeoff = "play";
+      svg.unpauseAnimations();
+    }, { threshold: 0.6 });
+    observer.observe(svg);
+    motion.addEventListener("change", () => { if (!motion.matches) { observer.disconnect(); settle(); } }, { once: true });
+  })();
+</script>
