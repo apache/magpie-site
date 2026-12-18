@@ -27,6 +27,15 @@ git clone --depth 1 --branch "$BRANCH" --filter=blob:none --sparse \
 # the skill-family counts come out empty.
 (cd "$TMP" && git sparse-checkout set docs images assets skills plugins tools organizations >/dev/null)
 
+# Record the apache/magpie commit this build is made from. build.yml passes it
+# from the build job to the deploy, which names it in the "publish" commit, so
+# the hourly check can tell whether apache/magpie has moved on since the live
+# site was built. Not under public/: nothing on the site links to it, and the
+# build integrity check rejects a published file nothing references.
+SOURCE_FILE="$(dirname "$0")/../src/data/magpie-source.txt"
+git -C "$TMP" rev-parse HEAD > "$SOURCE_FILE"
+echo "→ Built from apache/magpie@$(cat "$SOURCE_FILE")"
+
 echo "→ Replacing $DEST"
 rm -rf "$DEST"
 mkdir -p "$DEST"
