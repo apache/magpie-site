@@ -134,16 +134,20 @@ function run(cmd, args, env) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
-async function main() {
-  const outArg = process.argv.slice(2).find((arg) => arg.startsWith("--out="))?.slice(6) ?? "dist";
-  const outDir = resolve(outArg);
-  const configPath = resolve("src/data/versions.json");
+export async function buildVersions({
+  outDir = resolve("dist"),
+  configPath = resolve("src/data/versions.json"),
+  repo = process.env.MAGPIE_DOCS_REPO || "https://github.com/apache/magpie.git",
+  stageDir = resolve(".builds/versioned-stage"),
+  cacheRoot = resolve("node_modules/.cache/magpie-versioned"),
+  runCommand = run,
+  auditBuildDir = (dir, options) => checkBuilt(process.cwd(), dir, options),
+} = {}) {
   const config = JSON.parse(readFileSync(configPath, "utf8"));
   if (!config.latest) {
-    throw new Error("src/data/versions.json has no `latest` release configured.");
+    throw new Error(`${configPath} has no \`latest\` release configured.`);
   }
 
-  const stageDir = resolve(".builds/versioned-stage");
   rmSync(stageDir, { recursive: true, force: true });
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(stageDir, { recursive: true });
@@ -158,9 +162,6 @@ async function main() {
     })),
   ];
 
-  const repo = process.env.MAGPIE_DOCS_REPO || "https://github.com/apache/magpie.git";
-  const cacheRoot = resolve("node_modules/.cache/magpie-versioned");
-
   for (const target of targets) {
     const buildOut = join(stageDir, target.base === "/" ? "root" : target.version);
     const env = {
@@ -173,18 +174,29 @@ async function main() {
       MAGPIE_CACHE_DIR: join(cacheRoot, target.base === "/" ? "root" : target.version),
     };
     console.log(`\n==> Building ${target.base} from tag ${target.version}`);
-    run("bash", ["scripts/sync-docs.sh"], env);
-    run(process.execPath, ["node_modules/astro/bin/astro.mjs", "build", "--force", "--outDir", buildOut], env);
-    await checkBuilt(process.cwd(), buildOut, { base: target.base, allowVersionTargets: true });
+    runCommand("bash", ["scripts/sync-docs.sh"], env);
+    runCommand(process.execPath, ["node_modules/astro/bin/astro.mjs", "build", "--force", "--outDir", buildOut], env);
+    if (target.base !== "/") finalizeSubpathDir(buildOut, target.version);
+    await auditBuildDir(buildOut, { base: target.base, allowVersionTargets: true });
     mkdirSync(target.dest, { recursive: true });
     cpSync(buildOut, target.dest, { recursive: true });
-    if (target.base !== "/") finalizeSubpathDir(target.dest, target.version);
   }
 
   const rewritten = linkVersionSelectors(outDir, config);
   console.log(`✓ Assembled ${targets.length} build(s) into ${outDir} (updated version links in ${rewritten} page(s))`);
+  return { targets: targets.length, rewritten };
 }
 
-if (process.argv[1] && import.meta.url === fileURLToPath(import.meta.url)) {
+async function main() {
+  const args = process.argv.slice(2);
+  const outArg = args.find((arg) => arg.startsWith("--out="))?.slice(6) ?? "dist";
+  const configArg = args.find((arg) => arg.startsWith("--config="))?.slice(9) ?? "src/data/versions.json";
+  await buildVersions({
+    outDir: resolve(outArg),
+    configPath: resolve(configArg),
+  });
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   await main();
 }

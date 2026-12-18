@@ -1,15 +1,8 @@
 # Apache Software Foundation repository configuration for the development site
 # branch (`publish-dev`), copied to `.asf.yaml` on that branch by CI.
 #
-# apache/infrastructure-asfyaml currently forbids `publish.hostname` for any
-# `*.apache.org` host not listed in WS_HOSTNAME_OVERRIDES, so this stages at
-# `https://magpie-dev.staged.apache.org/` until ASF Infra enables the
-# `dev.magpie.apache.org` host name (tracked in the release plan). Once Infra
-# provisions `dev.magpie.apache.org`, switch to:
-#
-# publish:
-#   whoami: publish-dev
-#   hostname: dev.magpie.apache.org
+# Publishes the `publish-dev` branch via ASF staging at
+# `https://magpie-dev.staged.apache.org/`.
 
 staging:
   profile: dev
