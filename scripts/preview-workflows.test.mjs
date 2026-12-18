@@ -112,11 +112,17 @@ test("the hourly run rebuilds the published site only when apache/magpie main mo
   assert.match(job("build"), new RegExp(`&& \\(github\\.event\\.schedule != '${HOURLY}' \\|\\| needs\\.upstream\\.outputs\\.changed == 'true'\\) \\}\\}$`, "m"), "an hourly run builds only on change");
   // The commit the deploy names is the one the check reads back.
   const deploy = job("deploy");
-  assert.match(deploy, /message="\$\{message\} from apache\/magpie@\$\(cat \.magpie-source\)"/, "the deploy names the apache/magpie commit");
+  assert.match(deploy, /message="\$\{message\} from apache\/magpie@\$\{MAGPIE_SOURCE\}"/, "the deploy names the apache/magpie commit");
+  assert.match(deploy, /^ {10}MAGPIE_SOURCE: \$\{\{ needs\.build\.outputs\.magpie-source \}\}$/m, "handed over by the build job");
+  const buildJob = job("build");
+  assert.match(buildJob, /^ {6}magpie-source: \$\{\{ steps\.source\.outputs\.sha \}\}$/m, "the build job exports the commit");
+  assert.match(buildJob, /sha="\$\(cat src\/data\/magpie-source\.txt\)"\n.*grep -Eqx '\[0-9a-f\]\{40\}'/, "only a full SHA is passed on");
   assert.match(upstream, /sed -n 's\|\.\*from apache\/magpie@\\\(\[0-9a-f\]\\\{40\\\}\\\)\.\*\|\\1\|p'/, "the check reads that commit back");
   const sync = await readFile(new URL("./sync-docs.sh", import.meta.url), "utf8");
   assert.match(sync, /^git -C "\$TMP" rev-parse HEAD > "\$SOURCE_FILE"$/m, "sync-docs records the commit it cloned");
-  assert.match(sync, /^SOURCE_FILE="\$\(dirname "\$0"\)\/\.\.\/public\/\.magpie-source"$/m, "into public/, so it ships in dist/");
+  // Not under public/: a published file nothing links to fails the build
+  // integrity check (orphan asset).
+  assert.match(sync, /^SOURCE_FILE="\$\(dirname "\$0"\)\/\.\.\/src\/data\/magpie-source\.txt"$/m, "outside the published files");
 });
 
 test("the browser suites build the site once, select from it and fit ASF's concurrency limit", async () => {
