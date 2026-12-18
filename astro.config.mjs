@@ -13,7 +13,7 @@ import { mermaidDiagrams } from './scripts/markdown-mermaid.mjs';
 import islandStyle from './scripts/quality/hoist-island-style.mjs';
 import publishDocAssets from './scripts/quality/prune-doc-assets.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
-import { resolveSiteChannel } from './scripts/versions.mjs';
+import { resolveSiteChannel, ensureDevRobotsHeader } from './scripts/versions.mjs';
 import * as vite from 'vite';
 
 // Production is served directly at the apex https://magpie.apache.org/ (root path).
@@ -31,11 +31,9 @@ function devRobotsHeader() {
         if (!channel.isDev) return;
         const htaccess = new URL('.htaccess', dir);
         const current = await readFile(htaccess, 'utf8');
-        if (!current.includes('Header set X-Robots-Tag "noindex"')) {
-          await writeFile(
-            htaccess,
-            `${current.trimEnd()}\n\n# Keep the entire development site out of search results.\nHeader set X-Robots-Tag "noindex"\n`,
-          );
+        const next = ensureDevRobotsHeader(current);
+        if (next !== current) {
+          await writeFile(htaccess, next);
         }
       },
     },

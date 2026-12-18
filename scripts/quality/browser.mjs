@@ -40,7 +40,7 @@ function run(args, env = {}, { capture = false } = {}) {
 async function buildAndAudit(dir, token) {
   await mkdir(dir, { recursive:true });
   await run(['node_modules/astro/bin/astro.mjs', 'build', '--force', '--outDir', dir], {MAGPIE_CACHE_DIR:resolve('node_modules/.cache', `magpie-quality-${token}`)});
-  const { pages } = await checkBuilt(process.cwd(), dir);
+  const { pages } = await checkBuilt(process.cwd(), dir, { allowVersionTargets: true });
   const manifest = resolve(dir, 'quality-routes.json');
   await writeFile(manifest, JSON.stringify({ token, pages }));
   return manifest;
