@@ -162,44 +162,58 @@ export function stableDownloadRelease(config) {
   };
 }
 
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const HARNESS_PINNERS = {
-  claude(command, releaseTag) {
-    const target = releaseTag ? `apache/magpie@${releaseTag}` : "apache/magpie";
-    return command.replace(
-      /^(\/plugin marketplace add )apache\/magpie(?:@[^\s]+)?/m,
-      `$1${target}`,
-    );
+  // Claude Code: `apache/magpie@<tag>` (per apache/magpie docs/setup/marketplace-install.md).
+  claude: {
+    replace: (command, tag) =>
+      command.replace(
+        /^(\/plugin marketplace add )apache\/magpie(?:@[^\s]+)?/m,
+        `$1${tag ? `apache/magpie@${tag}` : "apache/magpie"}`,
+      ),
+    verifyPinned: (command, tag) =>
+      new RegExp(`^/plugin marketplace add apache/magpie@${escapeRegExp(tag)}(?:\\s|$)`, "m").test(command),
   },
-  codex(command, releaseTag) {
-    const suffix = releaseTag ? ` --ref ${releaseTag}` : "";
-    return command.replace(
-      /^(codex plugin marketplace add apache\/magpie)(?: --ref [^\s]+)?/m,
-      `$1${suffix}`,
-    );
+  // OpenAI Codex CLI: `--ref <tag>` (per codex-rs/cli/src/marketplace_cmd.rs in openai/codex).
+  codex: {
+    replace: (command, tag) =>
+      command.replace(
+        /^(codex plugin marketplace add apache\/magpie)(?: --ref [^\s]+)?/m,
+        `$1${tag ? ` --ref ${tag}` : ""}`,
+      ),
+    verifyPinned: (command, tag) =>
+      new RegExp(`^codex plugin marketplace add apache/magpie --ref ${escapeRegExp(tag)}(?:\\s|$)`, "m").test(command),
   },
-  copilot(command, releaseTag) {
-    const target = releaseTag
-      ? `apache/magpie#${releaseTag}`
-      : "https://github.com/apache/magpie";
-    return command.replace(
-      /^(?:https:\/\/github\.com\/)?apache\/magpie(?:#[^\s]+)?$/m,
-      target,
-    );
+  // VS Code / GitHub Copilot: `owner/repo#<ref>` GitHub marketplace shorthand
+  // (per https://code.visualstudio.com/docs/agents/reference/agent-plugin-reference#_marketplace-source-formats).
+  copilot: {
+    replace: (command, tag) =>
+      command.replace(
+        /^(?:https:\/\/github\.com\/)?apache\/magpie(?:#[^\s]+)?$/m,
+        tag ? `apache/magpie#${tag}` : "https://github.com/apache/magpie",
+      ),
+    verifyPinned: (command, tag) =>
+      new RegExp(`^apache/magpie#${escapeRegExp(tag)}$`, "m").test(command),
   },
   // Antigravity and Cursor install flows read from the repository URL without a tag ref.
-  antigravity(command) {
-    return command;
-  },
-  cursor(command) {
-    return command;
-  },
+  antigravity: { replace: (command) => command },
+  cursor: { replace: (command) => command },
 };
 
 /**
  * Pin or unpin an agent harness install command according to release tag.
+ * Throws if a tag-capable harness command cannot be pinned for a release build.
  */
 export function pinInstallCommands(harnessId, command, releaseTag) {
   if (!command) return command;
   const pinner = HARNESS_PINNERS[harnessId];
-  return pinner ? pinner(command, releaseTag) : command;
+  if (!pinner) return command;
+  const next = pinner.replace(command, releaseTag);
+  if (releaseTag && pinner.verifyPinned && !pinner.verifyPinned(next, releaseTag)) {
+    throw new Error(
+      `Failed to pin ${harnessId} install command to release tag ${releaseTag}; synced command format may have changed.`,
+    );
+  }
+  return next;
 }

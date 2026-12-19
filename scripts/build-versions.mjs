@@ -55,8 +55,9 @@ function pageUrlFromRel(prefix, pageRel) {
 /**
  * Rewrite every `<a data-version-target="X" href="...">` in `outDir` to link
  * to the matching page under `X` when it exists, or `X`'s home page otherwise.
+ * Directories listed in `skipVersions` keep their carried-forward HTML untouched.
  */
-export function linkVersionSelectors(outDir, config) {
+export function linkVersionSelectors(outDir, config, { skipVersions = new Set() } = {}) {
   const latest = config?.latest ?? null;
   const knownVersions = new Set((config?.versions ?? []).map((entry) => entry.version));
   const htmlFiles = walkHtml(outDir);
@@ -66,6 +67,7 @@ export function linkVersionSelectors(outDir, config) {
   for (const rel of htmlFiles) {
     const firstSeg = rel.split("/")[0];
     const currentIsVersioned = knownVersions.has(firstSeg);
+    if (currentIsVersioned && skipVersions.has(firstSeg)) continue;
     const pageRel = currentIsVersioned ? rel.slice(firstSeg.length + 1) : rel;
 
     const full = join(outDir, rel);
@@ -137,6 +139,7 @@ function run(cmd, args, env) {
 export async function buildVersions({
   outDir = resolve("dist"),
   configPath = resolve("src/data/versions.json"),
+  carryFromDir = null,
   repo = process.env.MAGPIE_DOCS_REPO || "https://github.com/apache/magpie.git",
   stageDir = resolve(".builds/versioned-stage"),
   cacheRoot = resolve("node_modules/.cache/magpie-versioned"),
@@ -162,13 +165,26 @@ export async function buildVersions({
     })),
   ];
 
+  const frozenVersions = new Set();
+  let builtCount = 0;
   for (const target of targets) {
+    const carriedSource =
+      target.base !== "/" && carryFromDir ? join(carryFromDir, target.version) : null;
+    if (carriedSource && existsSync(join(carriedSource, "index.html"))) {
+      console.log(`\n==> Carrying forward frozen ${target.base} from ${carriedSource}`);
+      mkdirSync(target.dest, { recursive: true });
+      cpSync(carriedSource, target.dest, { recursive: true });
+      frozenVersions.add(target.version);
+      continue;
+    }
+
     const buildOut = join(stageDir, target.base === "/" ? "root" : target.version);
     const env = {
       MAGPIE_DOCS_REPO: repo,
       MAGPIE_DOCS_BRANCH: target.version,
       MAGPIE_SITE_CHANNEL: "stable",
       MAGPIE_SITE_VERSION: target.version,
+      MAGPIE_REQUIRE_TOKEN_TABLE: "0",
       SITE_URL: STABLE_SITE_URL,
       SITE_BASE: target.base,
       MAGPIE_CACHE_DIR: join(cacheRoot, target.base === "/" ? "root" : target.version),
@@ -180,20 +196,25 @@ export async function buildVersions({
     await auditBuildDir(buildOut, { base: target.base, allowVersionTargets: true });
     mkdirSync(target.dest, { recursive: true });
     cpSync(buildOut, target.dest, { recursive: true });
+    builtCount += 1;
   }
 
-  const rewritten = linkVersionSelectors(outDir, config);
-  console.log(`✓ Assembled ${targets.length} build(s) into ${outDir} (updated version links in ${rewritten} page(s))`);
-  return { targets: targets.length, rewritten };
+  const rewritten = linkVersionSelectors(outDir, config, { skipVersions: frozenVersions });
+  console.log(
+    `✓ Assembled ${targets.length} version path(s) (${builtCount} built, ${frozenVersions.size} carried forward) into ${outDir} (updated version links in ${rewritten} page(s))`,
+  );
+  return { targets: targets.length, built: builtCount, carried: frozenVersions.size, rewritten };
 }
 
 async function main() {
   const args = process.argv.slice(2);
   const outArg = args.find((arg) => arg.startsWith("--out="))?.slice(6) ?? "dist";
   const configArg = args.find((arg) => arg.startsWith("--config="))?.slice(9) ?? "src/data/versions.json";
+  const carryArg = args.find((arg) => arg.startsWith("--carry-from="))?.slice(13) ?? null;
   await buildVersions({
     outDir: resolve(outArg),
     configPath: resolve(configArg),
+    carryFromDir: carryArg ? resolve(carryArg) : null,
   });
 }
 

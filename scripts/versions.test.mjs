@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -150,6 +150,19 @@ test("pinInstallCommands pins tag-capable harnesses on stable and keeps main on 
   const cursorRaw = "https://github.com/apache/magpie";
   assert.equal(pinInstallCommands("cursor", cursorRaw, "0.9.0"), cursorRaw);
   assert.equal(pinInstallCommands("cursor", cursorRaw, ""), cursorRaw);
+
+  assert.throws(() => pinInstallCommands("claude", "unrecognized claude command", "0.9.0"), /Failed to pin claude/);
+  assert.throws(() => pinInstallCommands("codex", "codex install foo", "0.9.0"), /Failed to pin codex/);
+  assert.throws(() => pinInstallCommands("copilot", "https://example.com/other", "0.9.0"), /Failed to pin copilot/);
+
+  const syncedInstallPath = new URL("../src/content/docs/setup/marketplace-install.md", import.meta.url);
+  if (existsSync(syncedInstallPath)) {
+    const body = readFileSync(syncedInstallPath, "utf8").replace(/\r\n/g, "\n");
+    const cmdFor = (heading) => body.split(`## ${heading}\n`)[1]?.split("\n## ")[0]?.match(/```(?:bash|text)\n([\s\S]*?)```/)?.[1].trim();
+    assert.match(pinInstallCommands("claude", cmdFor("Claude Code"), "0.9.0"), /apache\/magpie@0\.9\.0/);
+    assert.match(pinInstallCommands("codex", cmdFor("OpenAI Codex CLI"), "0.9.0"), /codex plugin marketplace add apache\/magpie --ref 0\.9\.0/);
+    assert.equal(pinInstallCommands("copilot", cmdFor("VS Code / GitHub Copilot"), "0.9.0"), "apache/magpie#0.9.0");
+  }
 });
 
 test("ensureDevRobotsHeader appends top-level noindex even when FilesMatch already sets it", () => {
@@ -283,6 +296,45 @@ test("build-versions CLI executes main when invoked directly and buildVersions a
     assert.match(
       readFileSync(join(outDir, "1.0.0/docs/guide/index.html"), "utf8"),
       /<a href="\/docs\/guide\/" data-version-target="1\.0\.0">1\.0\.0 \(latest\)<\/a>/,
+    );
+
+    // Carrying forward a frozen directory preserves it byte-for-byte without rebuilding.
+    const carryFrom = join(dir, "live-publish");
+    const carryOut = join(dir, "dist-carried");
+    mkdirSync(join(carryFrom, "0.9.0/docs/legacy"), { recursive: true });
+    writeFileSync(join(carryFrom, "0.9.0/index.html"), "FROZEN-HOME");
+    writeFileSync(join(carryFrom, "0.9.0/docs/legacy/index.html"), "FROZEN-LEGACY");
+    const rebuiltCalls = [];
+    const carriedResult = await buildVersions({
+      outDir: carryOut,
+      configPath,
+      carryFromDir: carryFrom,
+      stageDir: join(dir, "stage-carried"),
+      cacheRoot: join(dir, "cache-carried"),
+      runCommand(_cmd, args, env) {
+        rebuiltCalls.push({ args, base: env.SITE_BASE, version: env.MAGPIE_SITE_VERSION, requireTable: env.MAGPIE_REQUIRE_TOKEN_TABLE });
+        const outFlag = args.indexOf("--outDir");
+        if (outFlag === -1) return;
+        const buildOut = args[outFlag + 1];
+        mkdirSync(join(buildOut, "docs/legacy"), { recursive: true });
+        writeFileSync(join(buildOut, ".htaccess"), "ErrorDocument 404 /404.html\n");
+        const nav = '<a href="/" data-version-target="1.0.0">1.0.0 (latest)</a><a href="/0.9.0/" data-version-target="0.9.0">0.9.0</a>';
+        writeFileSync(join(buildOut, "index.html"), `<!doctype html><html><body>${nav}</body></html>`);
+        writeFileSync(join(buildOut, "docs/legacy/index.html"), `<!doctype html><html><body>${nav}</body></html>`);
+      },
+      auditBuildDir() {},
+    });
+    assert.equal(carriedResult.carried, 1);
+    assert.equal(carriedResult.built, 2);
+    assert.deepEqual(
+      rebuiltCalls.filter((c) => c.args.includes("--outDir")).map((c) => `${c.version}:${c.base}:${c.requireTable}`),
+      ["1.0.0:/:0", "1.0.0:/1.0.0/:0"],
+    );
+    assert.equal(readFileSync(join(carryOut, "0.9.0/index.html"), "utf8"), "FROZEN-HOME");
+    assert.equal(readFileSync(join(carryOut, "0.9.0/docs/legacy/index.html"), "utf8"), "FROZEN-LEGACY");
+    assert.match(
+      readFileSync(join(carryOut, "docs/legacy/index.html"), "utf8"),
+      /<a href="\/0\.9\.0\/docs\/legacy\/" data-version-target="0\.9\.0">0\.9\.0<\/a>/,
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });
