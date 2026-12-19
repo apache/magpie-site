@@ -12,12 +12,16 @@ plugins:
   - magpie-vetted-ops
 
 reconciled:
-  version: 0.9.0.dev202611250936
-  at:      2026-11-26
+  version: 0.9.0.dev202612191418
+  at:      2026-12-19
   skills:
     audit-finding-fix:               sha256:a31ea1f8e96846eb
+    ci-runner-audit:                 sha256:b53fe0d485042a07
+    dependency-license-audit:        sha256:c83db719c2ff99cc
     dependency-vulnerability-audit:  sha256:19ba62ec34a55604
     fix-workflow:                    sha256:cdd7487f53514882
     flaky-test-triage:               sha256:eda3c3891897f08d
-    license-compliance-audit:        sha256:b40b2993e5f18f54
-    workflow-security-audit:         sha256:e50eafff464d131a
+    hardening-audit:                 sha256:471efde9199fc219
+    issue-fix:                       sha256:f6bd0a2b735cdb67
+    license-compliance-audit:        sha256:774ded926f708505
+    workflow-security-audit:         sha256:52661a5151314a4e
