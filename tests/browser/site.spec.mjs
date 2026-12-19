@@ -273,7 +273,7 @@ test('homepage growth, protection layers and learning paths', async ({ page }) =
   expect(slope(growth.history.at(-2),growth.history.at(-1))).toBeCloseTo(slope(growth.projected[0],growth.projected[1]),3);
   await expect(page.locator('.isolation-protected .card-badge svg')).toBeVisible();
   for (const phase of await page.locator('.chart-phases > div').all()) await expect(phase.locator(':scope > .card-badge')).toHaveCount(1);
-  await expect(page.locator('.isolation-protected .defense-band:not(.defense-target)')).toHaveCount(4);
+  await expect(page.locator('.isolation-protected .defense-band:not(.defense-target)')).toHaveCount(5);
   await expect(page.locator('.isolation-protected')).toHaveAttribute('data-card-tone','result');
   await expect(page.locator('.section-followup p')).toHaveCount(0);
   await expect(page.locator('.example-quote')).toHaveCSS('font-style','italic');
