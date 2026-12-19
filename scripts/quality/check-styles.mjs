@@ -12,7 +12,7 @@ export const runtimeClasses = new Set(['t-prompt', 't-muted', 't-result', 't-gat
   'doc-callout-important', 'doc-callout-warning', 'doc-callout-caution',
   'table-label',
   'mermaid-diagram', 'mermaid-diagram-light', 'mermaid-diagram-dark', 'mermaid-diagram-source',
-  // The take-off SVG's two drawings, from scripts/gen-magpie-takeoff.mjs.
+  // The take-off SVG's two drawings (public/brand/magpie-takeoff.svg).
   'takeoff-motion', 'takeoff-still']);
 
 export function sourceTokens(sources) {

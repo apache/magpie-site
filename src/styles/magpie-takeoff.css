@@ -1,5 +1,6 @@
-/* The magpie take-off (scripts/gen-magpie-takeoff.mjs): the homepage imports
-   this, and the generator copies it into public/brand/magpie-takeoff.svg.
+/* The magpie take-off (public/brand/magpie-takeoff.svg): the homepage imports
+   this, and the asset carries the same rules in its own style element
+   (scripts/magpie-takeoff.test.mjs keeps the two equal).
 
    The resting state, with no script and under reduced motion, is the flying
    pose drawn still, and the take-off ends exactly on it. On the homepage
