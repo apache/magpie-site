@@ -4,6 +4,7 @@ import "@fontsource/rubik-glitch/latin-400.css";
 import { ArrowRight, Check, FolderCode, KeyRound, LockKeyhole, ShieldCheck, UserRound, X } from "lucide-react";
 import MagpieCard from "./MagpieCard";
 import SectionHeading from "./SectionHeading";
+import { withBase } from "../../lib/utils";
 
 // The layers of the secure setup, outermost first, as the security quick
 // start lists them; each attempt below is one that layer is there to stop.
@@ -51,6 +52,6 @@ const attempts = [
     <span class="danger-flags">Never use <code>--dangerously-skip-permissions</code> or <code>--yolo</code>.</span>
   </p>
   <div class="section-followup">
-    <a class="button button-soft" href="/docs/quick-start/security" target="_blank" rel="noreferrer"><span>Secure your setup</span><ArrowRight className="cta-arrow" aria-hidden="true" /></a>
+    <a class="button button-soft" href={withBase("/docs/quick-start/security")} target="_blank" rel="noreferrer"><span>Secure your setup</span><ArrowRight className="cta-arrow" aria-hidden="true" /></a>
   </div>
 </section>
