@@ -28,7 +28,7 @@ test('screen readers hear which layer stopped each attempt',async({page})=>{
   await page.setViewportSize({width:1440,height:1000});
   await page.goto('/#agent-isolation');
   const list=page.getByRole('list',{name:'What a hidden instruction can reach'});
-  await expect(list.getByRole('listitem')).toHaveCount(5);
+  await expect(list.getByRole('listitem')).toHaveCount(6);
   await expect(list.getByRole('listitem').nth(1)).toContainText('Stopped by Sandbox');
   await expect(list.getByRole('listitem').last()).toContainText('Reaches your project');
 });

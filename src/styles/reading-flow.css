@@ -95,7 +95,7 @@
 .isolation-protected .workflow-card-body { width:100%; }
 /* The diagram card is three cards wide; its quote may use that width too. */
 .isolation-protected > .workflow-card-emphasis { max-width:none; }
-.defense-layers { display:grid; grid-template-columns:max-content repeat(5,minmax(0,1fr)); column-gap:var(--space-1); text-align:left; }
+.defense-layers { display:grid; grid-template-columns:max-content repeat(var(--layers),minmax(0,1fr)); column-gap:var(--space-1); text-align:left; }
 .defense-head, .defense-attempts, .defense-attempt { display:grid; grid-template-columns:subgrid; grid-column:1 / -1; }
 .defense-head, .defense-attempts { position:relative; z-index:1; }
 .defense-head { grid-row:1; align-items:end; padding-bottom:var(--space-3); color:var(--muted); line-height:1.3; }
