@@ -18,7 +18,7 @@ done
 - `magpie-flying.png`: wings raised in flight.
 - `magpie-looking-back.png`: looking over its shoulder.
 
-`public/brand/magpie-takeoff.svg` animates the three poses: the bird looks back, turns its head, crouches and takes off, once, and rests on the flying pose (the only pose shown under reduced motion). `scripts/gen-magpie-takeoff.mjs` draws the in-between frames from the plain pose SVGs: it resamples each outline at matching points pinned to landmarks (tail tip, beak, back, belly), swings the head and wings around pivots, and writes the keyframes as SVG `<animate>`. The homepage inlines the same file. After changing a pose, run `node scripts/gen-magpie-takeoff.mjs` (`npm test` fails while the asset is out of date).
+`public/brand/magpie-takeoff.svg` animates the three poses: the bird looks back, turns its head, crouches and takes off, once, and rests on the flying pose (the only pose shown under reduced motion). It is a cut-out rig, not a morph: each pose drawing is cut into head, body, tail, legs and wings, which turn around their joints. The head turns as a sphere, with the eye and beak moving across it, and the wings unfold from the standing bird's wing and flap five times. The motion is baked into SVG `<animate>` and `<animateTransform>` at 60 frames a second, so the file plays on its own, even as an `<img>`. Its first, middle (2.35 s) and last frames show the three pose drawings unchanged. The homepage inlines the same file, and `scripts/magpie-takeoff.test.mjs` checks its timing and the reduced-motion rules. The rig is not in this repository: after changing a pose, the take-off has to be baked again from it.
 
 ## Generation prompts
 

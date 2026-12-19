@@ -4,8 +4,8 @@ import {mkdir} from 'node:fs/promises';
 // The bottom bird takes off once, the first time it is in view: it looks back,
 // turns its head, crouches and flies, and rests on the flying pose. Under
 // reduced motion it is the flying pose throughout, and so is the brand asset.
-// scripts/gen-magpie-takeoff.test.mjs checks the frames themselves.
-const DURATION = 5.6;
+// scripts/magpie-takeoff.test.mjs checks the asset itself.
+const DURATION = 5.75;
 const state = svg => svg.evaluate(el => ({
   takeoff: el.dataset.takeoff,
   paused: el.animationsPaused(),
@@ -14,8 +14,12 @@ const state = svg => svg.evaluate(el => ({
   still: getComputedStyle(el.querySelector('.takeoff-still')).display !== 'none',
 }));
 const seek = (svg, seconds) => svg.evaluate((el, seconds) => { el.pauseAnimations(); el.setCurrentTime(seconds); }, seconds);
-// The body's drawn box, as the animation has it at this moment.
-const body = svg => svg.evaluate(el => { const {x, y, width, height} = el.querySelector('.takeoff-motion path').getBoundingClientRect(); return {x, y, width, height}; });
+// The drawn bird's box, as the animation has it at this moment. The parts'
+// animated transforms reach layout on the next frame, so wait for one.
+const body = svg => svg.evaluate(async el => {
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const {x, y, width, height} = el.querySelector('.takeoff-motion').getBoundingClientRect(); return {x, y, width, height};
+});
 
 test('the bottom magpie takes off once, when first scrolled into view', async ({page}) => {
   await mkdir('.builds/visual',{recursive:true});
@@ -106,17 +110,27 @@ test('the take-off is a brand asset that plays once and rests on the flying pose
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto('/brand/magpie-takeoff.svg');
   expect(await state(asset)).toMatchObject({paused:false, motion:true, still:false});
-  // No frame of the take-off is clipped by the asset's own canvas.
+  // No frame of the take-off is clipped by the asset's own canvas. The parts are
+  // clipped out of whole drawings, so their boxes overhang: look at the pixels.
+  // The drawing area is the viewBox as rendered, not the element's box, which
+  // fills the whole window when the SVG is opened on its own.
+  const canvas = await asset.evaluate(el => {
+    const m = el.getScreenCTM(), vb = el.viewBox.baseVal;
+    return {x:m.e + vb.x * m.a, y:m.f + vb.y * m.d, width:vb.width * m.a, height:vb.height * m.d};
+  });
+  const {width, height} = page.viewportSize();
+  const outside = [
+    {x:0, y:0, width:Math.floor(canvas.x) - 1, height},
+    {x:Math.ceil(canvas.x + canvas.width) + 1, y:0, width:width - Math.ceil(canvas.x + canvas.width) - 1, height},
+  ].filter(clip => clip.width > 0);
+  const blank = async clip => page.evaluate(async png => {
+    const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+    const context = new OffscreenCanvas(image.width, image.height).getContext('2d');
+    context.drawImage(image, 0, 0);
+    return context.getImageData(0, 0, image.width, image.height).data.every((v, i) => i % 4 === 3 || v > 240);
+  }, (await page.screenshot({clip})).toString('base64'));
   for (let fraction = 0; fraction <= 1.0001; fraction += .04) {
     await seek(asset, DURATION * fraction);
-    const overflow = await asset.evaluate(el => {
-      // The drawing area is the viewBox as rendered, not the element's box,
-      // which fills the whole window when the SVG is opened on its own.
-      const m = el.getScreenCTM(), vb = el.viewBox.baseVal;
-      const canvas = {left:m.e + vb.x * m.a, top:m.f + vb.y * m.d, right:m.e + (vb.x + vb.width) * m.a, bottom:m.f + (vb.y + vb.height) * m.d};
-      const box = el.querySelector('.takeoff-motion').getBoundingClientRect();
-      return Math.max(canvas.left - box.left, canvas.top - box.top, box.right - canvas.right, box.bottom - canvas.bottom);
-    });
-    expect(overflow, `at ${fraction.toFixed(2)}`).toBeLessThanOrEqual(1);
+    for (const clip of outside) expect(await blank(clip), `at ${fraction.toFixed(2)}`).toBe(true);
   }
 });
