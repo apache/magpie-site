@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Licensed to the Apache Software Foundation (ASF) under one
+  or more contributor license agreements.  See the NOTICE file
+  distributed with this work for additional information
+  regarding copyright ownership.  The ASF licenses this file
+  to you under the Apache License, Version 2.0 (the
+  "License"); you may not use this file except in compliance
+  with the License.  You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing,
+  software distributed under the License is distributed on an
+  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  KIND, either express or implied.  See the License for the
+  specific language governing permissions and limitations
+  under the License.
+
+  GENERATED FILE — do not edit.
+
+  Rendered from the .txt beside it by tools/dev/render-screenshot.sh.
+  Edit the transcript and re-render; check-quickstart-recording.py fails
+  the build when this file no longer matches its source.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 812 482"
+     width="812" height="482" role="img"
+     data-magpie-rendered="render-screenshot"
+     aria-label="Terminal transcript: welcome">
+  <title>welcome</title>
+  <rect width="812" height="482" rx="10" fill="#1d1f21"/>
+  <rect x="0" y="0" width="812" height="34" rx="10" fill="#2b2e31"/>
+  <rect x="0" y="24" width="812" height="10" fill="#2b2e31"/>
+  <circle cx="22" cy="17" r="6" fill="#3f4448"/>
+  <circle cx="44" cy="17" r="6" fill="#3f4448"/>
+  <circle cx="66" cy="17" r="6" fill="#3f4448"/>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="18" xml:space="preserve">
+    <text x="28" y="84" fill="#8abeb7">&gt; /magpie-mentoring:welcome 1425</text>
+    <text x="28" y="136" fill="#c5c8c6">  #1425  opened by sam-builds   FIRST_TIME_CONTRIBUTOR</text>
+    <text x="28" y="188" fill="#7f9f7f">  ✓ first-time contributor</text>
+    <text x="28" y="214" fill="#7f9f7f">  ✓ no welcome on the thread yet</text>
+    <text x="28" y="240" fill="#7f9f7f">  ✓ no maintainer has replied</text>
+    <text x="28" y="266" fill="#7f9f7f">  ✓ not an out-of-scope topic</text>
+    <text x="28" y="318" fill="#c5c8c6">  Drafted the PR welcome: what review looks like, how to answer review</text>
+    <text x="28" y="344" fill="#c5c8c6">  comments, and links to the contributing guide and community norms.</text>
+    <text x="28" y="396" fill="#c5c8c6">  A repeat contributor gets nothing: the run ends silently.</text>
+    <text x="28" y="448" fill="#c5c8c6">  Post it? [y/N]</text>
+  </g>
+</svg>
