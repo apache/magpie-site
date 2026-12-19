@@ -61,7 +61,7 @@ for (const width of [320,390,768,1024]) test(`mobile reading flow stays usable a
     await expect(page.locator('.defense-head')).toBeHidden();
     await expect(page.locator('.defense-band').first()).toBeHidden();
     const stops=page.locator('.defense-attempt .attempt-stop');
-    await expect(stops).toHaveText(['Stopped by Clean environment','Stopped by Sandbox','Stopped by Action guard','Stopped by Your approval','Reaches your project']);
+    await expect(stops).toHaveText(['Stopped by Clean environment','Stopped by Sandbox','Stopped by Egress','Stopped by Action guard','Stopped by Your approval','Reaches your project']);
     for (const stop of await stops.all()) await expect(stop).toBeVisible();
     expect(await page.evaluate(measureLayout)).toEqual([]);
     await page.locator('#agent-isolation').screenshot({path:`.builds/visual/mobile-isolation-${width}.png`});

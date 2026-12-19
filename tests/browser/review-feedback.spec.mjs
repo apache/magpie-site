@@ -58,15 +58,15 @@ test('security layers show each attempt stopped at its own layer, one line per a
   for (const width of [375,801,1101,1440]) {
     await page.setViewportSize({width,height:1000});
     const attempts=page.locator('.defense-attempt');
-    await expect(attempts).toHaveCount(5);
-    await expect(attempts.filter({has:page.locator('.lucide-x')})).toHaveCount(4);
+    await expect(attempts).toHaveCount(6);
+    await expect(attempts.filter({has:page.locator('.lucide-x')})).toHaveCount(5);
     await expect(attempts.last()).toHaveAttribute('data-outcome','allowed');
     expect(await page.evaluate(measureLayout)).toEqual([]);
     for (const text of await page.locator('.attempt-text, .defense-layer-name').all()) {
       if (await text.isVisible()) expect(await text.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     }
     if (width > 1100) {
-      await expect(page.locator('.defense-layer-name')).toHaveText(['Clean environment','Sandbox','Action guard','Your approval','Your project']);
+      await expect(page.locator('.defense-layer-name')).toHaveText(['Clean environment','Sandbox','Egress','Action guard','Your approval','Your project']);
       // Every marker stops one layer further in than the one above it.
       const centers=await attempts.locator('.attempt-marker > svg').evaluateAll(nodes => nodes.map(el => { const r=el.getBoundingClientRect(); return (r.left+r.right)/2; }));
       for (let i=1;i<centers.length;i++) expect(centers[i]).toBeGreaterThan(centers[i-1]);
