@@ -247,7 +247,8 @@ jobs:
           generator: astro
           production-output: dist
 
-      # Build the development site (https://magpie-dev.staged.apache.org/) from main.
+      # Build the development site (https://magpie-dev.staged.apache.org/) from the
+      # `main` docs already synced by the `Sync docs from apache/magpie` step above.
       - name: Build the development site
         if: github.ref == 'refs/heads/main'
         env:
@@ -255,7 +256,6 @@ jobs:
           SITE_BASE: /
           MAGPIE_SITE_CHANNEL: dev
           MAGPIE_SITE_VERSION: main
-          MAGPIE_DOCS_BRANCH: main
           PREVIEW_ANNOTATE: ${{ env.MAIN_REVIEW_OVERLAY == 'true' && '1' || '0' }}
           PREVIEW_VITE_PLUGIN: ${{ env.MAIN_REVIEW_OVERLAY == 'true' && steps.annotate.outputs.vite-plugin || '' }}
           ASTRO_TELEMETRY_DISABLED: "1"
@@ -273,20 +273,27 @@ jobs:
           generated: src/content/docs/
 
       # When src/data/versions.json lists a `latest` release tag, build `/`
-      # and every `/X.Y.Z/` from their release tags. Before `0.9.0` is tagged
-      # (`latest: null`), keep publishing the main build at `/`.
+      # and any newly added `/X.Y.Z/` from their release tags while carrying
+      # forward already-published frozen `/X.Y.Z/` directories from `publish`.
+      # Before `0.9.0` is tagged (`latest: null`), keep publishing the main
+      # build at `/`.
       - name: Build the stable site
         id: stable
         if: github.ref == 'refs/heads/main'
         env:
           MAGPIE_DOCS_REPO: https://github.com/apache/magpie.git
-          MAGPIE_REQUIRE_TOKEN_TABLE: "1"
           ASTRO_TELEMETRY_DISABLED: "1"
         run: |
           LATEST=$(node -e "console.log(JSON.parse(require('fs').readFileSync('src/data/versions.json','utf8')).latest || '')")
           if [ -n "${LATEST}" ]; then
             echo "versioned=true" >> "$GITHUB_OUTPUT"
-            node scripts/build-versions.mjs --out=dist
+            CARRY_DIR="${RUNNER_TEMP:-/tmp}/magpie-live-publish"
+            rm -rf "${CARRY_DIR}"
+            CARRY_ARG=""
+            if git clone --depth 1 --branch publish --config credential.helper= "https://github.com/${GITHUB_REPOSITORY}.git" "${CARRY_DIR}" 2>/dev/null; then
+              CARRY_ARG="--carry-from=${CARRY_DIR}"
+            fi
+            node scripts/build-versions.mjs --out=dist ${CARRY_ARG}
           else
             echo "versioned=false" >> "$GITHUB_OUTPUT"
           fi
