@@ -22,11 +22,11 @@
 // generated section sits under an H2: an llms.txt has exactly one H1.
 
 import type { APIRoute } from "astro";
+import { DOCS_REF, SOURCE_REPO } from "../lib/channel";
 import {
-  SITE_URL,
+  SITE_ROOT_URL,
   SITE_NAME,
   SITE_DESCRIPTION,
-  SOURCE_REPO,
   SITE_REPO,
   DEV_LIST,
   STATIC_ROUTES,
@@ -47,14 +47,14 @@ nothing to call on this domain; integrate by installing the skills from the
 source repository, or through an agent marketplace.
 
 - Source repository: ${SOURCE_REPO}
-- Agent contract for the source tree: ${SOURCE_REPO}/blob/main/AGENTS.md
-- Contributing: ${SOURCE_REPO}/blob/main/CONTRIBUTING.md
+- Agent contract for the source tree: ${SOURCE_REPO}/blob/${DOCS_REF}/AGENTS.md
+- Contributing: ${SOURCE_REPO}/blob/${DOCS_REF}/CONTRIBUTING.md
 - Website source: ${SITE_REPO}
 - Developer mailing list: ${DEV_LIST} (archive: https://lists.apache.org/list.html?${DEV_LIST})
 
 Every documentation page has a Markdown twin at the same path with a \`.md\`
 suffix in place of the trailing slash, for example
-${SITE_URL}/docs/modes/ is also ${SITE_URL}/docs/modes.md. HTML pages advertise
+${SITE_ROOT_URL}/docs/modes/ is also ${SITE_ROOT_URL}/docs/modes.md. HTML pages advertise
 their twin with \`<link rel="alternate" type="text/markdown">\`. Prefer the
 twin: it is the synced source with no navigation.
 `;
@@ -63,12 +63,12 @@ export const GET: APIRoute = async () => {
   const docs = await allDocs();
 
   const pages = STATIC_ROUTES.map(
-    (r) => `- [${r.title}](${SITE_URL}${r.path}): ${r.description}`,
+    (r) => `- [${r.title}](${SITE_ROOT_URL}${r.path}): ${r.description}`,
   );
 
   const docLines = docs.map((entry) => {
     const desc = entry.data.description ? `: ${entry.data.description}` : "";
-    return `- [${docTitle(entry)}](${SITE_URL}${docMarkdownPath(entry)})${desc} (rendered: ${SITE_URL}${docHtmlPath(entry)})`;
+    return `- [${docTitle(entry)}](${SITE_ROOT_URL}${docMarkdownPath(entry)})${desc} (rendered: ${SITE_ROOT_URL}${docHtmlPath(entry)})`;
   });
 
   const body = [
@@ -83,8 +83,8 @@ export const GET: APIRoute = async () => {
     "",
     "## Optional",
     "",
-    `- [Full documentation in one file](${SITE_URL}/llms-full.txt): every docs page concatenated, for agents that want one fetch.`,
-    `- [Sitemap](${SITE_URL}/sitemap-index.xml)`,
+    `- [Full documentation in one file](${SITE_ROOT_URL}/llms-full.txt): every docs page concatenated, for agents that want one fetch.`,
+    `- [Sitemap](${SITE_ROOT_URL}/sitemap-index.xml)`,
     "",
   ].join("\n");
 

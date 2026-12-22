@@ -3,6 +3,7 @@ import ContentLayout from '../layouts/ContentLayout.astro';
 import { CardHeading } from '../components/landing/WorkflowCard';
 import { Rocket, GraduationCap, Compass, Users, PenLine, BookOpen, Blocks, Layers } from 'lucide-react';
 import { siteEditUrl } from '../lib/site';
+import { withBase } from '../lib/utils';
 const resources = [
   { title: 'Get started', text: 'Install Magpie in your own workspace.', href: '/start', icon: Rocket },
   { title: 'Working with agents', text: 'A practical introduction for maintainers.', href: '/docs/education/readme', icon: GraduationCap },
@@ -15,5 +16,5 @@ const resources = [
 ];
 ---
 <ContentLayout editUrl={siteEditUrl('src/pages/resources.astro')} title="Learn and extend" description="Practical guides for using Magpie and making it your own.">
-  <div class="arch-flow">{resources.map(item => <a href={item.href} class="surface-card workflow-card card-link arch-card"><CardHeading title={item.title} linkArrow><item.icon slot="icon" aria-hidden="true" /></CardHeading><p>{item.text}</p></a>)}</div>
+  <div class="arch-flow">{resources.map(item => <a href={withBase(item.href)} class="surface-card workflow-card card-link arch-card"><CardHeading title={item.title} linkArrow><item.icon slot="icon" aria-hidden="true" /></CardHeading><p>{item.text}</p></a>)}</div>
 </ContentLayout>

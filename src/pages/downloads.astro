@@ -1,22 +1,22 @@
 ---
 import ContentLayout from "../layouts/ContentLayout.astro";
 import { siteEditUrl } from "../lib/site";
+import { withBase } from "../lib/utils";
+import { stableDownloadRelease } from "../../scripts/versions.mjs";
+import versionsConfig from "../data/versions.json";
 
 
 // ── Release configuration ────────────────────────────────────────────────
 // This page is the ASF-compliant download page (issue #46), wired to the
 // Apache distribution system. Everything below — the mirror download link, the
 // checksum / signature / KEYS links, and the verification steps — is derived
-// from the version.
+// from src/data/versions.json.
 //
-// TO CUT A NEW RELEASE: bump `version` and set `date` (ISO) once the release
-// has been voted by the PMC and pushed to the Apache distribution SVN
-// (https://dist.apache.org/repos/dist/release/magpie/).
+// TO CUT A NEW RELEASE: add the release in src/data/versions.json and bump
+// `latest` once the release has been voted by the PMC and pushed to the Apache
+// distribution SVN (https://dist.apache.org/repos/dist/release/magpie/).
 const PROJECT = "magpie";
-const release = {
-  version: "0.1.0",
-  date: "2026-07-19" as string | null,
-};
+const release = stableDownloadRelease(versionsConfig);
 
 const artifact = `apache-${PROJECT}-${release.version}-source.zip`;
 
@@ -56,7 +56,7 @@ const prettyDate = release.date
   : null;
 ---
 <ContentLayout editUrl={siteEditUrl("src/pages/downloads.astro")} title="Downloads" description="Signed source releases of Apache Magpie, distributed through the Apache mirror network.">
-  <section id="install"><h2>Install Magpie</h2><p>The marketplace is the usual starting point. Use the signed source archive when you need an offline installation or a verified ASF release.</p><div class="link-row"><a href="/start">Install in your agent </a><a href="/docs/quick-start/other-install-methods">Other installation methods </a></div></section>
+  <section id="install"><h2>Install Magpie</h2><p>The marketplace is the usual starting point. Use the signed source archive when you need an offline installation or a verified ASF release.</p><div class="link-row"><a href={withBase("/start")}>Install in your agent </a><a href={withBase("/docs/quick-start/other-install-methods")}>Other installation methods </a></div></section>
 
   <section id="release" class="surface-card release-card"><h2>Apache Magpie {release.version}<small>{prettyDate}</small></h2><a class="button" href={dl.mirror} target="_blank" rel="noreferrer">Download source ZIP</a><div class="link-row"><a href={dl.asc} target="_blank" rel="noreferrer">PGP signature</a><a href={dl.sha512} target="_blank" rel="noreferrer">SHA-512 checksum</a><a href={dl.keys} target="_blank" rel="noreferrer">Signing keys</a></div></section>
   <section id="verify"><h2>Verify your download</h2><p>Download the signature and signing keys above, then verify the source archive before using it.</p><pre tabindex="0" aria-label="Download verification commands"><code>{verifySteps}</code></pre><div class="link-row"><a href={VERIFY} target="_blank" rel="noreferrer">Apache verification guide </a></div></section>

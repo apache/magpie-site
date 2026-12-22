@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { measureLayout } from './layout.mjs';
 import { measureDesign } from './design.mjs';
 import { readFileSync } from 'node:fs';
+import ts from 'typescript';
 
 test('diagram connectors stay on the icon row when captions wrap', async ({page}) => {
   await page.setContent('<div style="max-width:320px" aria-hidden="true"><div class="illustration-pair"><div><svg width="30" height="30"></svg><span>Code</span></div><svg width="20" height="20"></svg><div><svg width="30" height="30"></svg><span>A longer result label that wraps</span></div></div></div>');
@@ -575,4 +577,181 @@ test('only the security layers card may widen its quote past the card measure', 
   expect((await page.evaluate(measureDesign)).join('\n')).not.toContain('overwide card prose');
   await page.locator('.workflow-card').evaluate(el => el.classList.remove('isolation-protected'));
   expect((await page.evaluate(measureDesign)).join('\n')).toContain('overwide card prose');
+});
+
+test('dev banner, noindex metadata and canonical link stay accessible without overflow', async ({page}) => {
+  await page.setContent(`<!doctype html><html lang="en" data-theme="light"><head>
+    <meta name="robots" content="noindex">
+    <link rel="canonical" href="https://magpie.apache.org/docs/modes/">
+    <title>Dev fixture</title>
+  </head><body>
+    <header class="site-header"><a class="skip-link" href="#main-content">Skip to content</a><div class="header-inner"><a class="brand-lockup" href="/">Apache Magpie</a></div></header>
+    <div class="channel-banner" role="region" aria-label="Development version notice">
+      <div class="container channel-banner-inner">
+        <p>You are reading the documentation for the unreleased development version; for the current release see <a href="https://magpie.apache.org">magpie.apache.org</a>.</p>
+      </div>
+    </div>
+    <main id="main-content" class="container"><h1>Documentation</h1></main>
+  </body></html>`);
+  for (const file of ['src/styles/spacing.css','src/styles/redesign.css']) await page.addStyleTag({content:readFileSync(file,'utf8')});
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://magpie.apache.org/docs/modes/');
+
+  for (const theme of ['light','dark']) {
+    await page.locator('html').evaluate((el, theme) => { el.dataset.theme = theme; }, theme);
+    for (const width of [320, 375, 1440]) {
+      await page.setViewportSize({width, height:900});
+      await expect(page.locator('.channel-banner')).toBeVisible();
+      await expect(page.locator('.channel-banner a')).toHaveAttribute('href', 'https://magpie.apache.org');
+      expect(await page.evaluate(measureLayout)).toEqual([]);
+      expect(await page.evaluate(measureDesign)).toEqual([]);
+      const axe = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+      expect(axe.violations).toEqual([]);
+    }
+  }
+});
+
+const compileNavScript = () => {
+  const versionsSrc = readFileSync('scripts/versions.mjs', 'utf8').replace(/^export /gm, '');
+  const navSrc = readFileSync('src/lib/home-navigation.ts', 'utf8')
+    .replace(/^import .*$/m, '')
+    .replace('export function setupHomeNavigation', 'function setupHomeNavigation');
+  return ts.transpileModule(`${versionsSrc}\n${navSrc}`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText + '\nsetupHomeNavigation();';
+};
+
+test('version picker works by keyboard and pointer and stays inside mobile and desktop viewports', async ({page}) => {
+  const navScript = compileNavScript();
+
+  await page.setContent(`<!doctype html><html lang="en" data-theme="light"><head><title>Version picker fixture</title></head><body>
+    <header class="site-header"><a class="skip-link" href="#main-content">Skip to content</a><div class="header-inner"><a class="brand-lockup" href="/">Apache Magpie</a><nav class="site-navigation" aria-label="Main navigation"><details class="home-navigation"><summary><span>Sections</span></summary><nav aria-label="On this page"><a href="#overview">Overview</a></nav></details></nav></div></header>
+    <div class="version-bar" role="region" aria-label="Documentation version">
+      <div class="container version-bar-inner">
+        <details class="version-picker">
+          <summary class="button button-small button-secondary"><span>Version 1.0.0</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <nav aria-label="Available versions">
+            <a href="/docs/" data-version-target="1.0.0" aria-current="page">1.0.0 (latest)</a>
+            <a href="/0.9.1/docs/" data-version-target="0.9.1">0.9.1</a>
+          </nav>
+        </details>
+      </div>
+    </div>
+    <main id="main-content" class="container"><h1 id="overview">Overview</h1></main>
+  </body></html>`);
+  for (const file of ['src/styles/spacing.css','src/styles/redesign.css']) await page.addStyleTag({content:readFileSync(file,'utf8')});
+  await page.addScriptTag({content:navScript});
+
+  const picker = page.locator('.version-picker');
+  const summary = picker.locator('summary');
+  const dropdown = picker.locator('nav');
+
+  // Keyboard toggle, Tab into options, and Escape restores focus to summary.
+  await summary.focus();
+  await page.keyboard.press('Enter');
+  await expect(picker).toHaveAttribute('open', '');
+  await expect(dropdown).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(dropdown.locator('a').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(picker).not.toHaveAttribute('open', '');
+  await expect(summary).toBeFocused();
+
+  // Pointer toggle and outside click closes the disclosure.
+  await summary.click();
+  await expect(picker).toHaveAttribute('open', '');
+  await page.locator('main').click();
+  await expect(picker).not.toHaveAttribute('open', '');
+
+  // Mobile and desktop viewports + light/dark themes remain clean and accessible when open.
+  for (const theme of ['light','dark']) {
+    await page.locator('html').evaluate((el, theme) => { el.dataset.theme = theme; }, theme);
+    for (const width of [320, 375, 1440]) {
+      await page.setViewportSize({width, height:900});
+      await summary.click();
+      await expect(dropdown).toBeVisible();
+      const box = await dropdown.boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(await page.evaluate(measureLayout)).toEqual([]);
+      expect(await page.evaluate(measureDesign)).toEqual([]);
+      const axe = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+      expect(axe.violations).toEqual([]);
+      await page.keyboard.press('Escape');
+    }
+  }
+
+  // Negative fixture: removing max-width at mobile width must be caught by layout checks.
+  await page.setViewportSize({width:320, height:900});
+  await summary.click();
+  await dropdown.evaluate(el => { el.style.width = '500px'; el.style.maxWidth = 'none'; });
+  expect((await page.evaluate(measureLayout)).join('\n')).toContain('outside viewport');
+});
+
+test('frozen version page reveals and populates selector from /versions.json with home-page fallback', async ({page}) => {
+  const css = ['src/styles/spacing.css','src/styles/redesign.css'].map(f => readFileSync(f, 'utf8')).join('\n');
+  const navScript = compileNavScript();
+  const frozenHtml = `<!doctype html><html lang="en" data-theme="light"><head><title>Frozen 0.9.0 page</title><style>${css}</style></head><body>
+    <header class="site-header"><a class="skip-link" href="#main-content">Skip to content</a><div class="header-inner"><a class="brand-lockup" href="/0.9.0/">Apache Magpie</a></div></header>
+    <div class="version-bar" hidden role="region" aria-label="Documentation version" data-current-version="0.9.0" data-site-base="/0.9.0/">
+      <div class="container version-bar-inner">
+        <details class="version-picker">
+          <summary class="button button-small button-secondary"><span>Version 0.9.0</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <nav aria-label="Available versions"></nav>
+        </details>
+      </div>
+    </div>
+    <main id="main-content" class="container"><h1>Modes</h1></main>
+    <script>${navScript}</script>
+  </body></html>`;
+
+  await page.route('https://magpie.local/**', async route => {
+    const req = route.request();
+    const pathname = new URL(req.url()).pathname;
+    if (pathname === '/0.9.0/docs/modes/') {
+      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: frozenHtml });
+    }
+    if (pathname === '/versions.json') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          latest: '1.0.0',
+          versions: [
+            { version: '1.0.0', label: '1.0.0 (latest)', homeHref: '/', isLatest: true },
+            { version: '0.9.1', label: '0.9.1', homeHref: '/0.9.1/', isLatest: false },
+          ],
+        }),
+      });
+    }
+    if (pathname === '/docs/modes/' && req.method() === 'HEAD') {
+      return route.fulfill({ status: 200, body: '' });
+    }
+    return route.fulfill({ status: 404, body: '' });
+  });
+
+  await page.goto('https://magpie.local/0.9.0/docs/modes/');
+  const bar = page.locator('.version-bar');
+  const summary = page.locator('.version-picker summary');
+  await expect(bar).toBeVisible();
+  await expect(summary).toContainText('Version 0.9.0');
+
+  await summary.click();
+  const links = page.locator('.version-picker nav a');
+  await expect(links).toHaveCount(3);
+  await expect(links.nth(0)).toHaveText('1.0.0 (latest)');
+  await expect(links.nth(0)).toHaveAttribute('href', '/docs/modes/');
+  await expect(links.nth(1)).toHaveText('0.9.1');
+  await expect(links.nth(1)).toHaveAttribute('href', '/0.9.1/');
+  await expect(links.nth(2)).toHaveText('0.9.0');
+  await expect(links.nth(2)).toHaveAttribute('href', '/0.9.0/docs/modes/');
+  await expect(links.nth(2)).toHaveAttribute('aria-current', 'page');
+
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({width, height:900});
+    expect(await page.evaluate(measureLayout)).toEqual([]);
+    expect(await page.evaluate(measureDesign)).toEqual([]);
+    const axe = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+    expect(axe.violations).toEqual([]);
+  }
 });
