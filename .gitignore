@@ -9,6 +9,9 @@ dist/
 # synced docs and data (regenerated via scripts/sync-docs.sh)
 src/content/docs/
 public/docs-assets/
+public/pyodide/
+public/data/wrapped.json
+public/data/wrapped-avatars/
 src/data/magpie-source.txt
 src/data/tools.json
 src/data/hardening.json

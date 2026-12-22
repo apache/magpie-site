@@ -5,7 +5,8 @@
     "scripts/gen-tools.mjs",
     "scripts/rewrite-doc-links.mjs",
     "scripts/sync-tool-docs.mjs",
-    "scripts/gen-skill-tokens.mjs"
+    "scripts/gen-skill-tokens.mjs",
+    "scripts/gen-wrapped.mjs"
   ],
   "project": [
     "src/**/*.{ts,tsx,astro,css}",

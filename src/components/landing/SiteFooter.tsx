@@ -1,4 +1,4 @@
-import { BookOpen, Compass, GitBranch, Wrench, PackageCheck, Blocks, type LucideIcon } from "lucide-react";
+import { BookOpen, Compass, GitBranch, Wrench, PackageCheck, Blocks, Sparkles, type LucideIcon } from "lucide-react";
 import BrandName from "./BrandName";
 import { withBase } from "@/ui/lib/utils";
 
@@ -9,9 +9,10 @@ const exploreIcons: Record<string, LucideIcon> = {
   Tools: Wrench,
   Downloads: PackageCheck,
   "Brand assets": Blocks,
+  Wrapped: Sparkles,
 };
 const columns = [
-  { title: "Explore", links: [["Documentation", "/docs"], ["Learning guides", "/resources"], ["Architecture", "/architecture"], ["Tools", "/tools"], ["Downloads", "/downloads"], ["Brand assets", "/brand"]] },
+  { title: "Explore", links: [["Documentation", "/docs"], ["Learning guides", "/resources"], ["Architecture", "/architecture"], ["Tools", "/tools"], ["Downloads", "/downloads"], ["Brand assets", "/brand"], ["Wrapped", "/wrapped"]] },
   { title: "Take part", links: [["Contributing", "https://github.com/apache/magpie/blob/main/CONTRIBUTING.md"], ["Mailing list", "https://lists.apache.org/list.html?dev@magpie.apache.org"], ["Discord", "https://discord.gg/qDcRMUg9gG"], ["LinkedIn", "https://www.linkedin.com/company/apache-magpie/"], ["Issue tracker", "https://github.com/apache/magpie/issues"], ["Changelog", "https://github.com/apache/magpie/releases"]] },
   { title: "Apache", links: [["The Foundation", "https://www.apache.org/"], ["License", "https://www.apache.org/licenses/"], ["Events", "https://www.apache.org/events/current-event"], ["Security", "https://www.apache.org/security/"], ["Privacy", "https://privacy.apache.org/policies/privacy-policy-public.html"], ["Sponsorship", "https://www.apache.org/foundation/sponsorship.html"], ["Thanks", "https://www.apache.org/foundation/thanks.html"]] },
 ];

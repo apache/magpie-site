@@ -173,7 +173,9 @@ jobs:
     # moved on.
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (github.event.schedule != '17 * * * *' || needs.upstream.outputs.changed == 'true') }}
     runs-on: ubuntu-slim
-    timeout-minutes: 10
+    timeout-minutes: 20
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
     permissions:
       contents: read
       pull-requests: read # list the PR's changed files for the preview anchors
