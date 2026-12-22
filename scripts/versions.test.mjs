@@ -9,9 +9,11 @@ import {
   latestPatchPerLine,
   normalizeBase,
   pinInstallCommands,
+  releaseBranchRefs,
   resolveSiteChannel,
   stableDownloadRelease,
   versionSelectorOptions,
+  versionsPayload,
 } from "./versions.mjs";
 import { buildVersions, finalizeSubpathDir, linkVersionSelectors } from "./build-versions.mjs";
 
@@ -113,55 +115,104 @@ test("stableDownloadRelease tracks latest version when released and falls back b
   );
 });
 
-test("pinInstallCommands pins tag-capable harnesses on stable and keeps main on dev", () => {
+test("releaseBranchRefs and versionsPayload compute stable branches and catalog entries", () => {
+  assert.equal(releaseBranchRefs(""), null);
+  assert.equal(releaseBranchRefs("invalid"), null);
+  assert.deepEqual(releaseBranchRefs("0.9.0"), {
+    stable: "stable",
+    major: "v0",
+    minor: "v0-9",
+    tag: "0.9.0",
+  });
+  assert.deepEqual(releaseBranchRefs("1.2.3"), {
+    stable: "stable",
+    major: "v1",
+    minor: "v1-2",
+    tag: "1.2.3",
+  });
+
+  assert.deepEqual(versionsPayload({ latest: "0.9.0", versions: [{ version: "0.9.0" }] }), {
+    latest: "0.9.0",
+    versions: [{ version: "0.9.0", label: "0.9.0 (latest)", homeHref: "/", isLatest: true }],
+  });
+  assert.deepEqual(
+    versionsPayload({
+      latest: "0.9.1",
+      versions: [{ version: "0.9.1" }, { version: "0.9.0" }],
+    }),
+    {
+      latest: "0.9.1",
+      versions: [{ version: "0.9.1", label: "0.9.1 (latest)", homeHref: "/", isLatest: true }],
+    },
+  );
+  assert.deepEqual(
+    versionsPayload({
+      latest: "1.0.0",
+      versions: [{ version: "1.0.0" }, { version: "0.9.1" }, { version: "0.9.0" }],
+    }),
+    {
+      latest: "1.0.0",
+      versions: [
+        { version: "1.0.0", label: "1.0.0 (latest)", homeHref: "/", isLatest: true },
+        { version: "0.9.1", label: "0.9.1", homeHref: "/0.9.1/", isLatest: false },
+      ],
+    },
+  );
+});
+
+test("pinInstallCommands points ref-capable harnesses at stable/branches on stable and main on dev", () => {
   const claudeRaw = "/plugin marketplace add apache/magpie\n/plugin install magpie-setup@apache-magpie";
+  assert.equal(
+    pinInstallCommands("claude", claudeRaw, "stable"),
+    "/plugin marketplace add apache/magpie@stable\n/plugin install magpie-setup@apache-magpie",
+  );
   assert.equal(
     pinInstallCommands("claude", claudeRaw, "0.9.0"),
     "/plugin marketplace add apache/magpie@0.9.0\n/plugin install magpie-setup@apache-magpie",
   );
   assert.equal(
-    pinInstallCommands("claude", "/plugin marketplace add apache/magpie@0.9.0\n/plugin install x", ""),
+    pinInstallCommands("claude", "/plugin marketplace add apache/magpie@stable\n/plugin install x", ""),
     "/plugin marketplace add apache/magpie\n/plugin install x",
   );
 
   const codexRaw = "codex plugin marketplace add apache/magpie\ncodex plugin add magpie-setup@apache-magpie";
   assert.equal(
-    pinInstallCommands("codex", codexRaw, "0.9.0"),
-    "codex plugin marketplace add apache/magpie --ref 0.9.0\ncodex plugin add magpie-setup@apache-magpie",
+    pinInstallCommands("codex", codexRaw, "stable"),
+    "codex plugin marketplace add apache/magpie --ref stable\ncodex plugin add magpie-setup@apache-magpie",
   );
   assert.equal(
-    pinInstallCommands("codex", "codex plugin marketplace add apache/magpie --ref 0.9.0\ncodex plugin add x", ""),
+    pinInstallCommands("codex", "codex plugin marketplace add apache/magpie --ref stable\ncodex plugin add x", ""),
     "codex plugin marketplace add apache/magpie\ncodex plugin add x",
   );
 
   assert.equal(
-    pinInstallCommands("copilot", "https://github.com/apache/magpie", "0.9.0"),
-    "apache/magpie#0.9.0",
+    pinInstallCommands("copilot", "https://github.com/apache/magpie", "stable"),
+    "apache/magpie#stable",
   );
   assert.equal(
-    pinInstallCommands("copilot", "apache/magpie#0.9.0", ""),
+    pinInstallCommands("copilot", "apache/magpie#stable", ""),
     "https://github.com/apache/magpie",
   );
 
   const antigravityRaw = "agy plugin install https://github.com/apache/magpie";
-  assert.equal(pinInstallCommands("antigravity", antigravityRaw, "0.9.0"), antigravityRaw);
+  assert.equal(pinInstallCommands("antigravity", antigravityRaw, "stable"), antigravityRaw);
   assert.equal(pinInstallCommands("antigravity", antigravityRaw, ""), antigravityRaw);
 
   const cursorRaw = "https://github.com/apache/magpie";
-  assert.equal(pinInstallCommands("cursor", cursorRaw, "0.9.0"), cursorRaw);
+  assert.equal(pinInstallCommands("cursor", cursorRaw, "stable"), cursorRaw);
   assert.equal(pinInstallCommands("cursor", cursorRaw, ""), cursorRaw);
 
-  assert.throws(() => pinInstallCommands("claude", "unrecognized claude command", "0.9.0"), /Failed to pin claude/);
-  assert.throws(() => pinInstallCommands("codex", "codex install foo", "0.9.0"), /Failed to pin codex/);
-  assert.throws(() => pinInstallCommands("copilot", "https://example.com/other", "0.9.0"), /Failed to pin copilot/);
+  assert.throws(() => pinInstallCommands("claude", "unrecognized claude command", "stable"), /Failed to pin claude/);
+  assert.throws(() => pinInstallCommands("codex", "codex install foo", "stable"), /Failed to pin codex/);
+  assert.throws(() => pinInstallCommands("copilot", "https://example.com/other", "stable"), /Failed to pin copilot/);
 
   const syncedInstallPath = new URL("../src/content/docs/setup/marketplace-install.md", import.meta.url);
   if (existsSync(syncedInstallPath)) {
     const body = readFileSync(syncedInstallPath, "utf8").replace(/\r\n/g, "\n");
     const cmdFor = (heading) => body.split(`## ${heading}\n`)[1]?.split("\n## ")[0]?.match(/```(?:bash|text)\n([\s\S]*?)```/)?.[1].trim();
-    assert.match(pinInstallCommands("claude", cmdFor("Claude Code"), "0.9.0"), /apache\/magpie@0\.9\.0/);
-    assert.match(pinInstallCommands("codex", cmdFor("OpenAI Codex CLI"), "0.9.0"), /codex plugin marketplace add apache\/magpie --ref 0\.9\.0/);
-    assert.equal(pinInstallCommands("copilot", cmdFor("VS Code / GitHub Copilot"), "0.9.0"), "apache/magpie#0.9.0");
+    assert.match(pinInstallCommands("claude", cmdFor("Claude Code"), "stable"), /apache\/magpie@stable/);
+    assert.match(pinInstallCommands("codex", cmdFor("OpenAI Codex CLI"), "stable"), /codex plugin marketplace add apache\/magpie --ref stable/);
+    assert.equal(pinInstallCommands("copilot", cmdFor("VS Code / GitHub Copilot"), "stable"), "apache/magpie#stable");
   }
 });
 
@@ -211,11 +262,12 @@ test("linkVersionSelectors links to matching pages across versions with home-pag
   }
 });
 
-test("finalizeSubpathDir scopes ErrorDocument 404 and static redirects to the subpath and removes robots.txt", () => {
+test("finalizeSubpathDir scopes ErrorDocument 404 and static redirects and removes root-only files", () => {
   const dir = mkdtempSync(join(tmpdir(), "magpie-subpath-"));
   try {
     writeFileSync(join(dir, ".htaccess"), "ErrorDocument 404 /404.html\n");
     writeFileSync(join(dir, "robots.txt"), "User-agent: *\n");
+    writeFileSync(join(dir, "versions.json"), "{}\n");
     mkdirSync(join(dir, "skills"), { recursive: true });
     writeFileSync(
       join(dir, "skills/index.html"),
@@ -228,6 +280,7 @@ test("finalizeSubpathDir scopes ErrorDocument 404 and static redirects to the su
       '<!doctype html><meta http-equiv="refresh" content="0;url=/0.9.0/docs"><link rel="canonical" href="https://magpie.apache.org/0.9.0/docs"><a href="/0.9.0/docs">Redirect</a>',
     );
     assert.throws(() => readFileSync(join(dir, "robots.txt"), "utf8"));
+    assert.throws(() => readFileSync(join(dir, "versions.json"), "utf8"));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -336,6 +389,14 @@ test("build-versions CLI executes main when invoked directly and buildVersions a
       readFileSync(join(carryOut, "docs/legacy/index.html"), "utf8"),
       /<a href="\/0\.9\.0\/docs\/legacy\/" data-version-target="0\.9\.0">0\.9\.0<\/a>/,
     );
+    const rootVersions = JSON.parse(readFileSync(join(carryOut, "versions.json"), "utf8"));
+    assert.deepEqual(rootVersions, {
+      latest: "1.0.0",
+      versions: [
+        { version: "1.0.0", label: "1.0.0 (latest)", homeHref: "/", isLatest: true },
+        { version: "0.9.0", label: "0.9.0", homeHref: "/0.9.0/", isLatest: false },
+      ],
+    });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -611,11 +611,18 @@ test('dev banner, noindex metadata and canonical link stay accessible without ov
   }
 });
 
+const compileNavScript = () => {
+  const versionsSrc = readFileSync('scripts/versions.mjs', 'utf8').replace(/^export /gm, '');
+  const navSrc = readFileSync('src/lib/home-navigation.ts', 'utf8')
+    .replace(/^import .*$/m, '')
+    .replace('export function setupHomeNavigation', 'function setupHomeNavigation');
+  return ts.transpileModule(`${versionsSrc}\n${navSrc}`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText + '\nsetupHomeNavigation();';
+};
+
 test('version picker works by keyboard and pointer and stays inside mobile and desktop viewports', async ({page}) => {
-  const navScript = ts.transpileModule(
-    readFileSync('src/lib/home-navigation.ts', 'utf8').replace('export function setupHomeNavigation', 'function setupHomeNavigation'),
-    { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
-  ).outputText + '\nsetupHomeNavigation();';
+  const navScript = compileNavScript();
 
   await page.setContent(`<!doctype html><html lang="en" data-theme="light"><head><title>Version picker fixture</title></head><body>
     <header class="site-header"><a class="skip-link" href="#main-content">Skip to content</a><div class="header-inner"><a class="brand-lockup" href="/">Apache Magpie</a><nav class="site-navigation" aria-label="Main navigation"><details class="home-navigation"><summary><span>Sections</span></summary><nav aria-label="On this page"><a href="#overview">Overview</a></nav></details></nav></div></header>
@@ -679,4 +686,72 @@ test('version picker works by keyboard and pointer and stays inside mobile and d
   await summary.click();
   await dropdown.evaluate(el => { el.style.width = '500px'; el.style.maxWidth = 'none'; });
   expect((await page.evaluate(measureLayout)).join('\n')).toContain('outside viewport');
+});
+
+test('frozen version page reveals and populates selector from /versions.json with home-page fallback', async ({page}) => {
+  const css = ['src/styles/spacing.css','src/styles/redesign.css'].map(f => readFileSync(f, 'utf8')).join('\n');
+  const navScript = compileNavScript();
+  const frozenHtml = `<!doctype html><html lang="en" data-theme="light"><head><title>Frozen 0.9.0 page</title><style>${css}</style></head><body>
+    <header class="site-header"><a class="skip-link" href="#main-content">Skip to content</a><div class="header-inner"><a class="brand-lockup" href="/0.9.0/">Apache Magpie</a></div></header>
+    <div class="version-bar" hidden role="region" aria-label="Documentation version" data-current-version="0.9.0" data-site-base="/0.9.0/">
+      <div class="container version-bar-inner">
+        <details class="version-picker">
+          <summary class="button button-small button-secondary"><span>Version 0.9.0</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <nav aria-label="Available versions"></nav>
+        </details>
+      </div>
+    </div>
+    <main id="main-content" class="container"><h1>Modes</h1></main>
+    <script>${navScript}</script>
+  </body></html>`;
+
+  await page.route('https://magpie.local/**', async route => {
+    const req = route.request();
+    const pathname = new URL(req.url()).pathname;
+    if (pathname === '/0.9.0/docs/modes/') {
+      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: frozenHtml });
+    }
+    if (pathname === '/versions.json') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          latest: '1.0.0',
+          versions: [
+            { version: '1.0.0', label: '1.0.0 (latest)', homeHref: '/', isLatest: true },
+            { version: '0.9.1', label: '0.9.1', homeHref: '/0.9.1/', isLatest: false },
+          ],
+        }),
+      });
+    }
+    if (pathname === '/docs/modes/' && req.method() === 'HEAD') {
+      return route.fulfill({ status: 200, body: '' });
+    }
+    return route.fulfill({ status: 404, body: '' });
+  });
+
+  await page.goto('https://magpie.local/0.9.0/docs/modes/');
+  const bar = page.locator('.version-bar');
+  const summary = page.locator('.version-picker summary');
+  await expect(bar).toBeVisible();
+  await expect(summary).toContainText('Version 0.9.0');
+
+  await summary.click();
+  const links = page.locator('.version-picker nav a');
+  await expect(links).toHaveCount(3);
+  await expect(links.nth(0)).toHaveText('1.0.0 (latest)');
+  await expect(links.nth(0)).toHaveAttribute('href', '/docs/modes/');
+  await expect(links.nth(1)).toHaveText('0.9.1');
+  await expect(links.nth(1)).toHaveAttribute('href', '/0.9.1/');
+  await expect(links.nth(2)).toHaveText('0.9.0');
+  await expect(links.nth(2)).toHaveAttribute('href', '/0.9.0/docs/modes/');
+  await expect(links.nth(2)).toHaveAttribute('aria-current', 'page');
+
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({width, height:900});
+    expect(await page.evaluate(measureLayout)).toEqual([]);
+    expect(await page.evaluate(measureDesign)).toEqual([]);
+    const axe = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+    expect(axe.violations).toEqual([]);
+  }
 });

@@ -1,3 +1,102 @@
+import { versionSelectorOptions } from "../../scripts/versions.mjs";
+
+type RootVersionEntry = {
+  version: string;
+  label?: string;
+  homeHref?: string;
+  isLatest?: boolean;
+};
+
+type RootVersionsPayload = {
+  latest?: string | null;
+  versions?: RootVersionEntry[];
+};
+
+function relativePagePath(pathname: string, siteBase: string): string {
+  const normalizedBase = siteBase.endsWith('/') ? siteBase : `${siteBase}/`;
+  let rel = pathname;
+  if (rel.startsWith(normalizedBase)) {
+    rel = rel.slice(normalizedBase.length);
+  } else {
+    const trimmedBase = normalizedBase.replace(/\/$/, '');
+    if (trimmedBase && rel === trimmedBase) rel = '';
+  }
+  rel = rel.replace(/^\/+/, '');
+  if (!rel || rel === 'index.html') return '';
+  return rel;
+}
+
+async function resolveTargetHref(link: HTMLAnchorElement, candidateHref: string, homeHref: string) {
+  try {
+    const response = await fetch(candidateHref, { method: 'HEAD' });
+    if (response.ok) link.href = candidateHref;
+    else link.href = homeHref;
+  } catch {
+    link.href = homeHref;
+  }
+}
+
+async function syncVersionBar() {
+  const bar = document.querySelector<HTMLElement>('.version-bar[data-current-version]');
+  const nav = bar?.querySelector<HTMLElement>('.version-picker nav');
+  const labelSpan = bar?.querySelector<HTMLElement>('.version-picker summary > span');
+  if (!bar || !nav) return;
+
+  const currentVersion = bar.dataset.currentVersion || '';
+  const siteBase = bar.dataset.siteBase || '/';
+  const ssrLinks = new Map<string, string>();
+  for (const anchor of nav.querySelectorAll<HTMLAnchorElement>('a[data-version-target]')) {
+    const target = anchor.dataset.versionTarget;
+    const href = anchor.getAttribute('href');
+    if (target && href) ssrLinks.set(target, href);
+  }
+
+  let payload: RootVersionsPayload;
+  try {
+    const response = await fetch('/versions.json');
+    if (!response.ok) return;
+    payload = (await response.json()) as RootVersionsPayload;
+  } catch {
+    return;
+  }
+
+  const options = versionSelectorOptions({
+    versions: (payload.versions ?? []).map(entry => ({ version: entry.version })),
+    latest: payload.latest ?? null,
+    currentVersion,
+  });
+  if (options.length < 2) {
+    bar.hidden = true;
+    return;
+  }
+
+  if (labelSpan && currentVersion) labelSpan.textContent = `Version ${currentVersion}`;
+  const pageRel = relativePagePath(window.location.pathname, siteBase);
+  const pending: Promise<void>[] = [];
+  const nextLinks = options.map(option => {
+    const link = document.createElement('a');
+    link.textContent = option.label;
+    link.setAttribute('data-version-target', option.version);
+    if (option.isCurrent) {
+      link.setAttribute('aria-current', 'page');
+      link.href = window.location.pathname;
+    } else if (ssrLinks.has(option.version)) {
+      link.href = ssrLinks.get(option.version)!;
+    } else {
+      link.href = option.homeHref;
+      if (pageRel) {
+        const candidateHref = `${option.homeHref.replace(/\/$/, '')}/${pageRel}`;
+        pending.push(resolveTargetHref(link, candidateHref, option.homeHref));
+      }
+    }
+    return link;
+  });
+
+  nav.replaceChildren(...nextLinks);
+  bar.hidden = false;
+  if (pending.length) await Promise.all(pending);
+}
+
 export function setupHomeNavigation() {
   const copyStatus = document.createElement('div');
   copyStatus.className = 'copy-link-status';
@@ -43,4 +142,5 @@ export function setupHomeNavigation() {
       }
     });
   }
+  void syncVersionBar();
 }
