@@ -282,6 +282,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         env:
           MAGPIE_DOCS_REPO: https://github.com/apache/magpie.git
+          GH_REPO: ${{ github.repository }}
           ASTRO_TELEMETRY_DISABLED: "1"
         run: |
           LATEST=$(node -e "console.log(JSON.parse(require('fs').readFileSync('src/data/versions.json','utf8')).latest || '')")
@@ -290,8 +291,15 @@ jobs:
             CARRY_DIR="${RUNNER_TEMP:-/tmp}/magpie-live-publish"
             rm -rf "${CARRY_DIR}"
             CARRY_ARG=""
-            if git clone --depth 1 --branch publish --config credential.helper= "https://github.com/${GITHUB_REPOSITORY}.git" "${CARRY_DIR}" 2>/dev/null; then
+            if git ls-remote --exit-code --heads --config credential.helper= "https://github.com/${GH_REPO}.git" publish >/dev/null; then
+              git clone --depth 1 --branch publish --config credential.helper= "https://github.com/${GH_REPO}.git" "${CARRY_DIR}"
               CARRY_ARG="--carry-from=${CARRY_DIR}"
+            else
+              rc=$?
+              if [ "${rc}" -ne 2 ]; then
+                echo "::error::Failed to query remote publish branch (exit ${rc}); refusing to rebuild frozen versions."
+                exit "${rc}"
+              fi
             fi
             node scripts/build-versions.mjs --out=dist ${CARRY_ARG}
           else

@@ -23,6 +23,8 @@ export function resolveTarget(value, route, names, base = '/') {
   if (url.origin !== origin) return null;
   let pathname = decodeURIComponent(url.pathname);
   if (basePrefix) {
+    // Frozen subpath pages intentionally fetch the shared catalog at the site root.
+    if (value === '/versions.json') return null;
     if (pathname === basePrefix || pathname.startsWith(`${basePrefix}/`)) {
       pathname = pathname.slice(basePrefix.length) || '/';
     } else if (/^\/(?!\/)/.test(value)) {

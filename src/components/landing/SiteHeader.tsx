@@ -34,8 +34,15 @@ export function SiteHeader({ search = false, currentPath = "", homepage = false 
         </div>
       </div>
     )}
-    {!IS_DEV_SITE && VERSION_OPTIONS.length > 1 && (
-      <div className="version-bar" role="region" aria-label="Documentation version">
+    {!IS_DEV_SITE && (SITE_VERSION || VERSION_OPTIONS.length > 1) && (
+      <div
+        className="version-bar"
+        hidden={VERSION_OPTIONS.length < 2}
+        role="region"
+        aria-label="Documentation version"
+        data-current-version={currentVersion}
+        data-site-base={withBase("/")}
+      >
         <div className="container version-bar-inner">
           <details className="version-picker">
             <summary className="button button-small button-secondary">

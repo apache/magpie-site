@@ -169,21 +169,22 @@ test('frontmatter checker requires the source block in the page and at the top o
 
 test('build checker rejects root-relative links missing base prefix on versioned subpath builds', async () => {
   const valid = new Map([
-    ['index.html', page('<a href="/0.9.0/docs">Docs</a><a href="https://magpie.apache.org">Live</a><img src="/0.9.0/bird.svg" alt="Bird">')],
+    ['index.html', page('<a href="/0.9.0/docs">Docs</a><a href="https://magpie.apache.org">Live</a><img src="/0.9.0/bird.svg" alt="Bird"><script>fetch("/versions.json")</script>')],
     ['docs/index.html', page('<a href="/0.9.0/">Home</a><a href="/docs" data-version-target="1.0.0">Latest</a>')],
     ['bird.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>'],
   ]);
   // In a subpath build without allowVersionTargets, the unprefixed version-selector target must fail;
-  // with allowVersionTargets: true, only unprefixed normal links/assets fail.
+  // with allowVersionTargets: true, only unprefixed normal links/assets fail (while root /versions.json is permitted).
   assert.deepEqual((await auditBuild(valid, ['bird.svg'], { base: '/0.9.0/', allowVersionTargets: true })).errors, []);
   const unprefixed = new Map([
-    ['index.html', page('<a href="/docs">Docs</a><img src="/bird.svg" alt="Bird">')],
+    ['index.html', page('<a href="/docs">Docs</a><img src="/bird.svg" alt="Bird"><script>fetch("/other.json")</script>')],
     ['docs/index.html', page('<a href="/0.9.0/">Home</a>')],
     ['bird.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>'],
   ]);
   const errors = (await auditBuild(unprefixed, ['bird.svg'], { base: '/0.9.0/' })).errors.join('\n');
   assert.match(errors, /missing base prefix \/0\.9\.0: \/docs/);
   assert.match(errors, /missing base prefix \/0\.9\.0: \/bird\.svg/);
+  assert.match(errors, /missing base prefix \/0\.9\.0: \/other\.json/);
 });
 
 test('dev build checker validates headers, robots.txt, canonical, og:url and channel banner', () => {

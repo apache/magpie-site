@@ -32,7 +32,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkBuilt } from "./quality/check-built.mjs";
-import { STABLE_SITE_URL } from "./versions.mjs";
+import { STABLE_SITE_URL, versionsPayload } from "./versions.mjs";
 
 function walkHtml(dir, prefix = "", out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -106,8 +106,10 @@ export function finalizeSubpathDir(subDir, version) {
     );
     writeFileSync(htaccess, content);
   }
-  const robots = join(subDir, "robots.txt");
-  if (existsSync(robots)) rmSync(robots);
+  for (const name of ["robots.txt", "versions.json"]) {
+    const rootOnly = join(subDir, name);
+    if (existsSync(rootOnly)) rmSync(rootOnly);
+  }
   for (const rel of walkHtml(subDir)) {
     const full = join(subDir, rel);
     const html = readFileSync(full, "utf8");
@@ -199,6 +201,7 @@ export async function buildVersions({
     builtCount += 1;
   }
 
+  writeFileSync(join(outDir, "versions.json"), `${JSON.stringify(versionsPayload(config), null, 2)}\n`);
   const rewritten = linkVersionSelectors(outDir, config, { skipVersions: frozenVersions });
   console.log(
     `✓ Assembled ${targets.length} version path(s) (${builtCount} built, ${frozenVersions.size} carried forward) into ${outDir} (updated version links in ${rewritten} page(s))`,

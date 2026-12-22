@@ -45,7 +45,7 @@ export const HARNESS_PACKAGES = ['@playwright/test', 'playwright', 'playwright-c
 // Outputs that no page renders, read by crawlers and agents. A change to them
 // alone runs the tests without route tags, which is where any check of them
 // belongs, but no route's tests.
-const METADATA = /^(?:sitemap-[^/]+\.xml|robots\.txt|llms(?:-full)?\.txt)$/;
+const METADATA = /^(?:sitemap-[^/]+\.xml|robots\.txt|llms(?:-full)?\.txt|versions\.json)$/;
 // Written by the build's audit, with a token that differs on every build.
 const IGNORED = new Set(['quality-routes.json']);
 const TEXT = /\.(?:html|css|js|mjs|json|xml|txt|svg|webmanifest)$|(?:^|\/)\.htaccess$/;

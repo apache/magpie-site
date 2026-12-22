@@ -113,6 +113,8 @@ export function latestPatchPerLine(entries = []) {
  * Build the version selector options for a versioned site page.
  * Lists the latest patch of each minor line (plus the current version if it
  * is an older patch). Returns [] when fewer than two versions would appear.
+ *
+ * @param {{ versions?: { version: string; date?: string | null }[]; latest?: string | null; currentVersion?: string }} [options]
  */
 export function versionSelectorOptions({
   versions = [],
@@ -145,6 +147,44 @@ export function versionSelectorOptions({
 }
 
 /**
+ * Build the root `/versions.json` catalog shared across `/` and frozen `/X.Y.Z/` subpaths.
+ * Lists the latest patch of each minor line; each page merges `currentVersion` client-side
+ * so outdated patches (e.g. viewing `/0.9.0/` after `0.9.1` ships) still offer an upgrade link.
+ */
+export function versionsPayload(config) {
+  const latest = config?.latest ?? null;
+  const picks = latestPatchPerLine(config?.versions ?? []);
+  return {
+    latest,
+    versions: picks.map((entry) => {
+      const isLatest = Boolean(latest && entry.version === latest);
+      return {
+        version: entry.version,
+        label: isLatest ? `${entry.version} (latest)` : entry.version,
+        homeHref: isLatest ? "/" : `/${entry.version}/`,
+        isLatest,
+      };
+    }),
+  };
+}
+
+/**
+ * Derive the release install branches (`stable`, `vX`, `vX-Y`) and exact tag
+ * from a released `X.Y.Z` version string.
+ */
+export function releaseBranchRefs(version) {
+  const parsed = parseSemver(version);
+  if (!parsed) return null;
+  const [major, minor] = parsed;
+  return {
+    stable: "stable",
+    major: `v${major}`,
+    minor: `v${major}-${minor}`,
+    tag: version,
+  };
+}
+
+/**
  * Resolve the release displayed on /downloads from versions.json.
  */
 export function stableDownloadRelease(config) {
@@ -165,54 +205,54 @@ export function stableDownloadRelease(config) {
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const HARNESS_PINNERS = {
-  // Claude Code: `apache/magpie@<tag>` (per apache/magpie docs/setup/marketplace-install.md).
+  // Claude Code: `apache/magpie@<ref>` (per apache/magpie docs/setup/marketplace-install.md).
   claude: {
-    replace: (command, tag) =>
+    replace: (command, ref) =>
       command.replace(
         /^(\/plugin marketplace add )apache\/magpie(?:@[^\s]+)?/m,
-        `$1${tag ? `apache/magpie@${tag}` : "apache/magpie"}`,
+        `$1${ref ? `apache/magpie@${ref}` : "apache/magpie"}`,
       ),
-    verifyPinned: (command, tag) =>
-      new RegExp(`^/plugin marketplace add apache/magpie@${escapeRegExp(tag)}(?:\\s|$)`, "m").test(command),
+    verifyPinned: (command, ref) =>
+      new RegExp(`^/plugin marketplace add apache/magpie@${escapeRegExp(ref)}(?:\\s|$)`, "m").test(command),
   },
-  // OpenAI Codex CLI: `--ref <tag>` (per codex-rs/cli/src/marketplace_cmd.rs in openai/codex).
+  // OpenAI Codex CLI: `--ref <ref>` (per codex-rs/cli/src/marketplace_cmd.rs in openai/codex).
   codex: {
-    replace: (command, tag) =>
+    replace: (command, ref) =>
       command.replace(
         /^(codex plugin marketplace add apache\/magpie)(?: --ref [^\s]+)?/m,
-        `$1${tag ? ` --ref ${tag}` : ""}`,
+        `$1${ref ? ` --ref ${ref}` : ""}`,
       ),
-    verifyPinned: (command, tag) =>
-      new RegExp(`^codex plugin marketplace add apache/magpie --ref ${escapeRegExp(tag)}(?:\\s|$)`, "m").test(command),
+    verifyPinned: (command, ref) =>
+      new RegExp(`^codex plugin marketplace add apache/magpie --ref ${escapeRegExp(ref)}(?:\\s|$)`, "m").test(command),
   },
   // VS Code / GitHub Copilot: `owner/repo#<ref>` GitHub marketplace shorthand
   // (per https://code.visualstudio.com/docs/agents/reference/agent-plugin-reference#_marketplace-source-formats).
   copilot: {
-    replace: (command, tag) =>
+    replace: (command, ref) =>
       command.replace(
         /^(?:https:\/\/github\.com\/)?apache\/magpie(?:#[^\s]+)?$/m,
-        tag ? `apache/magpie#${tag}` : "https://github.com/apache/magpie",
+        ref ? `apache/magpie#${ref}` : "https://github.com/apache/magpie",
       ),
-    verifyPinned: (command, tag) =>
-      new RegExp(`^apache/magpie#${escapeRegExp(tag)}$`, "m").test(command),
+    verifyPinned: (command, ref) =>
+      new RegExp(`^apache/magpie#${escapeRegExp(ref)}$`, "m").test(command),
   },
-  // Antigravity and Cursor install flows read from the repository URL without a tag ref.
+  // Antigravity and Cursor install flows read from the repository URL without a branch ref.
   antigravity: { replace: (command) => command },
   cursor: { replace: (command) => command },
 };
 
 /**
- * Pin or unpin an agent harness install command according to release tag.
- * Throws if a tag-capable harness command cannot be pinned for a release build.
+ * Pin or unpin an agent harness install command to a git ref (e.g. `stable`).
+ * Throws if a ref-capable harness command cannot be pinned for a release build.
  */
-export function pinInstallCommands(harnessId, command, releaseTag) {
+export function pinInstallCommands(harnessId, command, releaseRef) {
   if (!command) return command;
   const pinner = HARNESS_PINNERS[harnessId];
   if (!pinner) return command;
-  const next = pinner.replace(command, releaseTag);
-  if (releaseTag && pinner.verifyPinned && !pinner.verifyPinned(next, releaseTag)) {
+  const next = pinner.replace(command, releaseRef);
+  if (releaseRef && pinner.verifyPinned && !pinner.verifyPinned(next, releaseRef)) {
     throw new Error(
-      `Failed to pin ${harnessId} install command to release tag ${releaseTag}; synced command format may have changed.`,
+      `Failed to pin ${harnessId} install command to release ref ${releaseRef}; synced command format may have changed.`,
     );
   }
   return next;

@@ -7,9 +7,11 @@ import '../styles/start.css';
 import { IS_DEV_SITE, SITE_VERSION } from '../lib/channel';
 import { siteEditUrl } from '../lib/site';
 import { withBase } from '../lib/utils';
-import { pinInstallCommands } from '../../scripts/versions.mjs';
+import { pinInstallCommands, releaseBranchRefs } from '../../scripts/versions.mjs';
 
-const releaseTag = !IS_DEV_SITE && SITE_VERSION ? SITE_VERSION : '';
+const releaseVersion = !IS_DEV_SITE && SITE_VERSION ? SITE_VERSION : '';
+const refs = releaseBranchRefs(releaseVersion);
+const installRef = refs ? refs.stable : '';
 
 // Keep executable examples tied to the synced framework instructions.
 const install = await getEntry('docs', 'setup/marketplace-install');
@@ -20,15 +22,14 @@ const commandFor = (heading: string) => {
   if (!command) throw new Error(`Missing upstream installation commands for ${heading}`);
   return command;
 };
-const pinnedDetail = (rest: string) => (releaseTag ? `Pinned to Apache Magpie ${releaseTag}. ${rest}` : rest);
 const agents: InstallOption[] = [
   {
     id: 'claude',
     name: 'Claude Code',
     where: 'Run these commands inside Claude Code to add the marketplace, the setup tools, and PR review workflows.',
-    commands: pinInstallCommands('claude', commandFor('Claude Code'), releaseTag),
-    detail: releaseTag
-      ? `Pinned to Apache Magpie ${releaseTag}. In /plugin, open Marketplaces → apache-magpie to inspect your installed plugins.`
+    commands: pinInstallCommands('claude', commandFor('Claude Code'), installRef),
+    detail: refs
+      ? `Follows the ${refs.stable} branch (currently Apache Magpie ${refs.tag}). Alternatives: @${refs.major} (major line), @${refs.minor} (minor line), or @${refs.tag} (exact release). In /plugin, open Marketplaces → apache-magpie to inspect your installed plugins.`
       : 'In /plugin, open Marketplaces → apache-magpie and enable auto-update to keep your plugins current.',
     verify: 'Check the Installed tab in /plugin to confirm they are available.',
     guide: '/docs/setup/marketplace-install#claude-code',
@@ -37,8 +38,10 @@ const agents: InstallOption[] = [
     id: 'codex',
     name: 'Codex CLI',
     where: 'With the Codex CLI installed, run these commands in your terminal.',
-    commands: pinInstallCommands('codex', commandFor('OpenAI Codex CLI'), releaseTag),
-    detail: pinnedDetail('This installs the setup, vetted-ops, and utility plugins. You can ask Magpie to add the workflows you need next.'),
+    commands: pinInstallCommands('codex', commandFor('OpenAI Codex CLI'), installRef),
+    detail: refs
+      ? `Follows the ${refs.stable} branch (currently Apache Magpie ${refs.tag}). Alternatives: --ref ${refs.major} (major line), --ref ${refs.minor} (minor line), or --ref ${refs.tag} (exact release). Installs the setup, vetted-ops, and utility plugins.`
+      : 'This installs the setup, vetted-ops, and utility plugins. You can ask Magpie to add the workflows you need next.',
     verify: 'Run codex plugin list to check the installation.',
     guide: '/docs/setup/marketplace-install#openai-codex-cli',
   },
@@ -46,9 +49,9 @@ const agents: InstallOption[] = [
     id: 'antigravity',
     name: 'Antigravity',
     where: 'With the Antigravity CLI installed, run this command in your terminal.',
-    commands: pinInstallCommands('antigravity', commandFor('Google Antigravity'), releaseTag),
-    detail: releaseTag
-      ? `Does not pin a release tag: installing from the GitHub URL tracks main rather than ${releaseTag}. To install ${releaseTag}, clone that tag locally first and run agy plugin install on the checkout. Magpie is installed as one plugin with every skill; plugins installed in the Antigravity App sync to the CLI.`
+    commands: pinInstallCommands('antigravity', commandFor('Google Antigravity'), installRef),
+    detail: refs
+      ? `Does not take a branch ref: agy plugin install from this URL tracks main rather than ${refs.stable} (${refs.major}, ${refs.minor}, or ${refs.tag}). To follow a release ref, use the portable setup snapshot or clone that ref locally first and run agy plugin install on the checkout. Magpie is installed as one plugin with every skill; plugins installed in the Antigravity App sync to the CLI.`
       : 'Magpie is installed as one plugin with every skill; plugins installed in the Antigravity App sync to the CLI.',
     verify: 'Run agy plugin list to check the installation.',
     guide: '/docs/setup/marketplace-install#google-antigravity',
@@ -57,9 +60,9 @@ const agents: InstallOption[] = [
     id: 'cursor',
     name: 'Cursor',
     where: 'Open Customize → Plugins/Skills in Cursor and add Magpie from this repository.',
-    commands: pinInstallCommands('cursor', 'https://github.com/apache/magpie', releaseTag),
-    detail: releaseTag
-      ? `Does not pin a release tag: Cursor’s plugin install flow tracks main rather than ${releaseTag}. Cursor reads the plugin package from the repository. Follow the install prompts in your editor.`
+    commands: pinInstallCommands('cursor', 'https://github.com/apache/magpie', installRef),
+    detail: refs
+      ? `Does not take a branch ref: Cursor’s plugin install UI tracks main rather than ${refs.stable} (${refs.major}, ${refs.minor}, or ${refs.tag}). Use the portable setup snapshot to follow a release ref, or follow Cursor’s install prompts for main.`
       : 'Cursor reads the plugin package from the repository. Follow the install prompts in your editor.',
     verify: 'Then open your project and continue with the setup request below.',
     guide: '/docs/setup/marketplace-install#cursor',
@@ -67,11 +70,13 @@ const agents: InstallOption[] = [
   {
     id: 'copilot',
     name: 'VS Code / GitHub Copilot',
-    where: releaseTag
-      ? 'In VS Code’s agent plugin installation or marketplace flow, add this pinned repository reference.'
+    where: refs
+      ? 'In VS Code’s agent plugin installation or marketplace flow, add this repository reference.'
       : 'In VS Code’s agent plugin installation flow, add this repository.',
-    commands: pinInstallCommands('copilot', commandFor('VS Code / GitHub Copilot'), releaseTag),
-    detail: pinnedDetail('VS Code loads Magpie as an agent plugin package. You can also add apache/magpie as a marketplace and select individual workflow families.'),
+    commands: pinInstallCommands('copilot', commandFor('VS Code / GitHub Copilot'), installRef),
+    detail: refs
+      ? `Follows the ${refs.stable} branch (currently Apache Magpie ${refs.tag}). Alternatives: apache/magpie#${refs.major} (major line), apache/magpie#${refs.minor} (minor line), or apache/magpie#${refs.tag} (exact release). VS Code loads Magpie from the repository marketplace.`
+      : 'VS Code loads Magpie as an agent plugin package. You can also add apache/magpie as a marketplace and select individual workflow families.',
     verify: 'Then open your project and continue with the setup request below.',
     guide: '/docs/setup/marketplace-install#vs-code--github-copilot',
   },
