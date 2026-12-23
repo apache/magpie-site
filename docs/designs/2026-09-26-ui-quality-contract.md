@@ -73,7 +73,8 @@ the dev watcher excludes `.builds/`. Tests also reject hydration errors caught
 and logged by Astro, failed script requests and uncaught browser errors.
 
 Build integrity checks all HTML, including redirects: raw nesting/closing tags,
-duplicate IDs/attributes, accessible form/image structure, one page title/H1/main,
+input patterns that browsers cannot compile, duplicate IDs/attributes,
+accessible form/image structure, one page title/H1/main,
 skip destination, ID references, local URLs/assets and fragments. A breadth-first
 walk from `/` must reach every non-redirect public page except the conventional
 404. Disconnected cycles fail even if their pages link to each other.

@@ -47,8 +47,13 @@ for (const [name, body, pattern] of [
   ['unlabelled control','<input type="text">', /input-missing-label/],
   ['unclosed HTML','<aside>Open', /close-order/],
   ['unrendered Mermaid diagram','<pre class="astro-code" data-language="mermaid"><code>flowchart TD</code></pre>', /mermaid diagram shown as source/],
+  // Valid with the u flag, but browsers compile the attribute with v.
+  ['invalid input pattern','<label for="handle">Handle</label><input id="handle" pattern="[a-z-]+">', /invalid pattern/],
 ]) test('build checker rejects ' + name, async () => {
   assert.match((await auditBuild(tree(body))).errors.join('\n'), pattern);
+});
+test('build checker accepts an input pattern with an escaped hyphen', async () => {
+  assert.deepEqual((await auditBuild(tree('<label for="handle">Handle</label><input id="handle" pattern="[a-z\\-]+">'))).errors, []);
 });
 test('route checker rejects a disconnected cycle, even with mutual inbound links', async () => {
   const input = tree('');
