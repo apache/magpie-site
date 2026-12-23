@@ -38,6 +38,12 @@ export async function auditBuild(tree, publicNames = []) {
     if ($('pre[data-language="mermaid"], pre > code.language-mermaid').length) errors.push(`${file}: mermaid diagram shown as source, not rendered`);
     const report = await validator.validateString(html, file);
     for (const result of report.results) for (const message of result.messages) errors.push(`${file}:${message.line}: ${message.ruleId}: ${message.message}`);
+    // Browsers compile pattern with the v flag; one that does not compile logs
+    // a SyntaxError and leaves the field unvalidated.
+    $('input[pattern]').each((_, node) => {
+      try { new RegExp(node.attribs.pattern, 'v'); }
+      catch (error) { errors.push(`${file}: invalid pattern: ${error.message}`); }
+    });
     if (!redirect) {
       for (const [selector, count] of [['html[lang]', 1], ['head > title', 1], ['main', 1], ['h1', 1]]) {
         if ($(selector).length !== count) errors.push(`${file}: expected ${count} ${selector}, got ${$(selector).length}`);
