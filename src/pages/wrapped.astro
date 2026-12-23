@@ -142,6 +142,13 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
             </svg>
             <span>Save image</span>
           </button>
+          <button id="wrapped-copy" class="button button-secondary wrapped-action-btn" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="8" width="14" height="14" rx="2" />
+              <path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2" />
+            </svg>
+            <span aria-live="polite">Copy image to share</span>
+          </button>
           <a
             id="wrapped-share-linkedin"
             class="wrapped-share-link"
@@ -618,9 +625,8 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
     .wrapped-actions {
       position: relative;
       z-index: 1;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
       gap: 10px;
       margin: 0;
     }
@@ -679,13 +685,7 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
       }
 
       .wrapped-actions {
-        flex-direction: column;
-        align-items: stretch;
-      }
-
-      .wrapped-action-btn,
-      .wrapped-share-link {
-        width: 100%;
+        grid-template-columns: 1fr;
       }
 
       .wrapped-bird {
@@ -742,10 +742,11 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
     const titleEl = document.querySelector<HTMLElement>("#wrapped-title");
     const githubLink = document.querySelector<HTMLAnchorElement>("#wrapped-github");
     const saveButton = document.querySelector<HTMLButtonElement>("#wrapped-save");
+    const copyButton = document.querySelector<HTMLButtonElement>("#wrapped-copy");
     const linkedinLink = document.querySelector<HTMLAnchorElement>("#wrapped-share-linkedin");
     const xLink = document.querySelector<HTMLAnchorElement>("#wrapped-share-x");
 
-    let currentWrapped: {
+    type WrappedCard = {
       login: string;
       name: string;
       avatar: string;
@@ -753,7 +754,8 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
       merged: number;
       reviews: number;
       title: string;
-    } | null = null;
+    };
+    let currentWrapped: WrappedCard | null = null;
 
     function getInitials(name: string, login: string): string {
       return (
@@ -768,8 +770,8 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
       );
     }
 
-    saveButton?.addEventListener("click", async () => {
-      if (!currentWrapped || !status) return;
+    // Draws the card as the image that both Save and Copy use.
+    async function renderCard(card: WrappedCard): Promise<HTMLCanvasElement> {
       const styles = getComputedStyle(document.documentElement);
       const surface = styles.getPropertyValue("--surface").trim() || "#ffffff";
       const paper = styles.getPropertyValue("--paper").trim() || "#f6f8fa";
@@ -784,7 +786,7 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d");
-      if (!ctx) return;
+      if (!ctx) throw new Error("Canvas is not available");
 
       ctx.fillStyle = paper;
       ctx.fillRect(0, 0, width, height);
@@ -837,7 +839,7 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
       ctx.fillText("Magpie", 194, 176);
 
       // Year badge pill
-      const yearLabel = String(currentWrapped.year);
+      const yearLabel = String(card.year);
       ctx.font = "700 22px system-ui, -apple-system, sans-serif";
       const badgeW = 96;
       const badgeH = 40;
@@ -890,13 +892,13 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
       const avatarY = 230;
       const avatarSize = 112;
       let drewAvatar = false;
-      if (currentWrapped.avatar) {
+      if (card.avatar) {
         try {
           const img = new Image();
           await new Promise<void>((resolve, reject) => {
             img.onload = () => resolve();
             img.onerror = () => reject(new Error("avatar load failed"));
-            img.src = currentWrapped!.avatar;
+            img.src = card.avatar;
           });
           ctx.save();
           ctx.beginPath();
@@ -917,7 +919,7 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
         ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
-        const initials = getInitials(currentWrapped.name, currentWrapped.login);
+        const initials = getInitials(card.name, card.login);
         ctx.fillStyle = ink;
         ctx.font = "700 40px system-ui, -apple-system, sans-serif";
         ctx.textAlign = "center";
@@ -935,10 +937,10 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
       // Name & handle
       ctx.fillStyle = ink;
       ctx.font = "700 44px system-ui, -apple-system, sans-serif";
-      ctx.fillText(currentWrapped.name, 268, 282, width - 396);
+      ctx.fillText(card.name, 268, 282, width - 396);
       ctx.fillStyle = muted;
       ctx.font = "500 28px system-ui, -apple-system, sans-serif";
-      ctx.fillText(`@${currentWrapped.login}`, 268, 326, width - 396);
+      ctx.fillText(`@${card.login}`, 268, 326, width - 396);
 
       // Kicker & title
       ctx.fillStyle = muted;
@@ -946,7 +948,7 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
       ctx.fillText("Your year in open source", 128, 438);
       ctx.fillStyle = blue;
       ctx.font = "700 58px system-ui, -apple-system, sans-serif";
-      ctx.fillText(currentWrapped.title, 128, 512, width - 256);
+      ctx.fillText(card.title, 128, 512, width - 256);
 
       // Stats divider lines
       ctx.strokeStyle = line;
@@ -959,8 +961,8 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
       ctx.stroke();
 
       const stats = [
-        { value: currentWrapped.merged, label: "PRs merged" },
-        { value: currentWrapped.reviews, label: "PRs reviewed" },
+        { value: card.merged, label: "PRs merged" },
+        { value: card.reviews, label: "PRs reviewed" },
       ];
       const colWidth = (width - 256) / 2;
       stats.forEach((stat, index) => {
@@ -981,9 +983,16 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
       ctx.font = "500 24px system-ui, -apple-system, sans-serif";
       ctx.fillText("magpie.apache.org/wrapped", 128, 922);
 
+      return canvas;
+    }
+
+    saveButton?.addEventListener("click", async () => {
+      if (!currentWrapped || !status) return;
+      const card = currentWrapped;
       try {
+        const canvas = await renderCard(card);
         const link = document.createElement("a");
-        link.download = `magpie-wrapped-${currentWrapped.login}-${currentWrapped.year}.png`;
+        link.download = `magpie-wrapped-${card.login}-${card.year}.png`;
         link.href = canvas.toDataURL("image/png");
         document.body.appendChild(link);
         link.click();
@@ -992,6 +1001,33 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
       } catch {
         status.textContent = "Could not export the image in this browser. Try taking a screenshot.";
       }
+    });
+
+    let copyReset: ReturnType<typeof setTimeout> | undefined;
+    copyButton?.addEventListener("click", async () => {
+      const label = copyButton.querySelector("span");
+      if (!currentWrapped || !label) return;
+      try {
+        // Hand over a promise: Safari allows the write only if it starts
+        // during the click, before the card has been drawn.
+        const image = renderCard(currentWrapped).then(
+          (canvas) =>
+            new Promise<Blob>((resolve, reject) => {
+              canvas.toBlob(
+                (blob) => (blob ? resolve(blob) : reject(new Error("PNG export failed"))),
+                "image/png",
+              );
+            }),
+        );
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": image })]);
+        label.textContent = "Copied, now paste it";
+      } catch {
+        label.textContent = "Use Save image instead";
+      }
+      clearTimeout(copyReset);
+      copyReset = setTimeout(() => {
+        label.textContent = "Copy image to share";
+      }, 2500);
     });
 
     const PYODIDE_INDEX_URL = "/pyodide/";
