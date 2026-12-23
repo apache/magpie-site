@@ -1,0 +1,1235 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { SiteHeader } from "../components/landing/SiteHeader";
+import { SiteFooter } from "../components/landing/SiteFooter";
+import BrandName from "../components/landing/BrandName";
+import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
+---
+
+<BaseLayout
+  title="Magpie Wrapped 2026 | Apache Magpie"
+  description="Your year contributing to Apache Magpie, wrapped."
+>
+  <SiteHeader currentPath="/wrapped" />
+  <main id="main-content" class="wrapped-page">
+    <section class="wrapped-hero">
+      <p class="eyebrow">A year of making open source better</p>
+      <h1>
+        Magpie <span>Wrapped</span>
+        <img
+          class="wrapped-hero-bird"
+          src="/brand/magpie-flying.svg"
+          width="54"
+          height="46"
+          alt=""
+          aria-hidden="true"
+        />
+        <small>2026</small>
+      </h1>
+      <p class="wrapped-lead">
+        Your contributions, reviews, and moments in the Magpie community. Enter
+        your GitHub handle to see your year.
+      </p>
+      <form
+        id="wrapped-form"
+        class="wrapped-form"
+        data-wrapped-data="/data/wrapped.json"
+        data-pyodide-assets="/pyodide/pyodide.js /pyodide/pyodide.asm.js /pyodide/pyodide.asm.wasm /pyodide/python_stdlib.zip /pyodide/pyodide-lock.json"
+      >
+        <label for="github-handle">GitHub handle</label>
+        <div class="wrapped-controls">
+          <span aria-hidden="true">@</span>
+          <input
+            id="github-handle"
+            name="handle"
+            autocomplete="username"
+            placeholder="your-handle"
+            required
+            maxlength="39"
+            pattern="[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?"
+            aria-describedby="wrapped-status"
+          />
+          <button id="wrapped-submit" class="button" type="submit">
+            Unwrap my year
+          </button>
+        </div>
+        <div id="wrapped-loading" class="wrapped-loading" hidden role="status" aria-live="polite">
+          <span class="wrapped-terminal" aria-hidden="true">
+            <span class="wrapped-terminal-prompt">&gt;</span>
+            <span class="wrapped-terminal-cursor"></span>
+          </span>
+          <span class="sr-only">Loading</span>
+        </div>
+        <p id="wrapped-status" class="wrapped-status" role="status" aria-live="polite">
+          Counts come from the latest snapshot of apache/magpie and apache/magpie-site.
+        </p>
+      </form>
+    </section>
+
+    <section id="wrapped-result" class="wrapped-result" hidden aria-live="polite">
+      <article class="wrapped-card">
+        <div class="wrapped-card-glow" aria-hidden="true"></div>
+        <div id="wrapped-bird-happy" class="wrapped-bird" aria-hidden="true">
+          <MagpieTakeoff />
+        </div>
+        <img
+          id="wrapped-bird-sad"
+          class="wrapped-bird wrapped-sad-bird"
+          src="/brand/magpie-sad.png"
+          width="134"
+          height="118"
+          alt="Sad magpie"
+          hidden
+        />
+        <div class="wrapped-card-top">
+          <span class="wrapped-brand">
+            <img class="wrapped-mark" src="/mark.svg" width="34" height="34" alt="" />
+            <span class="wrapped-brand-text">
+              <span class="wrapped-brand-apache">Apache</span>
+              <BrandName />
+            </span>
+          </span>
+          <span id="wrapped-year" class="wrapped-year-badge">2026</span>
+        </div>
+        <div class="wrapped-profile">
+          <img id="wrapped-avatar" width="72" height="72" alt="" hidden />
+          <div id="wrapped-avatar-initials" class="wrapped-avatar-initials" aria-hidden="true">M</div>
+          <div>
+            <h2 id="wrapped-name"></h2>
+            <p id="wrapped-login"></p>
+          </div>
+        </div>
+        <p id="wrapped-kicker" class="wrapped-kicker">Your year in open source</p>
+        <h3 id="wrapped-title">Magpie community member</h3>
+        <div id="wrapped-stats" class="wrapped-stats">
+          <div class="wrapped-stat">
+            <strong id="wrapped-merged">0</strong>
+            <span>PRs merged</span>
+          </div>
+          <div class="wrapped-stat">
+            <strong id="wrapped-reviews">0</strong>
+            <span>PRs reviewed</span>
+          </div>
+        </div>
+        <div id="wrapped-footer" class="wrapped-card-footer">
+          <p class="wrapped-note">Thanks for helping the community soar.</p>
+          <a id="wrapped-github" class="text-link" target="_blank" rel="noreferrer">
+            View GitHub profile
+          </a>
+        </div>
+        <div id="wrapped-contribute" class="wrapped-contribute" hidden>
+          <p>No 2026 contributions found yet in apache/magpie or apache/magpie-site. Your first PR or issue is a great place to start.</p>
+          <div class="wrapped-contribute-actions">
+            <a
+              class="button"
+              href="https://github.com/apache/magpie/issues"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Contribute now
+            </a>
+            <a id="wrapped-github-empty" class="text-link" target="_blank" rel="noreferrer">
+              View GitHub profile
+            </a>
+          </div>
+        </div>
+        <div id="wrapped-actions" class="wrapped-actions" aria-label="Save or share your Magpie Wrapped card">
+          <button id="wrapped-save" class="button wrapped-action-btn" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Save image</span>
+          </button>
+          <a
+            id="wrapped-share-linkedin"
+            class="wrapped-share-link"
+            href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fmagpie.apache.org%2Fwrapped"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+            </svg>
+            <span>Share on LinkedIn</span>
+          </a>
+          <a
+            id="wrapped-share-x"
+            class="wrapped-share-link"
+            href="https://x.com/intent/tweet?text=Check%20out%20my%20Apache%20Magpie%20Wrapped!&url=https%3A%2F%2Fmagpie.apache.org%2Fwrapped"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+            </svg>
+            <span>Share on X</span>
+          </a>
+        </div>
+      </article>
+    </section>
+  </main>
+  <SiteFooter />
+
+  <style>
+    .wrapped-page {
+      min-height: calc(100vh - var(--header-height));
+      padding: var(--section-padding) var(--page-gutter);
+      background:
+        radial-gradient(
+          ellipse at 80% 5%,
+          color-mix(in srgb, var(--blue) 8%, transparent),
+          transparent 42%
+        ),
+        var(--paper);
+    }
+
+    .wrapped-hero {
+      max-width: 760px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .wrapped-hero h1 {
+      margin: 18px 0;
+      line-height: 1.15;
+    }
+
+    .wrapped-hero h1 span {
+      color: var(--blue);
+    }
+
+    .wrapped-hero-bird {
+      display: inline-block;
+      width: 1.05em;
+      height: auto;
+      margin-left: 0.14em;
+      vertical-align: -0.08em;
+    }
+
+    .wrapped-hero h1 small {
+      display: block;
+      font-size: 0.45em;
+      letter-spacing: 0.18em;
+      margin-top: 8px;
+      color: var(--muted);
+    }
+
+    .wrapped-lead {
+      max-width: 570px;
+      margin: 24px auto;
+      color: var(--muted);
+      font-size: var(--text-lead);
+      line-height: 1.55;
+    }
+
+    .wrapped-form {
+      max-width: 580px;
+      margin: 40px auto 0;
+      text-align: left;
+    }
+
+    .wrapped-form label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 9px;
+    }
+
+    .wrapped-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px;
+      border: 1px solid color-mix(in srgb, var(--line) 95%, transparent);
+      border-radius: calc(var(--radius-card) + 2px);
+      background: color-mix(in srgb, var(--surface) 92%, var(--paper));
+      box-shadow: 0 10px 30px color-mix(in srgb, #000000 18%, transparent);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .wrapped-controls:focus-within {
+      border-color: var(--blue);
+      box-shadow:
+        0 0 0 4px color-mix(in srgb, var(--blue) 16%, transparent),
+        0 10px 30px color-mix(in srgb, #000000 18%, transparent);
+    }
+
+    .wrapped-controls > span {
+      padding-left: 12px;
+      color: var(--muted);
+      font-size: 1.15rem;
+    }
+
+    .wrapped-controls input {
+      min-width: 0;
+      flex: 1;
+      min-height: 44px;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--ink);
+      padding: 10px 0;
+    }
+
+    .wrapped-controls input:focus-visible {
+      outline: none;
+    }
+
+    .wrapped-controls button {
+      white-space: nowrap;
+    }
+
+    .wrapped-controls button:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .wrapped-loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 18px 0 6px;
+      color: var(--blue);
+      font-size: var(--text-small);
+      font-weight: 600;
+    }
+
+    .wrapped-loading[hidden] {
+      display: none;
+    }
+
+    .wrapped-terminal {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.05rem;
+      line-height: 1;
+    }
+
+    .wrapped-terminal-cursor {
+      display: inline-block;
+      width: 0.5em;
+      height: 1em;
+      background: currentColor;
+      animation: wrapped-terminal-blink 1s step-end infinite;
+    }
+
+    @keyframes wrapped-terminal-blink {
+      0%, 100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .wrapped-terminal-cursor {
+        animation: none;
+      }
+    }
+
+    .wrapped-contribute {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      margin: 0;
+      padding-top: 4px;
+    }
+
+    .wrapped-contribute[hidden] {
+      display: none;
+    }
+
+    .wrapped-contribute p {
+      margin: 0;
+      max-width: 460px;
+      color: var(--muted);
+      font-size: var(--text-body, 1rem);
+      line-height: 1.55;
+    }
+
+    .wrapped-contribute-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px 20px;
+    }
+
+    .wrapped-stats[hidden],
+    .wrapped-card-footer[hidden],
+    .wrapped-actions[hidden] {
+      display: none;
+    }
+
+    .wrapped-status {
+      min-height: 1.5em;
+      color: var(--muted);
+      font-size: var(--text-small);
+      margin: 10px 2px;
+    }
+
+    .wrapped-result {
+      max-width: 650px;
+      margin: 55px auto 0;
+    }
+
+    .wrapped-card {
+      border: 1px solid color-mix(in srgb, var(--blue) 22%, var(--line));
+      border-radius: calc(var(--radius-card) + 4px);
+      padding: var(--card-padding);
+      background:
+        radial-gradient(
+          circle at 90% 24%,
+          color-mix(in srgb, var(--blue) 14%, transparent),
+          transparent 50%
+        ),
+        color-mix(in srgb, var(--surface) 92%, var(--paper));
+      color: var(--surface-ink);
+      box-shadow: var(--surface-shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .wrapped-card-glow {
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      right: -85px;
+      top: 76px;
+      border: 1px solid color-mix(in srgb, var(--blue) 16%, transparent);
+      box-shadow:
+        0 0 0 26px color-mix(in srgb, var(--blue) 3.5%, transparent),
+        0 0 0 52px color-mix(in srgb, var(--blue) 2%, transparent);
+      pointer-events: none;
+    }
+
+    .wrapped-bird {
+      position: absolute;
+      right: 20px;
+      top: 90px;
+      width: 134px;
+      height: auto;
+      opacity: 0.94;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapped-bird :global(svg) {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .wrapped-bird[hidden] {
+      display: none;
+    }
+
+    .wrapped-sad-bird {
+      height: auto;
+    }
+
+    .wrapped-card-top {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 18px;
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+    }
+
+    .wrapped-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wrapped-mark {
+      width: 34px;
+      height: 34px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .wrapped-brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
+    }
+
+    .wrapped-brand-apache {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      margin-bottom: 1px;
+    }
+
+    .wrapped-brand :global(.brand-name) {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .wrapped-year-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--blue) 35%, transparent);
+      background: color-mix(in srgb, var(--blue) 12%, transparent);
+      color: var(--blue);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+    }
+
+    .wrapped-profile {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 34px 0 28px;
+      padding-right: 120px;
+    }
+
+    .wrapped-profile img {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 3px solid var(--blue);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 14%, transparent);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .wrapped-avatar-initials {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 3px solid var(--blue);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 14%, transparent);
+      background: color-mix(in srgb, var(--blue) 16%, var(--surface));
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+    }
+
+    .wrapped-profile h2 {
+      margin: 0;
+      font-size: 1.45rem;
+    }
+
+    .wrapped-profile p {
+      margin: 4px 0 0;
+      color: var(--muted);
+    }
+
+    .wrapped-kicker {
+      position: relative;
+      z-index: 1;
+      color: var(--muted);
+      font-size: var(--text-small);
+      margin-bottom: 6px;
+    }
+
+    .wrapped-card h3 {
+      position: relative;
+      z-index: 1;
+      font-size: clamp(1.75rem, 5vw, 2.55rem);
+      letter-spacing: -0.025em;
+      line-height: 1.08;
+      color: var(--blue);
+      margin: 0 0 26px;
+    }
+
+    .wrapped-stats {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 0 0 24px;
+    }
+
+    .wrapped-stat {
+      padding: 20px 18px;
+      border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+      border-radius: var(--radius-card);
+      background: color-mix(in srgb, var(--ink) 4%, var(--surface));
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+
+    .wrapped-stat:hover {
+      border-color: color-mix(in srgb, var(--blue) 45%, var(--line));
+      transform: translateY(-2px);
+    }
+
+    .wrapped-stats strong,
+    .wrapped-stats span {
+      display: block;
+    }
+
+    .wrapped-stats strong {
+      font-size: 2.5rem;
+      line-height: 1.05;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wrapped-stats span {
+      margin-top: 6px;
+      font-size: var(--text-small);
+      color: var(--muted);
+    }
+
+    .wrapped-card-footer {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      padding-top: 18px;
+      margin-bottom: 18px;
+      border-top: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+    }
+
+    .wrapped-note {
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .wrapped-actions {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+    }
+
+    .wrapped-action-btn,
+    .wrapped-share-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: var(--radius-button, 999px);
+      font-size: var(--text-small);
+      font-weight: 600;
+      line-height: 1;
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .wrapped-share-link {
+      border: 1px solid color-mix(in srgb, var(--line) 95%, transparent);
+      background: color-mix(in srgb, var(--surface) 70%, transparent);
+      color: var(--ink);
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .wrapped-share-link:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .wrapped-share-link:focus-visible,
+    .wrapped-action-btn:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+
+    .wrapped-card .text-link {
+      position: relative;
+      z-index: 1;
+    }
+
+    @media (max-width: 540px) {
+      .wrapped-controls {
+        flex-wrap: wrap;
+      }
+
+      .wrapped-controls input {
+        flex: 1;
+      }
+
+      .wrapped-controls button {
+        width: 100%;
+      }
+
+      .wrapped-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .wrapped-action-btn,
+      .wrapped-share-link {
+        width: 100%;
+      }
+
+      .wrapped-bird {
+        width: 104px;
+        right: 8px;
+        top: 66px;
+        opacity: 0.78;
+      }
+
+      .wrapped-profile {
+        padding-right: 76px;
+      }
+
+      .wrapped-stats {
+        gap: 8px;
+      }
+
+      .wrapped-stat {
+        padding: 12px 10px;
+      }
+
+      .wrapped-stats strong {
+        font-size: 1.55rem;
+      }
+
+      .wrapped-stats span {
+        font-size: 0.72rem;
+      }
+    }
+  </style>
+
+  <script>
+    const form = document.querySelector<HTMLFormElement>("#wrapped-form");
+    const submitButton = document.querySelector<HTMLButtonElement>("#wrapped-submit");
+    const loadingEl = document.querySelector<HTMLElement>("#wrapped-loading");
+    const kickerEl = document.querySelector<HTMLElement>("#wrapped-kicker");
+    const happyBirdEl = document.querySelector<HTMLElement>("#wrapped-bird-happy");
+    const sadBirdEl = document.querySelector<HTMLImageElement>("#wrapped-bird-sad");
+    const statsEl = document.querySelector<HTMLElement>("#wrapped-stats");
+    const footerEl = document.querySelector<HTMLElement>("#wrapped-footer");
+    const actionsEl = document.querySelector<HTMLElement>("#wrapped-actions");
+    const githubEmptyLink = document.querySelector<HTMLAnchorElement>("#wrapped-github-empty");
+    const contributeEl = document.querySelector<HTMLElement>("#wrapped-contribute");
+    const status = document.querySelector<HTMLElement>("#wrapped-status");
+    const result = document.querySelector<HTMLElement>("#wrapped-result");
+
+    const avatarEl = document.querySelector<HTMLImageElement>("#wrapped-avatar");
+    const avatarInitialsEl = document.querySelector<HTMLElement>("#wrapped-avatar-initials");
+    const nameEl = document.querySelector<HTMLElement>("#wrapped-name");
+    const loginEl = document.querySelector<HTMLElement>("#wrapped-login");
+    const yearEl = document.querySelector<HTMLElement>("#wrapped-year");
+    const mergedEl = document.querySelector<HTMLElement>("#wrapped-merged");
+    const reviewsEl = document.querySelector<HTMLElement>("#wrapped-reviews");
+    const titleEl = document.querySelector<HTMLElement>("#wrapped-title");
+    const githubLink = document.querySelector<HTMLAnchorElement>("#wrapped-github");
+    const saveButton = document.querySelector<HTMLButtonElement>("#wrapped-save");
+    const linkedinLink = document.querySelector<HTMLAnchorElement>("#wrapped-share-linkedin");
+    const xLink = document.querySelector<HTMLAnchorElement>("#wrapped-share-x");
+
+    let currentWrapped: {
+      login: string;
+      name: string;
+      avatar: string;
+      year: number;
+      merged: number;
+      reviews: number;
+      title: string;
+    } | null = null;
+
+    function getInitials(name: string, login: string): string {
+      return (
+        name
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part) => part[0]?.toUpperCase() ?? "")
+          .join("") ||
+        login[0]?.toUpperCase() ||
+        "M"
+      );
+    }
+
+    saveButton?.addEventListener("click", async () => {
+      if (!currentWrapped || !status) return;
+      const styles = getComputedStyle(document.documentElement);
+      const surface = styles.getPropertyValue("--surface").trim() || "#ffffff";
+      const paper = styles.getPropertyValue("--paper").trim() || "#f6f8fa";
+      const blue = styles.getPropertyValue("--blue").trim() || "#2563eb";
+      const ink = styles.getPropertyValue("--ink").trim() || "#111827";
+      const muted = styles.getPropertyValue("--muted").trim() || "#6b7280";
+      const line = styles.getPropertyValue("--line").trim() || "#d1d5db";
+
+      const canvas = document.createElement("canvas");
+      const width = 1080;
+      const height = 1080;
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      ctx.fillStyle = paper;
+      ctx.fillRect(0, 0, width, height);
+
+      // Card surface
+      const pad = 72;
+      const radius = 32;
+      ctx.fillStyle = surface;
+      ctx.strokeStyle = line;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, width - pad * 2, height - pad * 2, radius);
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle decorative ring matching card::after
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, width - pad * 2, height - pad * 2, radius);
+      ctx.clip();
+      ctx.strokeStyle = blue;
+      ctx.globalAlpha = 0.14;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(width - 140, 290, 210, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 0.06;
+      ctx.lineWidth = 28;
+      ctx.beginPath();
+      ctx.arc(width - 140, 290, 245, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Header row: mark.svg + stacked Apache / Magpie wordmark + year pill
+      try {
+        const markImg = new Image();
+        await new Promise<void>((resolve, reject) => {
+          markImg.onload = () => resolve();
+          markImg.onerror = () => reject(new Error("mark load failed"));
+          markImg.src = "/mark.svg";
+        });
+        ctx.drawImage(markImg, 128, 124, 52, 52);
+      } catch {
+        // Fallback silently if SVG cannot be drawn
+      }
+      ctx.fillStyle = ink;
+      ctx.font = "600 18px system-ui, -apple-system, sans-serif";
+      ctx.fillText("Apache", 194, 144);
+      ctx.font = "700 34px system-ui, -apple-system, sans-serif";
+      ctx.fillText("Magpie", 194, 176);
+
+      // Year badge pill
+      const yearLabel = String(currentWrapped.year);
+      ctx.font = "700 22px system-ui, -apple-system, sans-serif";
+      const badgeW = 96;
+      const badgeH = 40;
+      const badgeX = width - 128 - badgeW;
+      const badgeY = 130;
+      ctx.save();
+      ctx.fillStyle = blue;
+      ctx.globalAlpha = 0.14;
+      ctx.beginPath();
+      ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 20);
+      ctx.fill();
+      ctx.globalAlpha = 0.4;
+      ctx.strokeStyle = blue;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = blue;
+      ctx.textAlign = "center";
+      ctx.fillText(yearLabel, badgeX + badgeW / 2, badgeY + 28);
+      ctx.textAlign = "left";
+
+      // Header divider
+      ctx.strokeStyle = line;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(128, 204);
+      ctx.lineTo(width - 128, 204);
+      ctx.stroke();
+
+      // Magpie bird illustration on the right side
+      try {
+        const birdImg = new Image();
+        await new Promise<void>((resolve, reject) => {
+          birdImg.onload = () => resolve();
+          birdImg.onerror = () => reject(new Error("bird load failed"));
+          birdImg.src = "/brand/magpie-flying.svg";
+        });
+        const birdW = 240;
+        const birdH = (birdImg.naturalHeight / birdImg.naturalWidth) * birdW || 180;
+        ctx.save();
+        ctx.globalAlpha = 0.92;
+        ctx.drawImage(birdImg, width - 118 - birdW, 218, birdW, birdH);
+        ctx.restore();
+      } catch {
+        // Fallback silently if bird SVG cannot be drawn
+      }
+
+      // Same-origin avatar image if downloaded at build time, else initials fallback
+      const avatarX = 128;
+      const avatarY = 230;
+      const avatarSize = 112;
+      let drewAvatar = false;
+      if (currentWrapped.avatar) {
+        try {
+          const img = new Image();
+          await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject(new Error("avatar load failed"));
+            img.src = currentWrapped!.avatar;
+          });
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(img, avatarX, avatarY, avatarSize, avatarSize);
+          ctx.restore();
+          drewAvatar = true;
+        } catch {
+          // Fall back to initials
+        }
+      }
+      if (!drewAvatar) {
+        ctx.save();
+        ctx.fillStyle = blue;
+        ctx.globalAlpha = 0.18;
+        ctx.beginPath();
+        ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        const initials = getInitials(currentWrapped.name, currentWrapped.login);
+        ctx.fillStyle = ink;
+        ctx.font = "700 40px system-ui, -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(initials, avatarX + avatarSize / 2, avatarY + avatarSize / 2 + 2);
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+      }
+      ctx.strokeStyle = blue;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Name & handle
+      ctx.fillStyle = ink;
+      ctx.font = "700 44px system-ui, -apple-system, sans-serif";
+      ctx.fillText(currentWrapped.name, 268, 282, width - 396);
+      ctx.fillStyle = muted;
+      ctx.font = "500 28px system-ui, -apple-system, sans-serif";
+      ctx.fillText(`@${currentWrapped.login}`, 268, 326, width - 396);
+
+      // Kicker & title
+      ctx.fillStyle = muted;
+      ctx.font = "500 26px system-ui, -apple-system, sans-serif";
+      ctx.fillText("Your year in open source", 128, 438);
+      ctx.fillStyle = blue;
+      ctx.font = "700 58px system-ui, -apple-system, sans-serif";
+      ctx.fillText(currentWrapped.title, 128, 512, width - 256);
+
+      // Stats divider lines
+      ctx.strokeStyle = line;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(128, 585);
+      ctx.lineTo(width - 128, 585);
+      ctx.moveTo(128, 765);
+      ctx.lineTo(width - 128, 765);
+      ctx.stroke();
+
+      const stats = [
+        { value: currentWrapped.merged, label: "PRs merged" },
+        { value: currentWrapped.reviews, label: "PRs reviewed" },
+      ];
+      const colWidth = (width - 256) / 2;
+      stats.forEach((stat, index) => {
+        const x = 128 + index * colWidth;
+        ctx.fillStyle = ink;
+        ctx.font = "700 68px system-ui, -apple-system, sans-serif";
+        ctx.fillText(String(stat.value), x, 675);
+        ctx.fillStyle = muted;
+        ctx.font = "500 26px system-ui, -apple-system, sans-serif";
+        ctx.fillText(stat.label, x, 725);
+      });
+
+      // Footer note
+      ctx.fillStyle = ink;
+      ctx.font = "600 30px system-ui, -apple-system, sans-serif";
+      ctx.fillText("Thanks for helping the community soar.", 128, 860);
+      ctx.fillStyle = muted;
+      ctx.font = "500 24px system-ui, -apple-system, sans-serif";
+      ctx.fillText("magpie.apache.org/wrapped", 128, 922);
+
+      try {
+        const link = document.createElement("a");
+        link.download = `magpie-wrapped-${currentWrapped.login}-${currentWrapped.year}.png`;
+        link.href = canvas.toDataURL("image/png");
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        status.textContent = "Saved your Magpie Wrapped card as an image.";
+      } catch {
+        status.textContent = "Could not export the image in this browser. Try taking a screenshot.";
+      }
+    });
+
+    const PYODIDE_INDEX_URL = "/pyodide/";
+    const PYODIDE_SCRIPT_URL = `${PYODIDE_INDEX_URL}pyodide.js`;
+
+    // All handle validation, snapshot loading, and stats formatting runs
+    // entirely client-side in Python via self-hosted Pyodide + WebAssembly,
+    // reading the static build-time snapshot at /data/wrapped.json (zero
+    // third-party requests, satisfying ASF CSP and privacy policy).
+    const PYTHON_WRAPPED_CODE = `
+import json
+import re
+from datetime import datetime, timezone
+from pyodide.http import pyfetch
+
+HANDLE_PATTERN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
+_SNAPSHOT_CACHE = None
+
+
+async def load_snapshot() -> dict:
+    global _SNAPSHOT_CACHE
+    if _SNAPSHOT_CACHE is not None:
+        return _SNAPSHOT_CACHE
+    response = await pyfetch("/data/wrapped.json")
+    if not response.ok:
+        raise RuntimeError("Could not load Magpie Wrapped stats right now. Please try again later.")
+    _SNAPSHOT_CACHE = await response.json()
+    return _SNAPSHOT_CACHE
+
+
+async def unwrap_year(raw_handle: str) -> str:
+    handle = (raw_handle or "").strip().lstrip("@")
+    if not HANDLE_PATTERN.match(handle):
+        raise ValueError("Enter a valid GitHub handle (letters, numbers, and single hyphens).")
+
+    snapshot = await load_snapshot()
+    year = snapshot.get("year") or datetime.now(timezone.utc).year
+    contributors = snapshot.get("contributors") or {}
+    entry = contributors.get(handle.lower())
+
+    if entry:
+        login = entry.get("login") or handle
+        name = entry.get("name") or login
+        avatar = entry.get("avatar") or ""
+        merged = int(entry.get("merged") or 0)
+        reviews = int(entry.get("reviews") or 0)
+    else:
+        login = handle
+        name = handle
+        avatar = ""
+        merged = 0
+        reviews = 0
+
+    total = merged + reviews
+    if total >= 100:
+        title = "Magpie powerhouse"
+    elif total >= 25:
+        title = "Magpie community builder"
+    elif total > 0:
+        title = "Magpie contributor"
+    else:
+        title = "Ready for a year of Magpie"
+    return json.dumps({
+        "login": login,
+        "name": name,
+        "avatar": avatar,
+        "htmlUrl": f"https://github.com/{login}",
+        "year": year,
+        "merged": merged,
+        "reviews": reviews,
+        "title": title,
+    })
+`;
+
+    type PyodideInstance = {
+      runPythonAsync: (code: string) => Promise<unknown>;
+      globals: {
+        get: (name: string) => (arg: string) => Promise<string>;
+      };
+    };
+
+    let pyodidePromise: Promise<PyodideInstance> | null = null;
+
+    function loadPyodideScript(): Promise<void> {
+      return new Promise((resolve, reject) => {
+        if ((window as unknown as { loadPyodide?: unknown }).loadPyodide) {
+          resolve();
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = PYODIDE_SCRIPT_URL;
+        script.async = true;
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error("Could not load Python (Pyodide) runtime."));
+        document.head.appendChild(script);
+      });
+    }
+
+    async function getPyodide(): Promise<PyodideInstance> {
+      if (!pyodidePromise) {
+        pyodidePromise = (async () => {
+          await loadPyodideScript();
+          const loader = (window as unknown as {
+            loadPyodide: (options: { indexURL: string }) => Promise<PyodideInstance>;
+          }).loadPyodide;
+          const pyodide = await loader({ indexURL: PYODIDE_INDEX_URL });
+          await pyodide.runPythonAsync(PYTHON_WRAPPED_CODE);
+          return pyodide;
+        })();
+      }
+      return pyodidePromise;
+    }
+
+    function animateCount(el: HTMLElement | null, target: number) {
+      if (!el) return;
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduced || target === 0) {
+        el.textContent = String(target);
+        return;
+      }
+      const duration = 600;
+      const start = performance.now();
+      const step = (now: number) => {
+        const progress = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.textContent = String(Math.round(eased * target));
+        if (progress < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+
+    form?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!status || !result || !submitButton) return;
+
+      const raw = new FormData(form).get("handle")?.toString().trim() ?? "";
+      if (!raw) {
+        status.textContent = "Enter a valid GitHub handle.";
+        return;
+      }
+
+      const defaultButtonLabel = submitButton.textContent ?? "Unwrap my year";
+      submitButton.disabled = true;
+      submitButton.textContent = "Unwrapping…";
+      status.textContent = "";
+      if (loadingEl) loadingEl.hidden = false;
+      result.hidden = true;
+
+      try {
+        const pyodide = await getPyodide();
+        const unwrapYear = pyodide.globals.get("unwrap_year");
+        const jsonResult = await unwrapYear(raw);
+        const payload = JSON.parse(jsonResult) as {
+          login: string;
+          name: string;
+          avatar: string;
+          htmlUrl: string;
+          year: number;
+          merged: number;
+          reviews: number;
+          title: string;
+        };
+
+        const { merged, reviews, title } = payload;
+
+        currentWrapped = {
+          login: payload.login,
+          name: payload.name,
+          avatar: payload.avatar || "",
+          year: payload.year,
+          merged,
+          reviews,
+          title,
+        };
+
+        if (avatarEl && avatarInitialsEl) {
+          if (payload.avatar) {
+            avatarEl.src = payload.avatar;
+            avatarEl.alt = `${payload.name} GitHub avatar`;
+            avatarEl.hidden = false;
+            avatarInitialsEl.hidden = true;
+          } else {
+            avatarEl.hidden = true;
+            avatarInitialsEl.textContent = getInitials(payload.name, payload.login);
+            avatarInitialsEl.hidden = false;
+          }
+        }
+        if (nameEl) nameEl.textContent = payload.name;
+        if (loginEl) loginEl.textContent = `@${payload.login}`;
+        if (yearEl) yearEl.textContent = String(payload.year);
+        const total = merged + reviews;
+        const hasActivity = total > 0;
+        animateCount(mergedEl, merged);
+        animateCount(reviewsEl, reviews);
+        if (kickerEl) {
+          kickerEl.textContent = hasActivity ? "Your year in open source" : "Apache Magpie community";
+        }
+        if (titleEl) {
+          titleEl.textContent = hasActivity ? title : "Magpie is sad, Contribute now";
+        }
+        if (happyBirdEl) happyBirdEl.hidden = !hasActivity;
+        if (sadBirdEl) sadBirdEl.hidden = hasActivity;
+        if (statsEl) statsEl.hidden = !hasActivity;
+        if (footerEl) footerEl.hidden = !hasActivity;
+        if (actionsEl) actionsEl.hidden = !hasActivity;
+        if (contributeEl) contributeEl.hidden = hasActivity;
+        if (githubLink) githubLink.href = payload.htmlUrl;
+        if (githubEmptyLink) githubEmptyLink.href = payload.htmlUrl;
+
+        const shareUrl = `${window.location.origin}/wrapped`;
+        const shareText = `My ${payload.year} Apache Magpie Wrapped: ${merged} PRs merged and ${reviews} PRs reviewed across apache/magpie and apache/magpie-site!`;
+        if (linkedinLink) {
+          linkedinLink.href = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`;
+        }
+        if (xLink) {
+          xLink.href = `https://x.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`;
+        }
+
+        status.textContent = `Counts include public activity in apache/magpie and apache/magpie-site from ${payload.year}-01-01 through today.`;
+        result.hidden = false;
+        result.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : "Could not load Magpie Wrapped stats.";
+        // Never surface raw Python tracebacks to users.
+        let cleanMessage = "Could not load Magpie Wrapped stats right now. Please try again later.";
+        for (const prefix of ["ValueError:", "RuntimeError:"]) {
+          if (message.includes(prefix)) {
+            cleanMessage = message.split(prefix).pop()?.trim().split("\n")[0] || cleanMessage;
+            break;
+          }
+        }
+        status.textContent = cleanMessage;
+      } finally {
+        if (loadingEl) loadingEl.hidden = true;
+        submitButton.disabled = false;
+        submitButton.textContent = defaultButtonLabel;
+      }
+    });
+  </script>
+</BaseLayout>

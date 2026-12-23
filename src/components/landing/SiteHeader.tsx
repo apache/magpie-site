@@ -16,6 +16,7 @@ export function SiteHeader({ search = false, currentPath = "", homepage = false 
       </div> : <nav className="site-navigation" aria-label="Main navigation">
         <HomeNavigation homepage={homepage} />
         <a className="home-header-docs" href={withBase("/docs")} target="_blank" rel="noreferrer">Docs</a>
+        <a className="home-header-docs" href={withBase("/wrapped")}>Wrapped</a>
         {themeToggle}
         {!installing && <a className="button button-small home-header-start" href={withBase("/start")} target="_blank" rel="noreferrer">Get started</a>}
       </nav>}

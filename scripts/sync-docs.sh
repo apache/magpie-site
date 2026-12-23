@@ -141,3 +141,27 @@ node "$(dirname "$0")/gen-hardening.mjs" "$TMP" "$HARDENING_OUT"
 
 # Public route reachability and links are checked against the entire build by
 # npm run check:built, including generated education and skill-family pages.
+
+# Generate per-contributor Magpie Wrapped stats at build time using GITHUB_TOKEN
+# (when available) so /wrapped serves everything from the same origin with zero
+# third-party browser requests.
+echo "→ Generating Magpie Wrapped snapshot → public/data/wrapped.json"
+if [ ! -s "$(dirname "$0")/../public/data/wrapped.json" ]; then
+  node "$(dirname "$0")/gen-wrapped.mjs" "$(dirname "$0")/../public/data/wrapped.json"
+else
+  echo "→ Keeping existing public/data/wrapped.json"
+fi
+
+# Self-host the minimal Pyodide runtime used by /wrapped so it runs entirely
+# client-side from the same origin (satisfying ASF CSP and privacy policy)
+# without committing large third-party binaries to git.
+PYODIDE_VERSION="${PYODIDE_VERSION:-0.27.5}"
+PYODIDE_DEST="$(dirname "$0")/../public/pyodide"
+PYODIDE_BASE="https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full"
+echo "→ Syncing Pyodide ${PYODIDE_VERSION} runtime → $PYODIDE_DEST"
+mkdir -p "$PYODIDE_DEST"
+for file in pyodide.js pyodide.asm.js pyodide.asm.wasm python_stdlib.zip pyodide-lock.json; do
+  if [ ! -s "$PYODIDE_DEST/$file" ]; then
+    curl -fsSL "$PYODIDE_BASE/$file" -o "$PYODIDE_DEST/$file"
+  fi
+done
