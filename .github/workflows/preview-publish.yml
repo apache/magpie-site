@@ -95,7 +95,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Publish and retire previews
-        uses: apache/infrastructure-actions/website-comment/preview-publish@9ef89ae3b50c5a404b06e200efaa6143dad61d83 # preview-publish/v1.1.0
+        uses: apache/infrastructure-actions/website-comment/preview-publish@cdf212068923103a2d8eae81a6be1672afac3b40 # preview-publish/v1.1.1
         with:
           site-name: magpie # magpie-pr<N>.staged.apache.org
           build-workflow: build.yml
