@@ -1,0 +1,322 @@
+{
+  "year": 2026,
+  "generatedAt": "2026-12-26T14:22:17.932Z",
+  "repos": [
+    "apache/magpie",
+    "apache/magpie-site"
+  ],
+  "contributors": {
+    "github-actions[bot]": {
+      "login": "github-actions[bot]",
+      "name": "github-actions[bot]",
+      "merged": 177,
+      "reviews": 0,
+      "issues": 127,
+      "avatar": "/data/wrapped-avatars/github-actions[bot].png"
+    },
+    "katalkavya96": {
+      "login": "KatalKavya96",
+      "name": "Kavya Katal",
+      "merged": 72,
+      "reviews": 143,
+      "issues": 15,
+      "avatar": "/data/wrapped-avatars/katalkavya96.png"
+    },
+    "potiuk": {
+      "login": "potiuk",
+      "name": "Jarek Potiuk",
+      "merged": 1640,
+      "reviews": 722,
+      "issues": 512,
+      "avatar": "/data/wrapped-avatars/potiuk.png"
+    },
+    "pieroevcc": {
+      "login": "pieroevcc",
+      "name": "Piero Evangelista",
+      "merged": 3,
+      "reviews": 1,
+      "issues": 2,
+      "avatar": "/data/wrapped-avatars/pieroevcc.png"
+    },
+    "dependabot[bot]": {
+      "login": "dependabot[bot]",
+      "name": "dependabot[bot]",
+      "merged": 236,
+      "reviews": 0,
+      "issues": 44,
+      "avatar": "/data/wrapped-avatars/dependabot[bot].png"
+    },
+    "leninworld": {
+      "login": "leninworld",
+      "name": "Lenin Mookiah",
+      "merged": 58,
+      "reviews": 19,
+      "issues": 49,
+      "avatar": "/data/wrapped-avatars/leninworld.png"
+    },
+    "jayliu7319": {
+      "login": "JayLiu7319",
+      "name": "Jay Liu",
+      "merged": 2,
+      "reviews": 0,
+      "issues": 2,
+      "avatar": "/data/wrapped-avatars/jayliu7319.png"
+    },
+    "kaap10": {
+      "login": "Kaap10",
+      "name": "Vardhman Gupta",
+      "merged": 103,
+      "reviews": 156,
+      "issues": 52,
+      "avatar": "/data/wrapped-avatars/kaap10.png"
+    },
+    "riyanshverma": {
+      "login": "Riyanshverma",
+      "name": "sync_riyansh",
+      "merged": 9,
+      "reviews": 4,
+      "issues": 10,
+      "avatar": "/data/wrapped-avatars/riyanshverma.png"
+    },
+    "anurag-s1ngh": {
+      "login": "Anurag-S1ngh",
+      "name": "Anurag Singh",
+      "merged": 56,
+      "reviews": 42,
+      "issues": 53,
+      "avatar": "/data/wrapped-avatars/anurag-s1ngh.png"
+    },
+    "harp404": {
+      "login": "Harp404",
+      "name": "Harpreet Singh",
+      "merged": 18,
+      "reviews": 5,
+      "issues": 13,
+      "avatar": "/data/wrapped-avatars/harp404.png"
+    },
+    "yangsijun528": {
+      "login": "YangSiJun528",
+      "name": "sijun-yang",
+      "merged": 17,
+      "reviews": 5,
+      "issues": 18,
+      "avatar": "/data/wrapped-avatars/yangsijun528.png"
+    },
+    "anatolypopov": {
+      "login": "AnatolyPopov",
+      "name": "Anatoly Popov",
+      "merged": 1,
+      "reviews": 1,
+      "issues": 2,
+      "avatar": "/data/wrapped-avatars/anatolypopov.png"
+    },
+    "liwenjie200543": {
+      "login": "liwenjie200543",
+      "name": "kuse",
+      "merged": 36,
+      "reviews": 13,
+      "issues": 18,
+      "avatar": "/data/wrapped-avatars/liwenjie200543.png"
+    },
+    "onlyarnav": {
+      "login": "onlyarnav",
+      "name": "Arnav",
+      "merged": 26,
+      "reviews": 31,
+      "issues": 11,
+      "avatar": "/data/wrapped-avatars/onlyarnav.png"
+    },
+    "makerflyfly": {
+      "login": "MakerFlyFly",
+      "name": "MakerFly",
+      "merged": 22,
+      "reviews": 9,
+      "issues": 5,
+      "avatar": "/data/wrapped-avatars/makerflyfly.png"
+    },
+    "choo121600": {
+      "login": "choo121600",
+      "name": "Yeonguk Choo",
+      "merged": 54,
+      "reviews": 105,
+      "issues": 24,
+      "avatar": "/data/wrapped-avatars/choo121600.png"
+    },
+    "xy-code1": {
+      "login": "XY-code1",
+      "name": "XY",
+      "merged": 1,
+      "reviews": 0,
+      "issues": 2,
+      "avatar": "/data/wrapped-avatars/xy-code1.png"
+    },
+    "alejandromorgante": {
+      "login": "AlejandroMorgante",
+      "name": "Alejandro Morgante",
+      "merged": 4,
+      "reviews": 0,
+      "issues": 1,
+      "avatar": "/data/wrapped-avatars/alejandromorgante.png"
+    },
+    "victorpreston": {
+      "login": "victorpreston",
+      "name": "Victor Preston",
+      "merged": 1,
+      "reviews": 0,
+      "issues": 1,
+      "avatar": "/data/wrapped-avatars/victorpreston.png"
+    },
+    "aajisaka": {
+      "login": "aajisaka",
+      "name": "Akira Ajisaka",
+      "merged": 1,
+      "reviews": 1,
+      "issues": 1,
+      "avatar": "/data/wrapped-avatars/aajisaka.png"
+    },
+    "dpol1": {
+      "login": "dpol1",
+      "name": "Davide Polato",
+      "merged": 18,
+      "reviews": 11,
+      "issues": 2,
+      "avatar": "/data/wrapped-avatars/dpol1.png"
+    },
+    "shahar1": {
+      "login": "shahar1",
+      "name": "Shahar Epstein",
+      "merged": 23,
+      "reviews": 7,
+      "issues": 2,
+      "avatar": "/data/wrapped-avatars/shahar1.png"
+    },
+    "dsmiley": {
+      "login": "dsmiley",
+      "name": "David Smiley",
+      "merged": 5,
+      "reviews": 4,
+      "issues": 5,
+      "avatar": "/data/wrapped-avatars/dsmiley.png"
+    },
+    "muhammadbilal64": {
+      "login": "MuhammadBilal64",
+      "name": "Muhammad Bilal",
+      "merged": 2,
+      "reviews": 1,
+      "issues": 2,
+      "avatar": "/data/wrapped-avatars/muhammadbilal64.png"
+    },
+    "r0c0y": {
+      "login": "r0c0y",
+      "name": "r0c0y",
+      "merged": 10,
+      "reviews": 6,
+      "issues": 10,
+      "avatar": "/data/wrapped-avatars/r0c0y.png"
+    },
+    "rayhanul-islam-git": {
+      "login": "rayhanul-islam-git",
+      "name": "Rayhanul Islam",
+      "merged": 1,
+      "reviews": 0,
+      "issues": 1,
+      "avatar": "/data/wrapped-avatars/rayhanul-islam-git.png"
+    },
+    "abdulrehmnn": {
+      "login": "Abdulrehmnn",
+      "name": "abdul rehman",
+      "merged": 1,
+      "reviews": 0,
+      "issues": 1,
+      "avatar": "/data/wrapped-avatars/abdulrehmnn.png"
+    },
+    "rjyavardhansingh": {
+      "login": "RjyavardhanSingh",
+      "name": "Snail",
+      "merged": 1,
+      "reviews": 1,
+      "issues": 1,
+      "avatar": "/data/wrapped-avatars/rjyavardhansingh.png"
+    },
+    "dev-il": {
+      "login": "Dev-iL",
+      "name": "Iliya Romm",
+      "merged": 1,
+      "reviews": 0,
+      "issues": 1,
+      "avatar": "/data/wrapped-avatars/dev-il.png"
+    },
+    "anshurajbisoyi98-ctrl": {
+      "login": "anshurajbisoyi98-ctrl",
+      "name": "Anshu Raj Bisoyi",
+      "merged": 2,
+      "reviews": 1,
+      "issues": 2,
+      "avatar": "/data/wrapped-avatars/anshurajbisoyi98-ctrl.png"
+    },
+    "rzo1": {
+      "login": "rzo1",
+      "name": "Richard Zowalla",
+      "merged": 7,
+      "reviews": 5,
+      "issues": 6,
+      "avatar": "/data/wrapped-avatars/rzo1.png"
+    },
+    "parthivpadariya": {
+      "login": "ParthivPadariya",
+      "name": "Padariya Parthiv",
+      "merged": 1,
+      "reviews": 0,
+      "issues": 1,
+      "avatar": "/data/wrapped-avatars/parthivpadariya.png"
+    },
+    "frankyang0529": {
+      "login": "FrankYang0529",
+      "name": "PoAn Yang",
+      "merged": 4,
+      "reviews": 2,
+      "issues": 0,
+      "avatar": "/data/wrapped-avatars/frankyang0529.png"
+    },
+    "bearomorphism": {
+      "login": "bearomorphism",
+      "name": "Tim Hsiung",
+      "merged": 2,
+      "reviews": 1,
+      "issues": 0,
+      "avatar": "/data/wrapped-avatars/bearomorphism.png"
+    },
+    "sgoel2be24-cyber": {
+      "login": "sgoel2be24-cyber",
+      "name": "Shikhar Goel",
+      "merged": 1,
+      "reviews": 0,
+      "issues": 1,
+      "avatar": "/data/wrapped-avatars/sgoel2be24-cyber.png"
+    },
+    "pebble32": {
+      "login": "Pebble32",
+      "name": "Adam Postek",
+      "merged": 0,
+      "reviews": 0,
+      "issues": 1,
+      "avatar": "/data/wrapped-avatars/pebble32.png"
+    },
+    "panicking": {
+      "login": "panicking",
+      "name": "Michael Nazzareno Trimarchi",
+      "merged": 0,
+      "reviews": 0,
+      "issues": 1,
+      "avatar": "/data/wrapped-avatars/panicking.png"
+    },
+    "wynneyin": {
+      "login": "wynneyin",
+      "name": "Mike",
+      "merged": 1,
+      "reviews": 0,
+      "issues": 1,
+      "avatar": "/data/wrapped-avatars/wynneyin.png"
+    }
+  }
+}

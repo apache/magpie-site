@@ -1,0 +1,94 @@
+# GitLab bridge
+
+Rendered page: https://magpie.apache.org/docs/tools/gitlab/readme/
+
+Source: https://github.com/apache/magpie/blob/main/docs/tools/gitlab/readme.md
+
+<!-- SPDX-License-Identifier: Apache-2.0
+     https://www.apache.org/licenses/LICENSE-2.0 -->
+
+**Capability:** contract:tracker + contract:source-control + contract:change-request
+
+**Coverage:** `partial`
+
+**Kind:** implementation
+
+**Vendor:** GitLab
+
+Read-only client for the GitLab REST API v4.
+
+This bridge implements a `partial` read-only foundation for repository
+metadata context under `contract:source-control`, issue listing and fetching
+under `contract:tracker`, and merge request discovery, diffs, commits, and
+CI pipeline status under `contract:change-request`.
+Partial adapters may implement named contract verbs, but they do not satisfy
+the complete contract and must not be advertised as complete/selectable backends.
+Write operations and issue/MR mutations remain out of scope for this foundation.
+
+## Prerequisites
+
+- **Runtime:** Python 3.14+ via `uv`.
+- **CLIs:** `uv`.
+- **Credentials / auth:** `GITLAB_TOKEN` (Personal Access Token, OAuth Bearer token)
+  or `CI_JOB_TOKEN` with API access. Tokens are optional for unauthenticated reads
+  on public projects.
+- **Auth scheme override:** `GITLAB_AUTH_SCHEME` (`PrivateToken`, `Bearer`, `JobToken`)
+  can be set to override header selection explicitly.
+- **Network:** Access to the configured GitLab instance; `GITLAB_INSTANCE_URL`
+  defaults to `https://gitlab.com`, or to `CI_SERVER_URL` when the token is `CI_JOB_TOKEN`.
+
+## Configuration
+
+Set `GITLAB_TOKEN` in your environment:
+
+```bash
+export GITLAB_TOKEN="glpat-..."
+```
+
+For self-hosted instances (e.g. Debian Salsa, GNOME):
+
+```bash
+export GITLAB_INSTANCE_URL="https://salsa.debian.org"
+```
+
+To explicitly force an authentication scheme (e.g. OAuth Bearer token vs Private Token):
+
+```bash
+export GITLAB_AUTH_SCHEME="Bearer"
+```
+
+### Self-managed instances
+
+- **CI jobs:** with `CI_JOB_TOKEN`, the bridge uses `CI_SERVER_URL`, which GitLab sets in every job, so `GITLAB_INSTANCE_URL` is not needed.
+  When neither is set, the command stops with an error.
+  With `GITLAB_TOKEN`, set `GITLAB_INSTANCE_URL` in CI jobs too.
+- **Version:** `mr diff` needs GitLab 15.7 or later, because it uses the [merge request `/diffs` endpoint](https://docs.gitlab.com/api/merge_requests/#list-merge-request-diffs).
+  Older versions do not have the endpoint, and the command fails with `HTTP 404: Not Found`.
+- **Private CA:** if an internal CA signed the instance certificate, requests fail with `CERTIFICATE_VERIFY_FAILED`.
+  Set `SSL_CERT_FILE` to a PEM bundle that contains the public root certificates and the internal CA certificate.
+  The bundle replaces the default certificates, and `uv` also uses it when it downloads packages:
+
+  ```bash
+  export SSL_CERT_FILE="/path/to/ca-bundle.pem"
+  ```
+
+- **Sandbox:** under the [secure agent setup](https://github.com/apache/magpie/blob/main/docs/setup/secure-agent-setup.md#the-frameworks-own-claudesettingsjson), add the instance host to `sandbox.network.allowedDomains` in `.claude/settings.local.json`.
+  Neither `gitlab.com` nor your own host is on the default list.
+
+## Operations
+
+See [tool.md](https://github.com/apache/magpie/blob/main/tools/gitlab/tool.md) for the full operations catalogue and contract mapping.
+
+## Usage
+
+List open issues for a project:
+
+```bash
+uv run --project tools/gitlab magpie-gitlab issue list <project>
+```
+
+Get a merge request diff:
+
+```bash
+uv run --project tools/gitlab magpie-gitlab mr diff <project> <mr_iid>
+```
