@@ -9,7 +9,7 @@ if (!process.env.MAGPIE_TEST_MANIFEST) throw new Error('Use npm run test:browser
 // the tool list rather than pinning today's counts.
 const data = JSON.parse(readFileSync('src/data/tools.json', 'utf8'));
 const tools = [...data.tools].sort((a, b) => a.name.localeCompare(b.name));
-const implementation = t => t.vendorKind === 'implementation' && t.vendor && t.vendor !== 'agnostic';
+const vendorsOf = t => t.vendorKind === 'implementation' ? t.vendors.filter(v => v !== 'agnostic') : [];
 const exactText = text => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 
 const checkLayout = async page => {
@@ -73,7 +73,15 @@ test('the result follows the filter semantics exactly', async ({ page }) => {
   // Plus a vendor: every dimension together.
   await menu(page, 'vendor').locator('summary').click();
   await menu(page, 'vendor').locator('input[value=GitHub]').check();
-  expect(await shown()).toEqual(titles(tools.filter(t => hasContract(t) && implementation(t) && t.vendor === 'GitHub')));
+  expect(await shown()).toEqual(titles(tools.filter(t => hasContract(t) && vendorsOf(t).includes('GitHub'))));
+  // A tool with several backends is found under each of them.
+  const several = tools.find(t => vendorsOf(t).length > 1);
+  for (const vendor of vendorsOf(several ?? { vendors: [] })) {
+    await page.getByRole('button', { name:'Clear filters' }).click();
+    await menu(page, 'vendor').locator('summary').click();
+    await menu(page, 'vendor').locator(`input[value="${vendor}"]`).check();
+    expect(await shown()).toEqual(titles(tools.filter(t => vendorsOf(t).includes(vendor))));
+  }
   await page.getByRole('button', { name:'Clear filters' }).click();
   // Search matches words in any order, across title, summary and capabilities.
   await page.getByRole('searchbox', { name:'Search tools' }).fill('GITHUB   issues');
@@ -104,9 +112,9 @@ test('tool cards carry the details of each tool', async ({ page }) => {
     await expect(card).toHaveAttribute('href', `/docs/tools/${tool.name}/readme`);
     await expect(card.locator('.tool-cap')).toHaveText(tool.labels.map(l => l.name));
     const tags = card.locator('.tool-tag');
-    if (implementation(tool)) await expect(tags.filter({ hasText: exactText(tool.vendor) })).toHaveCount(1);
+    for (const vendor of vendorsOf(tool)) await expect(tags.filter({ hasText: exactText(vendor) })).toHaveCount(1);
     // The organization gets its own tag only when it is not already the vendor.
-    if (tool.organization && tool.organization !== tool.vendor) await expect(tags.filter({ hasText: exactText(tool.organization) })).toHaveCount(1);
+    if (tool.organization && !vendorsOf(tool).includes(tool.organization)) await expect(tags.filter({ hasText: exactText(tool.organization) })).toHaveCount(1);
     await expect(tags.filter({ hasText:/^MCP$/ })).toHaveCount(tool.mcp ? 1 : 0);
     await expect(tags.filter({ hasText:/^Interface$/ })).toHaveCount(tool.vendorKind === 'interface' ? 1 : 0);
     await expect(tags.filter({ hasText: tool.hasCode ? 'Implemented' : 'Adapter / spec' })).toHaveCount(1);

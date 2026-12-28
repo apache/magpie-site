@@ -5,7 +5,7 @@ import ContentLayout from "../layouts/ContentLayout.astro";
 import { buildToolsView, INTERFACE, AGNOSTIC } from "../lib/tools-view";
 import { siteEditUrl } from "../lib/site";
 const plainDescription = (text: string) => text.replace(/`([^`]+)`/g, "$1").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1");
-const { tools, dimensions, labelDefs, stats, vendorLogo, orgLogo, orgLabel, isImplementation } = buildToolsView();
+const { tools, dimensions, labelDefs, stats, vendorsOf, vendorLogo, orgLogo, orgLabel } = buildToolsView();
 const dimensionIcon = { contract: FileCode2, substrate: Layers, vendor: Server, org: Landmark } as const;
 ---
 <ContentLayout editUrl={siteEditUrl("src/pages/tools.astro")} title="Tools" description="Find the adapters and utilities that connect Magpie to the services you use." wide>
@@ -63,20 +63,23 @@ const dimensionIcon = { contract: FileCode2, substrate: Layers, vendor: Server, 
 
   <div class="tool-grid">
     {tools.map((tool) => {
-      const vendor = isImplementation(tool) ? tool.vendor : null;
-      const vLogo = vendorLogo(tool), oLogo = orgLogo(tool), org = orgLabel(tool);
+      const vendors = vendorsOf(tool);
+      const oLogo = orgLogo(tool), org = orgLabel(tool);
       return (
         <a class="surface-card tool-entry" href={`/docs/tools/${tool.name}/readme`}
-          data-search={`${tool.title} ${tool.description} ${toolSummaries[tool.name] ?? ""} ${tool.name} ${tool.labels.map((l) => l.name).join(" ")} ${vendor ?? ""}`.toLowerCase()}
+          data-search={`${tool.title} ${tool.description} ${toolSummaries[tool.name] ?? ""} ${tool.name} ${tool.labels.map((l) => l.name).join(" ")} ${vendors.join(" ")}`.toLowerCase()}
           data-caps={tool.labels.map((l) => `${l.kind}:${l.name}`).join(" ")}
-          data-vendor={vendor ?? ""} data-interface={tool.vendorKind === "interface" ? "1" : "0"}
+          data-vendors={JSON.stringify(vendors)} data-interface={tool.vendorKind === "interface" ? "1" : "0"}
           data-org={tool.organization ?? AGNOSTIC} data-mcp={tool.mcp ? "1" : "0"}>
           <h2>{tool.title}</h2>
           <p>{toolSummaries[tool.name] ?? plainDescription(tool.description)}</p>
           <ul class="tool-tags" aria-label="Details">
-            {vendor && <li class="tool-tag">{vLogo ? <img class="filter-logo" src={vLogo} alt="" width="18" height="18" loading="lazy" /> : <Server size={18} aria-hidden="true" />}{vendor}</li>}
+            {vendors.map((vendor) => {
+              const logo = vendorLogo(vendor);
+              return <li class="tool-tag">{logo ? <img class="filter-logo" src={logo} alt="" width="18" height="18" loading="lazy" /> : <Server size={18} aria-hidden="true" />}{vendor}</li>;
+            })}
             {tool.vendorKind === "interface" && <li class="tool-tag"><Blocks size={18} aria-hidden="true" />Interface</li>}
-            {org && tool.organization !== vendor && <li class="tool-tag">{oLogo ? <img class="filter-logo" src={oLogo} alt="" width="18" height="18" loading="lazy" /> : <Landmark size={18} aria-hidden="true" />}{tool.organization}</li>}
+            {org && !vendors.includes(tool.organization ?? "") && <li class="tool-tag">{oLogo ? <img class="filter-logo" src={oLogo} alt="" width="18" height="18" loading="lazy" /> : <Landmark size={18} aria-hidden="true" />}{tool.organization}</li>}
             {tool.mcp && <li class="tool-tag tool-tag-accent" title={`Wraps ${tool.mcp.server} (${tool.mcp.prefix})`}><Plug size={18} aria-hidden="true" />MCP</li>}
             <li class={`tool-tag ${tool.hasCode ? "tool-tag-ok" : "tool-tag-spec"}`}>{tool.hasCode ? "Implemented" : "Adapter / spec"}</li>
             {tool.maturity === "experimental" && <li class="tool-tag tool-tag-warn">Experimental</li>}
@@ -115,11 +118,12 @@ const dimensionIcon = { contract: FileCode2, substrate: Layers, vendor: Server, 
     let shown = 0;
     for (const card of cards) {
       const cardCaps = card.dataset.caps.split(" ");
+      const cardVendors = JSON.parse(card.dataset.vendors);
       // Any choice within a dimension; every dimension together.
       const show =
         terms.every((t) => card.dataset.search.includes(t)) &&
         (caps.length === 0 || caps.some((c) => cardCaps.includes(c))) &&
-        (vendors.length === 0 || vendors.some((v) => (v === INTERFACE ? card.dataset.interface === "1" : card.dataset.vendor === v))) &&
+        (vendors.length === 0 || vendors.some((v) => (v === INTERFACE ? card.dataset.interface === "1" : cardVendors.includes(v)))) &&
         (orgs.length === 0 || orgs.includes(card.dataset.org)) &&
         (!mcpOnly || card.dataset.mcp === "1");
       card.hidden = !show;

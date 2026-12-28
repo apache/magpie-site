@@ -20,8 +20,9 @@ const logoUrl = (file: string | undefined) => (file ? withBase(`/vendor-logos/${
 export const INTERFACE = "__interface";
 export const AGNOSTIC = "__agnostic";
 
-const isImplementation = (t: Tool) =>
-  t.vendorKind === "implementation" && Boolean(t.vendor) && t.vendor !== "agnostic";
+/** The backends a tool implements; a tool can ship several. */
+const vendorsOf = (t: Tool): string[] =>
+  t.vendorKind === "implementation" ? t.vendors.filter((v) => v !== "agnostic") : [];
 
 export type FilterOption = { value: string; label: string; count: number; logo?: string | null; def?: string };
 
@@ -39,10 +40,10 @@ export function buildToolsView() {
     value: `substrate:${key}`, label: key, def, count: count(hasLabel("substrate", key)),
   }));
 
-  const vendorNames = [...new Set(tools.filter(isImplementation).map((t) => t.vendor as string))].sort();
+  const vendorNames = [...new Set(tools.flatMap(vendorsOf))].sort();
   const vendors: FilterOption[] = [
     ...vendorNames.map((v) => ({
-      value: v, label: v, logo: logoUrl(VENDOR_LOGOS[v]), count: count((t) => isImplementation(t) && t.vendor === v),
+      value: v, label: v, logo: logoUrl(VENDOR_LOGOS[v]), count: count((t) => vendorsOf(t).includes(v)),
     })),
     { value: INTERFACE, label: "Interface specifications", count: count((t) => t.vendorKind === "interface"),
       def: "A contract with no vendor code yet: adapters implement it for each backend." },
@@ -77,9 +78,9 @@ export function buildToolsView() {
       implemented: data.implementedTotal,
       mcp: data.mcpTotal,
     },
-    vendorLogo: (t: Tool) => (isImplementation(t) ? logoUrl(VENDOR_LOGOS[t.vendor as string]) : null),
+    vendorsOf,
+    vendorLogo: (vendor: string) => logoUrl(VENDOR_LOGOS[vendor]),
     orgLogo: (t: Tool) => (t.organization ? logoUrl(VENDOR_LOGOS[t.organization]) : null),
     orgLabel: (t: Tool) => (t.organization ? orgName.get(t.organization) ?? t.organization : null),
-    isImplementation,
   };
 }
