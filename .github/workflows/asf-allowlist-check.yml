@@ -31,4 +31,4 @@ jobs:
           persist-credentials: false
       # Pinned to a release tag, not a branch, so Dependabot can bump it: it
       # updates a SHA pin only when the trailing comment names a tag.
-      - uses: apache/infrastructure-actions/allowlist-check@5e01f169e3cdf2312d210f227aca8b2627bf6dd1  # allowlist-check/v1.0.6
+      - uses: apache/infrastructure-actions/allowlist-check@1d6e74b9ba1fabe9acbb7d3746d5b511692e60a3  # allowlist-check/v1.0.7
