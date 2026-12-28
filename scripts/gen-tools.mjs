@@ -176,14 +176,15 @@ function organizationOf(md) {
 // Vendor-neutrality metadata every contract tool declares (RFC magpie-site#17):
 //   **Kind:** interface | implementation
 //   **Vendor:** <backend identity> | agnostic
+// A tool that ships several backends joins them with `+` (Git + Mercurial).
 // These feed the deterministic vendor-neutrality score below.
 function kindOf(md) {
   const m = md.match(/^\*\*Kind:\*\*\s*(.+?)\s*$/m);
   return m ? m[1].trim() : null;
 }
-function vendorOf(md) {
+function vendorsOf(md) {
   const m = md.match(/^\*\*Vendor:\*\*\s*(.+?)\s*$/m);
-  return m ? m[1].trim() : null;
+  return m ? m[1].split("+").map((v) => v.trim()).filter(Boolean) : [];
 }
 // Substrate tools declare **Harness:** — the agent harness they integrate with
 // (or `agnostic`) — for the LLM-integration (agent-harness) neutrality axis.
@@ -220,9 +221,9 @@ for (const name of readdirSync(toolsDir).sort()) {
     labels: tlabels,
     kind: tlabels.some((l) => l.kind === "contract") ? "contract" : "substrate",
     // Vendor-neutrality axis (only meaningful for contract tools): whether this
-    // is a pure interface or a concrete backend, and the backend's identity.
+    // is a pure interface or a concrete backend, and the backends' identities.
     vendorKind: kindOf(readme),
-    vendor: vendorOf(readme),
+    vendors: vendorsOf(readme),
     harness: harnessOf(readme),
     organization: organizationOf(readme),
     // "Wraps an MCP" flag, read from the per-tool README **MCP:** marker.
@@ -401,7 +402,7 @@ const vnContracts = CONTRACT_POLICY.map(([contract, klass]) => {
     .sort();
   const implementations = providers
     .filter((t) => t.vendorKind === "implementation")
-    .map((t) => ({ tool: t.name, vendor: t.vendor }))
+    .flatMap((t) => t.vendors.map((vendor) => ({ tool: t.name, vendor })))
     .sort((a, b) => a.vendor.localeCompare(b.vendor));
   const vendors = [...new Set(implementations.map((i) => i.vendor))].sort();
   let green = false;
