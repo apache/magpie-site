@@ -29,9 +29,10 @@ import {
   statSync,
   existsSync,
   readFileSync,
+  realpathSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 
 const [, , root, outPath] = process.argv;
 if (!root || !outPath) {
@@ -397,6 +398,75 @@ const CONTRACT_USAGE_TOKENS = {
 const contractTools = tools.filter((t) =>
   t.labels.some((l) => l.kind === "contract"),
 );
+// A tool may declare a JSON registry in its README. The registry represents
+// one implementation; adapter keys are its backend vendor identities.
+for (const tool of tools) {
+  const md = read(join(toolsDir, tool.name, "README.md"));
+  const declaration = md.match(/^\*\*Registry:\*\*\s*(\S+)\s*$/m);
+  if (!declaration) continue;
+  const toolDir = resolve(toolsDir, tool.name);
+  const registryPath = resolve(toolDir, declaration[1]);
+  const registryRelative = relative(toolDir, registryPath);
+  if (
+    isAbsolute(declaration[1]) ||
+    registryRelative === ".." ||
+    registryRelative.startsWith(`..${process.platform === "win32" ? "\\" : "/"}`)
+  ) {
+    throw new Error(`${tool.name}/README.md: registry path must stay inside the tool directory`);
+  }
+  let realToolDir;
+  let realRegistryPath;
+  try {
+    realToolDir = realpathSync(toolDir);
+    realRegistryPath = realpathSync(registryPath);
+  } catch {
+    throw new Error(`${tool.name}/README.md: declared registry '${declaration[1]}' is missing`);
+  }
+  const realRegistryRelative = relative(realToolDir, realRegistryPath);
+  if (
+    realRegistryRelative === ".." ||
+    realRegistryRelative.startsWith(`..${process.platform === "win32" ? "\\" : "/"}`) ||
+    isAbsolute(realRegistryRelative)
+  ) {
+    throw new Error(`${tool.name}/README.md: registry path must stay inside the tool directory`);
+  }
+  if (!statSync(realRegistryPath).isFile()) {
+    throw new Error(`${tool.name}/README.md: declared registry '${declaration[1]}' must be a file`);
+  }
+  let data;
+  try {
+    data = JSON.parse(readFileSync(realRegistryPath, "utf8"));
+  } catch (error) {
+    throw new Error(`${realRegistryPath}: invalid registry JSON (${error.message})`);
+  }
+  const adapters = data && typeof data === "object" && !Array.isArray(data)
+    ? data.adapters
+    : null;
+  if (!adapters || typeof adapters !== "object" || Array.isArray(adapters)) {
+    throw new Error(`${realRegistryPath}: expected an 'adapters' object`);
+  }
+  const entries = Object.entries(adapters)
+    .map(([name, definition]) => [name.trim(), definition])
+    .sort(([a], [b]) => a.localeCompare(b));
+  if (!entries.length) throw new Error(`${realRegistryPath}: 'adapters' must not be empty`);
+  if (new Set(entries.map(([name]) => name)).size !== entries.length) {
+    throw new Error(`${realRegistryPath}: adapter names must be unique after trimming`);
+  }
+  for (const [name, definition] of entries) {
+    if (!name || name.toLowerCase() === "agnostic" || name.includes("+")) {
+      throw new Error(`${realRegistryPath}: invalid adapter name '${name}'`);
+    }
+    if (!definition || typeof definition !== "object" || Array.isArray(definition)) {
+      throw new Error(`${realRegistryPath}: adapter '${name}' must be an object`);
+    }
+  }
+  contractTools.push({
+    name: `${tool.name}/${declaration[1]}`,
+    labels: tool.labels,
+    vendorKind: "implementation",
+    vendors: entries.map(([name]) => name),
+  });
+}
 const providersOf = (contract) =>
   contractTools.filter((t) =>
     t.labels.some(
