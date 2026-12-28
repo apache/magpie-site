@@ -186,6 +186,12 @@ function vendorsOf(md) {
   const m = md.match(/^\*\*Vendor:\*\*\s*(.+?)\s*$/m);
   return m ? m[1].split("+").map((v) => v.trim()).filter(Boolean) : [];
 }
+// A backend still being built declares **Coverage:** partial (or
+// partial-read-only); magpie's scorer names it but does not count it.
+function isPartial(md) {
+  const m = md.match(/^\*\*Coverage:\*\*\s*(.+?)\s*$/m);
+  return ["partial", "partial-read-only"].includes(m?.[1].replace(/`/g, "").trim());
+}
 // Substrate tools declare **Harness:** — the agent harness they integrate with
 // (or `agnostic`) — for the LLM-integration (agent-harness) neutrality axis.
 function harnessOf(md) {
@@ -224,6 +230,7 @@ for (const name of readdirSync(toolsDir).sort()) {
     // is a pure interface or a concrete backend, and the backends' identities.
     vendorKind: kindOf(readme),
     vendors: vendorsOf(readme),
+    partial: isPartial(readme),
     harness: harnessOf(readme),
     organization: organizationOf(readme),
     // "Wraps an MCP" flag, read from the per-tool README **MCP:** marker.
@@ -348,7 +355,10 @@ const SINGLE_ORG = "single-org";
 const CONTRACT_CLASS = {
   "contract:report-relay": AGNOSTIC,
   "contract:scan-format": AGNOSTIC,
+  "contract:report-store": AGNOSTIC,
+  "contract:body-field": AGNOSTIC,
   "contract:project-metadata": SINGLE_ORG,
+  "contract:release-staging": SINGLE_ORG,
 };
 const CONTRACT_POLICY = Object.keys(contracts).map((c) => [
   `contract:${c}`,
@@ -400,8 +410,10 @@ const vnContracts = CONTRACT_POLICY.map(([contract, klass]) => {
     .filter((t) => t.vendorKind === "interface")
     .map((t) => t.name)
     .sort();
-  const implementations = providers
-    .filter((t) => t.vendorKind === "implementation")
+  const backends = providers.filter((t) => t.vendorKind === "implementation");
+  const partials = backends.filter((t) => t.partial).map((t) => t.name).sort();
+  const implementations = backends
+    .filter((t) => !t.partial)
     .flatMap((t) => t.vendors.map((vendor) => ({ tool: t.name, vendor })))
     .sort((a, b) => a.vendor.localeCompare(b.vendor));
   const vendors = [...new Set(implementations.map((i) => i.vendor))].sort();
@@ -423,6 +435,8 @@ const vnContracts = CONTRACT_POLICY.map(([contract, klass]) => {
         ? "no backend implemented yet"
         : `only ${n} backend vendor (${vendors.join(", ")}); needs ${MIN_VENDORS - n} more`;
   }
+  if (partials.length)
+    basis += `; partial foundation, not counted: ${partials.join(", ")}`;
   return {
     contract,
     class: klass,
