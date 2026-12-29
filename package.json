@@ -28,13 +28,13 @@
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource/rubik-glitch": "^5.3.1",
-    "astro": "^7.5.2",
+    "astro": "^7.5.3",
     "mermaid": "^13.0.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@astrojs/markdown-satteri": "0.5.0",
-    "@astrojs/react": "^7.1.10",
+    "@astrojs/markdown-satteri": "0.5.1",
+    "@astrojs/react": "^7.1.11",
     "@astrojs/sitemap": "^3.7.8",
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
@@ -53,6 +53,6 @@
     "satteri": "0.11.7",
     "tailwindcss": "^4.3.1",
     "typescript": "^6.0.3",
-    "vite": "^8.4.4"
+    "vite": "^8.4.5"
   }
 }
