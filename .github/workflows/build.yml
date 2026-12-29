@@ -293,7 +293,7 @@ jobs:
             CARRY_DIR="${RUNNER_TEMP:-/tmp}/magpie-live-publish"
             rm -rf "${CARRY_DIR}"
             CARRY_ARG=""
-            if git ls-remote --exit-code --heads --config credential.helper= "https://github.com/${GH_REPO}.git" publish >/dev/null; then
+            if git -c credential.helper= ls-remote --exit-code --heads "https://github.com/${GH_REPO}.git" publish >/dev/null; then
               git clone --depth 1 --branch publish --config credential.helper= "https://github.com/${GH_REPO}.git" "${CARRY_DIR}"
               CARRY_ARG="--carry-from=${CARRY_DIR}"
             else
@@ -366,6 +366,22 @@ jobs:
           path: dist-dev
           retention-days: 1
           include-hidden-files: true
+
+      # Exercise one subpath version build (/0.9.0/) on pull requests so
+      # unprefixed root-absolute paths fail before a release cuts a frozen version.
+      - name: Audit a subpath version build
+        if: github.event_name == 'pull_request' && needs.changes.outputs.site == 'true'
+        env:
+          MAGPIE_DOCS_REPO: https://github.com/apache/magpie.git
+          MAGPIE_DOCS_BRANCH: main
+          MAGPIE_REQUIRE_TOKEN_TABLE: "0"
+          SITE_BASE: /0.9.0/
+          MAGPIE_SITE_VERSION: 0.9.0
+          ASTRO_TELEMETRY_DISABLED: "1"
+        run: |
+          npm run sync-docs
+          npx astro build --force --outDir dist-subpath
+          node --input-type=module -e "import { resolve } from 'node:path'; import { finalizeSubpathDir } from './scripts/build-versions.mjs'; import { checkBuilt } from './scripts/quality/check-built.mjs'; const dir = resolve('dist-subpath'); finalizeSubpathDir(dir, '0.9.0'); await checkBuilt(process.cwd(), dir, { base: '/0.9.0/', allowVersionTargets: true });"
 
   # The one required check (.asf.yaml). It always runs, and fails when any job
   # before it failed or was cancelled: build is skipped when a need fails, and

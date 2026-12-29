@@ -755,3 +755,121 @@ test('frozen version page reveals and populates selector from /versions.json wit
     expect(axe.violations).toEqual([]);
   }
 });
+
+test('frozen version page refreshes stale SSR links when a version moves off the site root', async ({page}) => {
+  const css = ['src/styles/spacing.css','src/styles/redesign.css'].map(f => readFileSync(f, 'utf8')).join('\n');
+  const navScript = compileNavScript();
+  // 0.9.1 was built while 1.0.0 was latest at /, so its saved link for 1.0.0
+  // pointed at /docs/modes/. Once 1.1.0 ships at /, 1.0.0 lives at /1.0.0/.
+  const frozenHtml = `<!doctype html><html lang="en" data-theme="light"><head><title>Frozen 0.9.1 page</title><style>${css}</style></head><body>
+    <header class="site-header"><a class="skip-link" href="#main-content">Skip to content</a><div class="header-inner"><a class="brand-lockup" href="/0.9.1/">Apache Magpie</a></div></header>
+    <div class="version-bar" role="region" aria-label="Documentation version" data-current-version="0.9.1" data-site-base="/0.9.1/">
+      <div class="container version-bar-inner">
+        <details class="version-picker">
+          <summary class="button button-small button-secondary"><span>Version 0.9.1</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <nav aria-label="Available versions">
+            <a href="/docs/modes/" data-version-target="1.0.0">1.0.0 (latest)</a>
+            <a href="/0.9.1/docs/modes/" data-version-target="0.9.1" aria-current="page">0.9.1</a>
+          </nav>
+        </details>
+      </div>
+    </div>
+    <main id="main-content" class="container"><h1>Modes</h1></main>
+    <script>${navScript}</script>
+  </body></html>`;
+
+  const headRequests = [];
+  await page.route('https://magpie.local/**', async route => {
+    const req = route.request();
+    const pathname = new URL(req.url()).pathname;
+    if (req.method() === 'HEAD') headRequests.push(pathname);
+    if (pathname === '/0.9.1/docs/modes/') {
+      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: frozenHtml });
+    }
+    if (pathname === '/versions.json') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          latest: '1.1.0',
+          versions: [
+            { version: '1.1.0', label: '1.1.0 (latest)', homeHref: '/', isLatest: true },
+            { version: '1.0.0', label: '1.0.0', homeHref: '/1.0.0/', isLatest: false },
+            { version: '0.9.1', label: '0.9.1', homeHref: '/0.9.1/', isLatest: false },
+          ],
+        }),
+      });
+    }
+    if (pathname === '/1.0.0/docs/modes/' && req.method() === 'HEAD') {
+      return route.fulfill({ status: 200, body: '' });
+    }
+    return route.fulfill({ status: 404, body: '' });
+  });
+
+  await page.goto('https://magpie.local/0.9.1/docs/modes/');
+  const summary = page.locator('.version-picker summary');
+  await summary.click();
+  const links = page.locator('.version-picker nav a');
+  await expect(links).toHaveCount(3);
+  await expect(links.nth(0)).toHaveText('1.1.0 (latest)');
+  await expect(links.nth(0)).toHaveAttribute('href', '/');
+  await expect(links.nth(1)).toHaveText('1.0.0');
+  await expect(links.nth(1)).toHaveAttribute('href', '/1.0.0/docs/modes/');
+  await expect(links.nth(2)).toHaveText('0.9.1');
+  await expect(links.nth(2)).toHaveAttribute('href', '/0.9.1/docs/modes/');
+  expect(headRequests).toContain('/1.0.0/docs/modes/');
+});
+
+test('frozen version page preserves saved SSR links when homeHref is unchanged', async ({page}) => {
+  const css = ['src/styles/spacing.css','src/styles/redesign.css'].map(f => readFileSync(f, 'utf8')).join('\n');
+  const navScript = compileNavScript();
+  const frozenHtml = `<!doctype html><html lang="en" data-theme="light"><head><title>Frozen 1.0.0 page</title><style>${css}</style></head><body>
+    <header class="site-header"><a class="skip-link" href="#main-content">Skip to content</a><div class="header-inner"><a class="brand-lockup" href="/1.0.0/">Apache Magpie</a></div></header>
+    <div class="version-bar" role="region" aria-label="Documentation version" data-current-version="1.0.0" data-site-base="/1.0.0/">
+      <div class="container version-bar-inner">
+        <details class="version-picker">
+          <summary class="button button-small button-secondary"><span>Version 1.0.0</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <nav aria-label="Available versions">
+            <a href="/1.0.0/docs/modes/" data-version-target="1.0.0" aria-current="page">1.0.0</a>
+            <a href="/0.9.0/docs/modes/" data-version-target="0.9.0">0.9.0</a>
+          </nav>
+        </details>
+      </div>
+    </div>
+    <main id="main-content" class="container"><h1>Modes</h1></main>
+    <script>${navScript}</script>
+  </body></html>`;
+
+  const headRequests = [];
+  await page.route('https://magpie.local/**', async route => {
+    const req = route.request();
+    const pathname = new URL(req.url()).pathname;
+    if (req.method() === 'HEAD') headRequests.push(pathname);
+    if (pathname === '/1.0.0/docs/modes/') {
+      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: frozenHtml });
+    }
+    if (pathname === '/versions.json') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          latest: '1.1.0',
+          versions: [
+            { version: '1.1.0', label: '1.1.0 (latest)', homeHref: '/', isLatest: true },
+            { version: '1.0.0', label: '1.0.0', homeHref: '/1.0.0/', isLatest: false },
+            { version: '0.9.0', label: '0.9.0', homeHref: '/0.9.0/', isLatest: false },
+          ],
+        }),
+      });
+    }
+    return route.fulfill({ status: 404, body: '' });
+  });
+
+  await page.goto('https://magpie.local/1.0.0/docs/modes/');
+  const summary = page.locator('.version-picker summary');
+  await summary.click();
+  const links = page.locator('.version-picker nav a');
+  await expect(links.nth(2)).toHaveText('0.9.0');
+  await expect(links.nth(2)).toHaveAttribute('href', '/0.9.0/docs/modes/');
+  expect(headRequests).not.toContain('/0.9.0/docs/modes/');
+});

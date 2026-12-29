@@ -226,6 +226,12 @@ test("ensureDevRobotsHeader appends top-level noindex even when FilesMatch alrea
   assert.equal(ensureDevRobotsHeader(updated), updated);
 });
 
+test("build.yml passes git config before ls-remote rather than using --config", () => {
+  const buildYml = readFileSync(new URL("../.github/workflows/build.yml", import.meta.url), "utf8");
+  assert.doesNotMatch(buildYml, /git\s+ls-remote\b[^\n]*--config/);
+  assert.match(buildYml, /git -c credential\.helper= ls-remote --exit-code --heads/);
+});
+
 test("linkVersionSelectors links to matching pages across versions with home-page fallback", () => {
   const dir = mkdtempSync(join(tmpdir(), "magpie-versions-"));
   try {

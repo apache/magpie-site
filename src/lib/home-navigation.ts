@@ -26,6 +26,17 @@ function relativePagePath(pathname: string, siteBase: string): string {
   return rel;
 }
 
+function ssrHrefMatchesHome(href: string, homeHref: string, otherSubpaths: string[]): boolean {
+  if (!href.startsWith('/') || href.startsWith('//')) return false;
+  const normalizedHome = homeHref.endsWith('/') ? homeHref : `${homeHref}/`;
+  if (normalizedHome === '/') {
+    if (otherSubpaths.some(base => href === base.slice(0, -1) || href.startsWith(base))) return false;
+    return !/^\/\d+\.\d+\.\d+(?:[-+][^/]*)?(?:\/|$)/.test(href);
+  }
+  const trimmedHome = normalizedHome.slice(0, -1);
+  return href === trimmedHome || href.startsWith(normalizedHome);
+}
+
 async function resolveTargetHref(link: HTMLAnchorElement, candidateHref: string, homeHref: string) {
   try {
     const response = await fetch(candidateHref, { method: 'HEAD' });
@@ -72,16 +83,21 @@ async function syncVersionBar() {
 
   if (labelSpan && currentVersion) labelSpan.textContent = `Version ${currentVersion}`;
   const pageRel = relativePagePath(window.location.pathname, siteBase);
+  const subpathBases = options
+    .map(option => option.homeHref)
+    .filter(home => home !== '/')
+    .map(home => (home.endsWith('/') ? home : `${home}/`));
   const pending: Promise<void>[] = [];
   const nextLinks = options.map(option => {
     const link = document.createElement('a');
     link.textContent = option.label;
     link.setAttribute('data-version-target', option.version);
+    const savedHref = ssrLinks.get(option.version);
     if (option.isCurrent) {
       link.setAttribute('aria-current', 'page');
       link.href = window.location.pathname;
-    } else if (ssrLinks.has(option.version)) {
-      link.href = ssrLinks.get(option.version)!;
+    } else if (savedHref && ssrHrefMatchesHome(savedHref, option.homeHref, subpathBases)) {
+      link.href = savedHref;
     } else {
       link.href = option.homeHref;
       if (pageRel) {
