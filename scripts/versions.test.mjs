@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   ensureDevRobotsHeader,
+  installRefs,
   latestPatchPerLine,
   normalizeBase,
   pinInstallCommands,
@@ -158,6 +159,21 @@ test("releaseBranchRefs and versionsPayload compute stable branches and catalog 
       ],
     },
   );
+});
+
+test("the root site installs from stable, a frozen version from its own release line", () => {
+  assert.equal(installRefs("", "/"), null);
+  const root = installRefs("0.9.0", "/");
+  assert.equal(root.ref, "stable");
+  assert.match(root.follows, /stable branch \(currently Apache Magpie 0\.9\.0\)/);
+  assert.deepEqual(root.alternatives.map(({ ref }) => ref), ["v0", "v0-9", "0.9.0"]);
+
+  const frozen = installRefs("0.9.0", "/0.9.0/");
+  assert.equal(frozen.ref, "v0-9");
+  assert.equal(frozen.follows, "Follows the v0-9 branch, the latest 0.9 release.");
+  assert.deepEqual(frozen.alternatives.map(({ ref }) => ref), ["stable", "v0", "0.9.0"]);
+  // The page is never rebuilt, so it must not say what a moving branch holds now.
+  assert.doesNotMatch(frozen.follows, /currently/);
 });
 
 test("pinInstallCommands points ref-capable harnesses at stable/branches on stable and main on dev", () => {

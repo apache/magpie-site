@@ -185,6 +185,31 @@ export function releaseBranchRefs(version) {
 }
 
 /**
+ * The ref a release build's install commands use, and the alternatives to name.
+ * The root site follows `stable`. A frozen `/X.Y.Z/` page is never rebuilt, so
+ * it follows its own `vX-Y` line: `stable` moves on to later releases.
+ */
+export function installRefs(version, base = "/") {
+  const refs = releaseBranchRefs(version);
+  if (!refs) return null;
+  const major = { ref: refs.major, label: "major line" };
+  const tag = { ref: refs.tag, label: "exact release" };
+  if (normalizeBase(base) === "/") {
+    return {
+      ref: refs.stable,
+      follows: `Follows the ${refs.stable} branch (currently Apache Magpie ${refs.tag}).`,
+      alternatives: [major, { ref: refs.minor, label: "minor line" }, tag],
+    };
+  }
+  const line = refs.minor.slice(1).replace("-", ".");
+  return {
+    ref: refs.minor,
+    follows: `Follows the ${refs.minor} branch, the latest ${line} release.`,
+    alternatives: [{ ref: refs.stable, label: "latest release" }, major, tag],
+  };
+}
+
+/**
  * Resolve the release displayed on /downloads from versions.json.
  */
 export function stableDownloadRelease(config) {
