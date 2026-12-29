@@ -27,13 +27,14 @@ permissions:
   contents: read
 
 # A newer push supersedes the run in progress: only the latest commit's build
-# is worth deploying, and the deploy's force-push of "publish" is atomic. The
-# hourly runs queue separately, so one cannot cancel a full run while its
-# browser suites are going; two deploys from main may then overlap, and the
-# later force-push wins with a build that is at least as new.
+# is worth deploying, and the deploy's force-push of "publish" is atomic. An
+# hourly run waits for the run in progress instead, so it cannot cancel a full
+# run while its browser suites are going. All runs of main share one group, so
+# two deploys never overlap: a build carries the frozen versions forward from
+# "publish", and one that read it before a release would drop the new version.
 concurrency:
-  group: build-${{ github.ref }}${{ github.event.schedule == '17 * * * *' && '-hourly' || '' }}
-  cancel-in-progress: true
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event.schedule != '17 * * * *' }}
 
 env:
   # Ship the published site (built from main) with the review overlay: one
