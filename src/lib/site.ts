@@ -21,12 +21,17 @@ import { readFileSync } from "node:fs";
 import { getCollection, type CollectionEntry } from "astro:content";
 import { leadingFrontmatter } from "../../scripts/markdown-frontmatter.mjs";
 import { repoDirOf } from "../../scripts/published-dirs.mjs";
+import { STABLE_SITE_URL } from "../../scripts/versions.mjs";
+import { DOCS_REF, SOURCE_REPO } from "./channel";
 
-export const SITE_URL = "https://magpie.apache.org";
+export { SOURCE_REPO };
+
+export const SITE_URL = (import.meta.env.SITE || STABLE_SITE_URL).replace(/\/+$/, "");
+export const BASE_PATH = import.meta.env.BASE_URL.replace(/\/+$/, "");
+export const SITE_ROOT_URL = `${SITE_URL}${BASE_PATH}`;
 export const SITE_NAME = "Apache Magpie";
 export const SITE_DESCRIPTION =
   "AI-powered assistant for open-source maintainers. Triage, mentor, draft, and pair under Apache Software Foundation governance.";
-export const SOURCE_REPO = "https://github.com/apache/magpie";
 export const SITE_REPO = "https://github.com/apache/magpie-site";
 /** GitHub's editor for a file of this site, for the "Suggest a change" link. */
 export const siteEditUrl = (path: string) => `${SITE_REPO}/edit/main/${path}`;
@@ -98,7 +103,7 @@ export function docSourcePath(entry: DocEntry): string {
 
 /** Upstream file the page was synced from, so agents can read or edit the source. */
 function docSourceUrl(entry: DocEntry): string {
-  return `${SOURCE_REPO}/blob/main/${docSourcePath(entry)}`;
+  return `${SOURCE_REPO}/blob/${DOCS_REF}/${docSourcePath(entry)}`;
 }
 
 /** The body's first "# heading", wherever it sits: synced files open with a licence comment and a TOC. */
@@ -142,6 +147,6 @@ export function docMarkdown(entry: DocEntry): string {
   const lines = frontmatter ? [frontmatter, ""] : [];
   lines.push(`# ${docTitle(entry)}`, "");
   if (entry.data.description) lines.push(`> ${entry.data.description}`, "");
-  lines.push(`Rendered page: ${SITE_URL}${docHtmlPath(entry)}`, "", `Source: ${docSourceUrl(entry)}`, "", body, "");
+  lines.push(`Rendered page: ${SITE_ROOT_URL}${docHtmlPath(entry)}`, "", `Source: ${docSourceUrl(entry)}`, "", body, "");
   return lines.join("\n");
 }

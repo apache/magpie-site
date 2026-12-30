@@ -12,6 +12,7 @@ import SectionHeading from "../components/landing/SectionHeading";
 import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
 import MoreWays from "../components/landing/MoreWays.astro";
 import { siteEditUrl } from "../lib/site";
+import { withBase } from "../lib/utils";
 ---
 <BaseLayout editUrl={siteEditUrl("src/pages/index.astro")} title="Apache Magpie | Software maintenance, automated" description="Ready-to-use agent workflows for code reviews, bug fixes, security, releases, repository upkeep, and contributor onboarding.">
   <SiteHeader homepage />
@@ -24,10 +25,10 @@ import { siteEditUrl } from "../lib/site";
           <div class="adapter-strip">
           <p class="diagram-context">Works in</p>
           <div class="supported-agents" aria-label="Supported agent tools">
-            <a href="/start" target="_blank" rel="noreferrer"><img src="/vendor-logos/claude.png" width="30" height="30" alt="" /><span>Claude Code</span></a><a href="/docs/adapters/harnesses/codex" target="_blank" rel="noreferrer"><img src="/vendor-logos/openai.png" width="30" height="30" alt="" /><span>Codex</span></a><a href="/docs/adapters/harnesses/cursor" target="_blank" rel="noreferrer"><img src="/vendor-logos/cursor.svg" width="30" height="30" alt="" /><span>Cursor</span></a>
-            <a href="/docs/adapters/harnesses/copilot" target="_blank" rel="noreferrer"><img src="/vendor-logos/copilot.svg" width="30" height="30" alt="" /><span>GitHub Copilot</span></a><a href="/docs/adapters/harnesses/antigravity" target="_blank" rel="noreferrer"><img src="/vendor-logos/antigravity.ico" width="30" height="30" alt="" /><span>Antigravity</span></a><a href="/docs/adapters/harnesses/opencode" target="_blank" rel="noreferrer"><img src="/vendor-logos/opencode.png" width="30" height="30" alt="" /><span>OpenCode</span></a>
+            <a href={withBase("/start")} target="_blank" rel="noreferrer"><img src={withBase("/vendor-logos/claude.png")} width="30" height="30" alt="" /><span>Claude Code</span></a><a href={withBase("/docs/adapters/harnesses/codex")} target="_blank" rel="noreferrer"><img src={withBase("/vendor-logos/openai.png")} width="30" height="30" alt="" /><span>Codex</span></a><a href={withBase("/docs/adapters/harnesses/cursor")} target="_blank" rel="noreferrer"><img src={withBase("/vendor-logos/cursor.svg")} width="30" height="30" alt="" /><span>Cursor</span></a>
+            <a href={withBase("/docs/adapters/harnesses/copilot")} target="_blank" rel="noreferrer"><img src={withBase("/vendor-logos/copilot.svg")} width="30" height="30" alt="" /><span>GitHub Copilot</span></a><a href={withBase("/docs/adapters/harnesses/antigravity")} target="_blank" rel="noreferrer"><img src={withBase("/vendor-logos/antigravity.ico")} width="30" height="30" alt="" /><span>Antigravity</span></a><a href={withBase("/docs/adapters/harnesses/opencode")} target="_blank" rel="noreferrer"><img src={withBase("/vendor-logos/opencode.png")} width="30" height="30" alt="" /><span>OpenCode</span></a>
           </div>
-          <a class="more-adapters" href="/docs/adapters/readme" target="_blank" rel="noreferrer">and more</a>
+          <a class="more-adapters" href={withBase("/docs/adapters/readme")} target="_blank" rel="noreferrer">and more</a>
           </div>
         </div>
       </div>
@@ -38,14 +39,15 @@ import { siteEditUrl } from "../lib/site";
       <SectionHeading className="case-heading" id="case-studies-title" target="airflow">Who’s using Magpie</SectionHeading>
       <article class="case-layout" aria-labelledby="airflow-story-title">
         <header class="case-intro">
-          <img class="airflow-brand" src="/vendor-logos/airflow.svg" alt="Apache Airflow" width="155" height="60" loading="lazy" />
+          <img class="airflow-brand airflow-brand-light" src={withBase("/vendor-logos/airflow.svg")} alt="Apache Airflow" width="155" height="60" loading="lazy" />
+          <img class="airflow-brand airflow-brand-dark" src={withBase("/vendor-logos/airflow-dark.svg")} alt="Apache Airflow" width="155" height="60" loading="lazy" />
           <p id="airflow-story-title">Airflow maintainers use Magpie to investigate security reports and prepare fixes.</p>
         </header>
         <div class="case-evidence"><AirflowJourney /></div>
         <div class="case-quote">
           <blockquote>“Using <BrandName /> helped us to do things that matter”</blockquote>
           <div class="case-attribution">
-            <div class="quote-person"><img src="/community-avatars/potiuk.png" width="52" height="52" alt="" loading="lazy" /><div><strong>Jarek Potiuk</strong><span>Apache Airflow® PMC member</span></div></div>
+            <div class="quote-person"><img src={withBase("/community-avatars/potiuk.png")} width="52" height="52" alt="" loading="lazy" /><div><strong>Jarek Potiuk</strong><span>Apache Airflow® PMC member</span></div></div>
           </div>
         </div>
         <div class="case-walkthrough"><WorkflowExplorer client:load /></div>
@@ -57,7 +59,7 @@ import { siteEditUrl } from "../lib/site";
       </div>
     </section>
     <MoreWays />
-    <section id="get-started" class="section-band band-blue"><div class="docs-invitation container"><MagpieTakeoff class="invitation-bird" /><div><SectionHeading id="get-started-title" target="get-started">Try Magpie on your project</SectionHeading></div><a class="button" href="/start" target="_blank" rel="noreferrer"><span>Get started</span><ArrowRight className="cta-arrow" aria-hidden="true" /></a></div></section>
+    <section id="get-started" class="section-band band-blue"><div class="docs-invitation container"><MagpieTakeoff class="invitation-bird" /><div><SectionHeading id="get-started-title" target="get-started">Try Magpie on your project</SectionHeading></div><a class="button" href={withBase("/start")} target="_blank" rel="noreferrer"><span>Get started</span><ArrowRight className="cta-arrow" aria-hidden="true" /></a></div></section>
   </main>
   <SiteFooter />
 </BaseLayout>

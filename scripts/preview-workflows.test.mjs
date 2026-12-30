@@ -104,7 +104,8 @@ test("the hourly run rebuilds the published site only when apache/magpie main mo
   const HOURLY = "17 \\* \\* \\* \\*";
   const job = (name) => new RegExp(`^ {2}${name}:\\n((?: *\\n| {4}.*\\n)+)`, "m").exec(build)?.[1] ?? "";
   assert.match(build, /^ {4}- cron: "41 3 \* \* 1,3,5"\n {4}- cron: "17 \* \* \* \*"$/m, "full run three times a week, check hourly");
-  assert.match(build, new RegExp(`^ {2}group: build-\\$\\{\\{ github\\.ref \\}\\}\\$\\{\\{ github\\.event\\.schedule == '${HOURLY}' && '-hourly' \\|\\| '' \\}\\}$`, "m"), "an hourly run cannot cancel the full run");
+  assert.match(build, /^ {2}group: build-\$\{\{ github\.ref \}\}$/m, "deploys from main never overlap, or one could drop a newly frozen version");
+  assert.match(build, new RegExp(`^ {2}cancel-in-progress: \\$\\{\\{ github\\.event\\.schedule != '${HOURLY}' \\}\\}$`, "m"), "an hourly run cannot cancel the full run");
   const upstream = job("upstream");
   assert.match(upstream, new RegExp(`^ {4}if: github\\.event\\.schedule == '${HOURLY}'$`, "m"), "the check runs only hourly");
   assert.match(upstream, /^ {4}permissions:\n {6}contents: read\n(?! {6})/m, "the check holds a read-only token");

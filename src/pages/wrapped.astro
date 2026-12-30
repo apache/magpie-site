@@ -4,6 +4,7 @@ import { SiteHeader } from "../components/landing/SiteHeader";
 import { SiteFooter } from "../components/landing/SiteFooter";
 import BrandName from "../components/landing/BrandName";
 import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
+import { withBase } from "../lib/utils";
 ---
 
 <BaseLayout
@@ -18,7 +19,7 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
         Magpie <span>Wrapped</span>
         <img
           class="wrapped-hero-bird"
-          src="/brand/magpie-flying.svg"
+          src={withBase("/brand/magpie-flying.svg")}
           width="54"
           height="46"
           alt=""
@@ -33,8 +34,14 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
       <form
         id="wrapped-form"
         class="wrapped-form"
-        data-wrapped-data="/data/wrapped.json"
-        data-pyodide-assets="/pyodide/pyodide.js /pyodide/pyodide.asm.js /pyodide/pyodide.asm.wasm /pyodide/python_stdlib.zip /pyodide/pyodide-lock.json"
+        data-wrapped-data={withBase("/data/wrapped.json")}
+        data-pyodide-assets={[
+          "/pyodide/pyodide.js",
+          "/pyodide/pyodide.asm.js",
+          "/pyodide/pyodide.asm.wasm",
+          "/pyodide/python_stdlib.zip",
+          "/pyodide/pyodide-lock.json",
+        ].map(withBase).join(" ")}
       >
         <label for="github-handle">GitHub handle</label>
         <div class="wrapped-controls">
@@ -75,7 +82,7 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
         <img
           id="wrapped-bird-sad"
           class="wrapped-bird wrapped-sad-bird"
-          src="/brand/magpie-sad.png"
+          src={withBase("/brand/magpie-sad.png")}
           width="134"
           height="118"
           alt="Sad magpie"
@@ -83,7 +90,7 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
         />
         <div class="wrapped-card-top">
           <span class="wrapped-brand">
-            <img class="wrapped-mark" src="/mark.svg" width="34" height="34" alt="" />
+            <img class="wrapped-mark" src={withBase("/mark.svg")} width="34" height="34" alt="" />
             <span class="wrapped-brand-text">
               <span class="wrapped-brand-apache">Apache</span>
               <BrandName />
@@ -719,6 +726,8 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
 
   <script>
     const form = document.querySelector<HTMLFormElement>("#wrapped-form");
+    const siteBase = import.meta.env.BASE_URL.replace(/\/$/, "");
+    const wrappedDataUrl = form?.dataset.wrappedData || `${siteBase}/data/wrapped.json`;
     const submitButton = document.querySelector<HTMLButtonElement>("#wrapped-submit");
     const loadingEl = document.querySelector<HTMLElement>("#wrapped-loading");
     const kickerEl = document.querySelector<HTMLElement>("#wrapped-kicker");
@@ -826,7 +835,7 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
         await new Promise<void>((resolve, reject) => {
           markImg.onload = () => resolve();
           markImg.onerror = () => reject(new Error("mark load failed"));
-          markImg.src = "/mark.svg";
+          markImg.src = `${siteBase}/mark.svg`;
         });
         ctx.drawImage(markImg, 128, 124, 52, 52);
       } catch {
@@ -875,7 +884,7 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
         await new Promise<void>((resolve, reject) => {
           birdImg.onload = () => resolve();
           birdImg.onerror = () => reject(new Error("bird load failed"));
-          birdImg.src = "/brand/magpie-flying.svg";
+          birdImg.src = `${siteBase}/brand/magpie-flying.svg`;
         });
         const birdW = 240;
         const birdH = (birdImg.naturalHeight / birdImg.naturalWidth) * birdW || 180;
@@ -1030,7 +1039,7 @@ import MagpieTakeoff from "../components/landing/MagpieTakeoff.astro";
       }, 2500);
     });
 
-    const PYODIDE_INDEX_URL = "/pyodide/";
+    const PYODIDE_INDEX_URL = `${siteBase}/pyodide/`;
     const PYODIDE_SCRIPT_URL = `${PYODIDE_INDEX_URL}pyodide.js`;
 
     // All handle validation, snapshot loading, and stats formatting runs
@@ -1051,7 +1060,7 @@ async def load_snapshot() -> dict:
     global _SNAPSHOT_CACHE
     if _SNAPSHOT_CACHE is not None:
         return _SNAPSHOT_CACHE
-    response = await pyfetch("/data/wrapped.json")
+    response = await pyfetch(${JSON.stringify(wrappedDataUrl)})
     if not response.ok:
         raise RuntimeError("Could not load Magpie Wrapped stats right now. Please try again later.")
     _SNAPSHOT_CACHE = await response.json()

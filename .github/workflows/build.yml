@@ -27,13 +27,14 @@ permissions:
   contents: read
 
 # A newer push supersedes the run in progress: only the latest commit's build
-# is worth deploying, and the deploy's force-push of "publish" is atomic. The
-# hourly runs queue separately, so one cannot cancel a full run while its
-# browser suites are going; two deploys from main may then overlap, and the
-# later force-push wins with a build that is at least as new.
+# is worth deploying, and the deploy's force-push of "publish" is atomic. An
+# hourly run waits for the run in progress instead, so it cannot cancel a full
+# run while its browser suites are going. All runs of main share one group, so
+# two deploys never overlap: a build carries the frozen versions forward from
+# "publish", and one that read it before a release would drop the new version.
 concurrency:
-  group: build-${{ github.ref }}${{ github.event.schedule == '17 * * * *' && '-hourly' || '' }}
-  cancel-in-progress: true
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event.schedule != '17 * * * *' }}
 
 env:
   # Ship the published site (built from main) with the review overlay: one
@@ -249,8 +250,67 @@ jobs:
           generator: astro
           production-output: dist
 
-      - name: Build the published site annotated
+      # Build the development site (https://magpie-dev.staged.apache.org/) from the
+      # `main` docs already synced by the `Sync docs from apache/magpie` step above.
+      - name: Build the development site
+        if: github.ref == 'refs/heads/main'
+        env:
+          SITE_URL: https://magpie-dev.staged.apache.org
+          SITE_BASE: /
+          MAGPIE_SITE_CHANNEL: dev
+          MAGPIE_SITE_VERSION: main
+          PREVIEW_ANNOTATE: ${{ env.MAIN_REVIEW_OVERLAY == 'true' && '1' || '0' }}
+          PREVIEW_VITE_PLUGIN: ${{ env.MAIN_REVIEW_OVERLAY == 'true' && steps.annotate.outputs.vite-plugin || '' }}
+          ASTRO_TELEMETRY_DISABLED: "1"
+        run: npx astro build --force --outDir dist-dev
+
+      - name: Audit the development site build
+        if: github.ref == 'refs/heads/main'
+        run: node scripts/quality/check-built.mjs dist-dev --dev
+
+      - name: Add the review overlay to the development site
         if: github.ref == 'refs/heads/main' && env.MAIN_REVIEW_OVERLAY == 'true'
+        uses: apache/infrastructure-actions/website-comment/preview-main-overlay@cdf212068923103a2d8eae81a6be1672afac3b40 # preview-main-overlay/v1.1.1
+        with:
+          path: dist-dev
+          generated: src/content/docs/
+
+      # When src/data/versions.json lists a `latest` release tag, build `/`
+      # and any newly added `/X.Y.Z/` from their release tags while carrying
+      # forward already-published frozen `/X.Y.Z/` directories from `publish`.
+      # Before `0.9.0` is tagged (`latest: null`), keep publishing the main
+      # build at `/`.
+      - name: Build the stable site
+        id: stable
+        if: github.ref == 'refs/heads/main'
+        env:
+          MAGPIE_DOCS_REPO: https://github.com/apache/magpie.git
+          GH_REPO: ${{ github.repository }}
+          ASTRO_TELEMETRY_DISABLED: "1"
+        run: |
+          LATEST=$(node -e "console.log(JSON.parse(require('fs').readFileSync('src/data/versions.json','utf8')).latest || '')")
+          if [ -n "${LATEST}" ]; then
+            echo "versioned=true" >> "$GITHUB_OUTPUT"
+            CARRY_DIR="${RUNNER_TEMP:-/tmp}/magpie-live-publish"
+            rm -rf "${CARRY_DIR}"
+            CARRY_ARG=""
+            if git -c credential.helper= ls-remote --exit-code --heads "https://github.com/${GH_REPO}.git" publish >/dev/null; then
+              git clone --depth 1 --branch publish --config credential.helper= "https://github.com/${GH_REPO}.git" "${CARRY_DIR}"
+              CARRY_ARG="--carry-from=${CARRY_DIR}"
+            else
+              rc=$?
+              if [ "${rc}" -ne 2 ]; then
+                echo "::error::Failed to query remote publish branch (exit ${rc}); refusing to rebuild frozen versions."
+                exit "${rc}"
+              fi
+            fi
+            node scripts/build-versions.mjs --out=dist ${CARRY_ARG}
+          else
+            echo "versioned=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the published site annotated
+        if: github.ref == 'refs/heads/main' && env.MAIN_REVIEW_OVERLAY == 'true' && steps.stable.outputs.versioned != 'true'
         env:
           PREVIEW_ANNOTATE: "1"
           PREVIEW_VITE_PLUGIN: ${{ steps.annotate.outputs.vite-plugin }}
@@ -259,7 +319,7 @@ jobs:
       # The docs pages are synced from apache/magpie, so their source lines
       # cannot be linked here; the issue carries only the page for those.
       - name: Add the review overlay to the published site
-        if: github.ref == 'refs/heads/main' && env.MAIN_REVIEW_OVERLAY == 'true'
+        if: github.ref == 'refs/heads/main' && env.MAIN_REVIEW_OVERLAY == 'true' && steps.stable.outputs.versioned != 'true'
         uses: apache/infrastructure-actions/website-comment/preview-main-overlay@cdf212068923103a2d8eae81a6be1672afac3b40 # preview-main-overlay/v1.1.1
         with:
           path: dist
@@ -298,6 +358,31 @@ jobs:
           # the text/markdown headers for llms.txt. Without this it is silently
           # dropped on the round-trip through the artifact.
           include-hidden-files: true
+
+      - name: Upload development site artifact
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-dev
+          path: dist-dev
+          retention-days: 1
+          include-hidden-files: true
+
+      # Exercise one subpath version build (/0.9.0/) on pull requests so
+      # unprefixed root-absolute paths fail before a release cuts a frozen version.
+      - name: Audit a subpath version build
+        if: github.event_name == 'pull_request' && needs.changes.outputs.site == 'true'
+        env:
+          MAGPIE_DOCS_REPO: https://github.com/apache/magpie.git
+          MAGPIE_DOCS_BRANCH: main
+          MAGPIE_REQUIRE_TOKEN_TABLE: "0"
+          SITE_BASE: /0.9.0/
+          MAGPIE_SITE_VERSION: 0.9.0
+          ASTRO_TELEMETRY_DISABLED: "1"
+        run: |
+          npm run sync-docs
+          npx astro build --force --outDir dist-subpath
+          node --input-type=module -e "import { resolve } from 'node:path'; import { finalizeSubpathDir } from './scripts/build-versions.mjs'; import { checkBuilt } from './scripts/quality/check-built.mjs'; const dir = resolve('dist-subpath'); finalizeSubpathDir(dir, '0.9.0'); await checkBuilt(process.cwd(), dir, { base: '/0.9.0/', allowVersionTargets: true });"
 
   # The one required check (.asf.yaml). It always runs, and fails when any job
   # before it failed or was cancelled: build is skipped when a need fails, and
@@ -372,6 +457,12 @@ jobs:
           name: site
           path: dist
 
+      - name: Download development site artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-dev
+          path: dist-dev
+
       - name: Publish site to "publish" branch
         if: github.ref == 'refs/heads/main'
         env:
@@ -395,3 +486,19 @@ jobs:
           fi
           git commit -q -m "${message}"
           git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" publish
+
+      - name: Publish development site to "publish-dev" branch
+        if: github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Carry the ASF development site config into publish-dev.
+          cp .asf.dev.yaml dist-dev/.asf.yaml
+          cd dist-dev
+          git init -q
+          git checkout -q -b publish-dev
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publish dev site (${GITHUB_SHA::7})"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" publish-dev

@@ -14,8 +14,9 @@ const GITHUB = "https://github.com/apache/magpie";
  * @param {string} root  the apache/magpie checkout
  * @param {string} repoPath  a normalized repo-relative path
  * @param {string} [hash]  a fragment to keep, including its leading "#"
+ * @param {string} [ref]  the branch or tag in apache/magpie
  */
-export function githubSourceUrl(root, repoPath, hash = "") {
+export function githubSourceUrl(root, repoPath, hash = "", ref = process.env.MAGPIE_DOCS_BRANCH || "main") {
   let real = repoPath;
   let isFile = /\.[a-z0-9]+$/i.test(repoPath.replace(/\/$/, ""));
   try {
@@ -29,5 +30,5 @@ export function githubSourceUrl(root, repoPath, hash = "") {
   } catch {
     // Not in the checkout: keep the path and guess blob/tree from its extension.
   }
-  return `${GITHUB}/${isFile ? "blob" : "tree"}/main/${real}${hash}`;
+  return `${GITHUB}/${isFile ? "blob" : "tree"}/${ref}/${real}${hash}`;
 }

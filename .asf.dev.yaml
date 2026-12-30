@@ -1,0 +1,9 @@
+# Apache Software Foundation repository configuration for the development site
+# branch (`publish-dev`), copied to `.asf.yaml` on that branch by CI.
+#
+# Publishes the `publish-dev` branch via ASF staging at
+# `https://magpie-dev.staged.apache.org/`.
+
+staging:
+  profile: dev
+  whoami: publish-dev
