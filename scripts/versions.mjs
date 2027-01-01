@@ -212,9 +212,12 @@ export function installRefs(version, base = "/") {
 /**
  * The release candidate to install from, or null. It stands in for `stable`
  * only until the first release creates that branch: setting `latest` ends it,
- * and a release build (`version`) never uses it.
+ * and a release build (`version`) never uses it. The site of a release test
+ * branch (`version` is vX-Y-test) always installs from that branch.
  */
 export function installCandidate(config, version = "") {
+  const test = /^v(\d+)-(\d+)-test$/.exec(version);
+  if (test) return { version: `${test[1]}.${test[2]}`, ref: version, test: true };
   return config?.latest || parseSemver(version) ? null : (config?.candidate ?? null);
 }
 
@@ -222,8 +225,10 @@ export function installCandidate(config, version = "") {
 const isTagged = (candidate) => /^\d+\.\d+\.\d+-rc\d+$/.test(candidate.ref);
 
 /** What the candidate's ref holds, for the notices that name it. */
-export const describeCandidate = (candidate) =>
-  isTagged(candidate) ? "the release candidate being voted on" : "where that release is prepared";
+export function describeCandidate(candidate) {
+  if (candidate.test) return `where the next ${candidate.version} release is tested`;
+  return isTagged(candidate) ? "the release candidate being voted on" : "where that release is prepared";
+}
 
 /**
  * The apache/magpie ref the published site's docs come from before the first
@@ -236,12 +241,13 @@ export function publishedDocsRef(config) {
 }
 
 /** installRefs' counterpart for a site built while there is a candidate. */
-export function candidateRefs(config) {
-  const candidate = installCandidate(config);
+export function candidateRefs(config, version = "") {
+  const candidate = installCandidate(config, version);
   if (!candidate) return null;
   return {
     ref: candidate.ref,
-    version: candidate.version,
+    // The release that ends it; a test branch's site has none.
+    until: candidate.test ? null : candidate.version,
     description: describeCandidate(candidate),
     follows: isTagged(candidate) ? `Uses ${candidate.ref}.` : `Uses the ${candidate.ref} branch.`,
     alternatives: [{ ref: "main", label: "development version" }],

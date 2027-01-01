@@ -177,5 +177,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const args = process.argv.slice(2);
   const dev = args.includes('--dev');
   const dirArg = args.find(arg => !arg.startsWith('--'));
-  await checkBuilt(process.cwd(), dirArg ? resolve(dirArg) : resolve(process.cwd(), 'dist'), { dev });
+  await checkBuilt(process.cwd(), dirArg ? resolve(dirArg) : resolve(process.cwd(), 'dist'), { dev, devOrigin: process.env.SITE_URL || undefined });
 }

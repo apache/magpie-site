@@ -156,6 +156,26 @@ test("the published site and its preview build from the published docs ref, the 
   assert.ok(build.indexOf("name: Build the development site\n") < build.indexOf("name: Build the published site\n"));
 });
 
+test("the test branch's site is built without a write token and deployed without running code", async () => {
+  const text = await workflow("test-branch-site.yml");
+  const job = (name) => new RegExp(`^ {2}${name}:\\n((?: *\\n| {4}.*\\n)+)`, "m").exec(text)?.[1] ?? "";
+  assert.match(job("check"), /^ {4}if: github\.ref == 'refs\/heads\/main'$/m, "main alone deploys");
+  for (const name of ["check", "build"]) assert.match(job(name), /^ {4}permissions:\n {6}contents: read\n(?! {6})/m, `${name} only reads`);
+  assert.match(job("build"), /check-built\.mjs dist --dev$/m);
+  for (const name of ["MAGPIE_SITE_VERSION", "MAGPIE_DOCS_BRANCH"]) assert.ok(job("build").includes(`      ${name}: \${{ needs.check.outputs.branch }}\n`), `${name} is the branch`);
+  assert.doesNotMatch(job("deploy"), /actions\/checkout|npm |node /, "the job with the write token runs no repository code");
+  // A failed scheduled run is reported; one cancelled as a whole is not.
+  const notify = job("notify-failure");
+  assert.match(notify, /^ {4}needs: \[check, build, deploy\]$/m);
+  assert.match(notify, /^ {4}if: \$\{\{ !cancelled\(\) && github\.event_name == 'schedule' && /m);
+  assert.match(notify, /^ {4}environment: discord-notifications$/m);
+  assert.match(notify, /^ {4}permissions: \{\}$/m);
+  assert.equal(text.match(/secrets\.DISCORD_WEBHOOK_URL/g)?.length, 1, "no other job reads the webhook");
+  // The message the deploy writes is the one the check looks for.
+  assert.ok(job("deploy").includes("(${GITHUB_SHA}) from apache/magpie@${MAGPIE_SOURCE}\""));
+  assert.ok(job("check").includes("wanted=\"(${GITHUB_SHA}) from apache/magpie@${newest#* }\""));
+});
+
 test("ci-passed, the one required check, waits for every job and always runs", async () => {
   // A job left out of its needs could fail without blocking a merge.
   const build = await workflow("build.yml");
