@@ -115,6 +115,12 @@ test("the hourly run rebuilds the published site only when apache/magpie main mo
   const deploy = job("deploy");
   assert.match(deploy, /message="\$\{message\} from apache\/magpie@\$\{MAGPIE_SOURCE\}"/, "the deploy names the apache/magpie commit");
   assert.match(deploy, /^ {10}MAGPIE_SOURCE: \$\{\{ needs\.build\.outputs\.magpie-source \}\}$/m, "handed over by the build job");
+  // The builds run tools from apache/magpie, so their output is not trusted.
+  assert.match(deploy, /find dist dist-dev -iname \.git /, "a planted git directory fails the deploy");
+  assert.match(deploy, /export GIT_DIR="\$\{RUNNER_TEMP\}\/\$2\.git" GIT_WORK_TREE="\$1"/, "git uses repositories outside the artifacts");
+  const withToken = deploy.split(/\n {6}- /).filter((step) => step.includes("secrets.GITHUB_TOKEN"));
+  assert.equal(withToken.length, 1, "one step holds the write token");
+  assert.doesNotMatch(withToken[0], /git (?:init|add|commit)|\bdist\b/, "and it only pushes");
   const buildJob = job("build");
   assert.match(buildJob, /^ {6}magpie-source: \$\{\{ steps\.source\.outputs\.sha \}\}$/m, "the build job exports the commit");
   assert.match(buildJob, /sha="\$\(cat src\/data\/magpie-source\.txt\)"\n.*grep -Eqx '\[0-9a-f\]\{40\}'/, "only a full SHA is passed on");
