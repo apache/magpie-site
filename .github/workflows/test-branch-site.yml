@@ -78,7 +78,6 @@ jobs:
       MAGPIE_DOCS_BRANCH: ${{ needs.check.outputs.branch }}
       SITE_URL: https://magpie-${{ needs.check.outputs.branch }}.staged.apache.org
       ASTRO_TELEMETRY_DISABLED: "1"
-      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,7 +88,9 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
-          cache: npm
+          # No npm cache: the sync below runs a tool from the test branch, and
+          # what this job saved would be restored by the other workflows.
+          package-manager-cache: false
 
       - name: Install dependencies
         run: npm ci
@@ -99,6 +100,8 @@ jobs:
         run: curl -LsSf https://astral.sh/uv/install.sh | sh
 
       - name: Build and audit the site
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # read-only, for gen-wrapped.mjs
         run: |
           npm run build
           node scripts/quality/check-built.mjs dist --dev
@@ -121,7 +124,9 @@ jobs:
           # .htaccess carries the 404 handler and the noindex header.
           include-hidden-files: true
 
-  # The only job that can write, and it runs no code from either repository.
+  # The only job that can write. The build ran a tool from the test branch, so
+  # its output is only data here: nothing from it is run, and git takes its
+  # configuration and hooks from a repository made outside it.
   deploy:
     needs: [check, build]
     runs-on: ubuntu-slim
@@ -135,16 +140,20 @@ jobs:
           name: site-test-branch
           path: dist
 
-      - name: Publish the site to its staging branch
+      - name: Commit the site
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GIT_DIR: ${{ runner.temp }}/publish.git
+          GIT_WORK_TREE: dist
           BRANCH: ${{ needs.check.outputs.branch }}
           MAGPIE_SOURCE: ${{ needs.build.outputs.magpie-source }}
         run: |
+          if [ -n "$(find dist -iname .git -print -quit)" ]; then
+            echo "::error::the built site contains a .git entry"
+            exit 1
+          fi
           # ASF staging serves https://magpie-<profile>.staged.apache.org/ from
           # the branch that `whoami` names.
           printf 'staging:\n  profile: %s\n  whoami: publish-%s\n' "${BRANCH}" "${BRANCH}" > dist/.asf.yaml
-          cd dist
           git init -q
           git checkout -q -b "publish-${BRANCH}"
           git config user.name "github-actions[bot]"
@@ -152,6 +161,13 @@ jobs:
           git add -A
           # `check` compares with this message, so keep its shape.
           git commit -q -m "Publish ${BRANCH} site (${GITHUB_SHA}) from apache/magpie@${MAGPIE_SOURCE}"
+
+      - name: Push it to its staging branch
+        env:
+          GIT_DIR: ${{ runner.temp }}/publish.git
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ needs.check.outputs.branch }}
+        run: |
           git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "publish-${BRANCH}"
 
   # Posted to Discord, as build.yml's notify-failure does for its scheduled

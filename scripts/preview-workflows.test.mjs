@@ -164,6 +164,10 @@ test("the test branch's site is built without a write token and deployed without
   assert.match(job("build"), /check-built\.mjs dist --dev$/m);
   for (const name of ["MAGPIE_SITE_VERSION", "MAGPIE_DOCS_BRANCH"]) assert.ok(job("build").includes(`      ${name}: \${{ needs.check.outputs.branch }}\n`), `${name} is the branch`);
   assert.doesNotMatch(job("deploy"), /actions\/checkout|npm |node /, "the job with the write token runs no repository code");
+  // The build runs a tool from the test branch, so its output is not trusted.
+  assert.match(job("deploy"), /find dist -iname \.git /, "a planted git directory fails the deploy");
+  assert.equal(job("deploy").match(/^ {10}GIT_DIR: \$\{\{ runner\.temp \}\}\/publish\.git$/gm)?.length, 2, "git uses a repository outside the artifact");
+  assert.doesNotMatch(text, /^ {10}cache: npm$/m, "no cache shared with the other workflows");
   // A failed scheduled run is reported; one cancelled as a whole is not.
   const notify = job("notify-failure");
   assert.match(notify, /^ {4}needs: \[check, build, deploy\]$/m);
