@@ -10,25 +10,26 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { installCandidate } from "./versions.mjs";
+import { describeCandidate, installCandidate } from "./versions.mjs";
 
 // A whole ref only: `stable` in `v0-9-stable` or `stable-x` is another branch.
 const STABLE_COMMAND = /(apache\/magpie(?:@|#|\/tree\/))stable(?![\w.-])/g;
 
 /** A page with its `stable` install commands pointed at the candidate's branch. */
-export function useCandidate(text, { version, ref }) {
+export function useCandidate(text, candidate) {
+  const { version, ref } = candidate;
   const next = text.replace(STABLE_COMMAND, `$1${ref}`);
   if (next === text) return text;
   const note = [
     "> [!IMPORTANT]",
-    `> Until \`${version}\` is released, the commands on this page install from \`${ref}\`, where that release is prepared, in place of \`stable\`.`,
+    `> Until \`${version}\` is released, the commands on this page install from \`${ref}\`, ${describeCandidate(candidate)}, in place of \`stable\`.`,
     "> Its content has not passed a release vote, so it is not an Apache release.",
   ].join("\n");
   return next
     // What upstream says about the time before the release, which would
     // contradict the commands.
     .replace(/(until that is out, (?:use|install from) )`main`/g, `$1\`${ref}\``)
-    .replace(/^Do not install from (?=.*-stable`)/gm, `Apart from \`${ref}\` until \`${version}\` is released, do not install from `)
+    .replace(/^Do not install from (?=.*`(v\d+-\d+-stable)`)/gm, (advice, branch) => branch !== ref ? advice : `Apart from \`${ref}\` until \`${version}\` is released, do not install from `)
     .replace(/^# \S.*$/m, (title) => `${title}\n\n${note}`);
 }
 

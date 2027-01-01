@@ -218,6 +218,23 @@ export function installCandidate(config, version = "") {
   return config?.latest || parseSemver(version) ? null : (config?.candidate ?? null);
 }
 
+/** Whether the candidate is a tag under vote (0.9.0-rc1), not the branch it is prepared on. */
+const isTagged = (candidate) => /^\d+\.\d+\.\d+-rc\d+$/.test(candidate.ref);
+
+/** What the candidate's ref holds, for the notices that name it. */
+export const describeCandidate = (candidate) =>
+  isTagged(candidate) ? "the release candidate being voted on" : "where that release is prepared";
+
+/**
+ * The apache/magpie ref the published site's docs come from before the first
+ * release: the release candidate under vote, so the site describes what is
+ * voted on, else main. Releases are built by build-versions.mjs.
+ */
+export function publishedDocsRef(config) {
+  const candidate = installCandidate(config);
+  return candidate && isTagged(candidate) ? candidate.ref : "main";
+}
+
 /** installRefs' counterpart for a site built while there is a candidate. */
 export function candidateRefs(config) {
   const candidate = installCandidate(config);
@@ -225,7 +242,8 @@ export function candidateRefs(config) {
   return {
     ref: candidate.ref,
     version: candidate.version,
-    follows: `Uses the ${candidate.ref} branch.`,
+    description: describeCandidate(candidate),
+    follows: isTagged(candidate) ? `Uses ${candidate.ref}.` : `Uses the ${candidate.ref} branch.`,
     alternatives: [{ ref: "main", label: "development version" }],
   };
 }

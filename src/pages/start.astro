@@ -96,7 +96,7 @@ const agents: InstallOption[] = [
   {candidate && (
     <aside class="doc-callout doc-callout-important start-notice" role="note">
       <p class="doc-callout-title">Important</p>
-      <p>Until <code>{candidate.version}</code> is released, the commands on this page install from <code>{candidate.ref}</code>, where that release is prepared. Its content has not passed a release vote, so it is not an Apache release. Please use it for testing, and <a href="https://github.com/apache/magpie/issues" target="_blank" rel="noreferrer">report any problems</a>.</p>
+      <p>Until <code>{candidate.version}</code> is released, the commands on this page install from <code>{candidate.ref}</code>, {candidate.description}. Its content has not passed a release vote, so it is not an Apache release. Please use it for testing, and <a href="https://github.com/apache/magpie/issues" target="_blank" rel="noreferrer">report any problems</a>.</p>
     </aside>
   )}
   <StartGuide agents={agents} client:load />
