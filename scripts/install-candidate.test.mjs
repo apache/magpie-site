@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { useCandidate } from "./install-candidate.mjs";
-import { candidateRefs, installCandidate } from "./versions.mjs";
+import { candidateRefs, installCandidate, publishedDocsRef } from "./versions.mjs";
 
 const candidate = { version: "0.9.0", ref: "v0-9-stable" };
+const tagged = { version: "0.9.0", ref: "0.9.0-rc1" };
 
 test("the candidate is used only until a release exists, and never by a release build", () => {
   assert.deepEqual(installCandidate({ latest: null, candidate }), candidate);
@@ -19,7 +20,19 @@ test("the start page installs from the candidate, and names the release for its 
   assert.equal(refs.version, "0.9.0");
   assert.equal(refs.follows, "Uses the v0-9-stable branch.");
   assert.deepEqual(refs.alternatives.map(({ ref }) => ref), ["main"]);
+  assert.equal(refs.description, "where that release is prepared");
   assert.equal(candidateRefs({ latest: "0.9.0", candidate }), null);
+
+  const voted = candidateRefs({ latest: null, candidate: tagged });
+  assert.equal(voted.follows, "Uses 0.9.0-rc1.");
+  assert.equal(voted.description, "the release candidate being voted on");
+});
+
+test("the published docs come from the release candidate under vote, and only from it", () => {
+  assert.equal(publishedDocsRef({ latest: null, candidate: tagged }), "0.9.0-rc1");
+  assert.equal(publishedDocsRef({ latest: null, candidate }), "main", "a branch being prepared is not under vote");
+  assert.equal(publishedDocsRef({ latest: "0.9.0", candidate: tagged }), "main");
+  assert.equal(publishedDocsRef({ latest: null }), "main");
 });
 
 test("every spelling of the stable ref becomes the candidate's branch, with one note", () => {
@@ -50,6 +63,11 @@ test("sentences about the time before the release agree with the commands", () =
   assert.match(next, /until that is out, use `v0-9-stable`\./);
   assert.match(next, /until that is out, install from `v0-9-stable`\./);
   assert.match(next, /^Apart from `v0-9-stable` until `0\.9\.0` is released, do not install from `vX-Y-test`/m);
+
+  const voted = useCandidate(page, tagged);
+  assert.match(voted, /install from `0\.9\.0-rc1`, the release candidate being voted on, in place of `stable`/);
+  assert.match(voted, /until that is out, use `0\.9\.0-rc1`\./);
+  assert.match(voted, /^Do not install from `vX-Y-test` or `vX-Y-stable`/m, "the advice against the branches stands");
 });
 
 test("other refs, and pages without a stable command, are left alone", () => {

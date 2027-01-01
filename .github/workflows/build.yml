@@ -242,6 +242,15 @@ jobs:
       - name: Build
         run: npm run build
 
+      # The published site's docs come from main until a release candidate is
+      # under vote: with an rc tag as `candidate` in src/data/versions.json,
+      # they come from that tag. The development site always uses main.
+      - name: Choose the published site's docs
+        id: docs
+        run: |
+          ref="$(node --input-type=module -e "import { readFileSync } from 'node:fs'; import { publishedDocsRef } from './scripts/versions.mjs'; console.log(publishedDocsRef(JSON.parse(readFileSync('src/data/versions.json', 'utf8'))));")"
+          echo "ref=${ref}" >> "${GITHUB_OUTPUT}"
+
       # Fails if the plain build carries any preview annotation, then hands the
       # annotated builds below their Vite plugin. With MAIN_REVIEW_OVERLAY on,
       # the published site is rebuilt annotated on purpose.
@@ -311,12 +320,20 @@ jobs:
             echo "versioned=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build the published site annotated
-        if: github.ref == 'refs/heads/main' && env.MAIN_REVIEW_OVERLAY == 'true' && steps.stable.outputs.versioned != 'true'
+      # `npm run build` syncs the docs again, from the published site's ref. A
+      # release candidate's docs are seen by no earlier step, so audit them.
+      - name: Build the published site
+        if: github.ref == 'refs/heads/main' && (env.MAIN_REVIEW_OVERLAY == 'true' || steps.docs.outputs.ref != 'main') && steps.stable.outputs.versioned != 'true'
         env:
-          PREVIEW_ANNOTATE: "1"
-          PREVIEW_VITE_PLUGIN: ${{ steps.annotate.outputs.vite-plugin }}
-        run: npm run build
+          MAGPIE_DOCS_BRANCH: ${{ steps.docs.outputs.ref }}
+          MAGPIE_REQUIRE_TOKEN_TABLE: "1"
+          PREVIEW_ANNOTATE: ${{ env.MAIN_REVIEW_OVERLAY == 'true' && '1' || '0' }}
+          PREVIEW_VITE_PLUGIN: ${{ env.MAIN_REVIEW_OVERLAY == 'true' && steps.annotate.outputs.vite-plugin || '' }}
+        run: |
+          npm run build
+          if [ "${MAGPIE_DOCS_BRANCH}" != main ]; then
+            node scripts/quality/check-built.mjs dist
+          fi
 
       # The docs pages are synced from apache/magpie, so their source lines
       # cannot be linked here; the issue carries only the page for those.
@@ -330,9 +347,14 @@ jobs:
       - name: Build the preview site with source annotation
         if: github.event_name == 'pull_request'
         env:
+          MAGPIE_DOCS_BRANCH: ${{ steps.docs.outputs.ref }}
           PREVIEW_ANNOTATE: "1"
           PREVIEW_VITE_PLUGIN: ${{ steps.annotate.outputs.vite-plugin }}
-        run: npm run build
+        run: |
+          npm run build
+          if [ "${MAGPIE_DOCS_BRANCH}" != main ]; then
+            node scripts/quality/check-built.mjs dist
+          fi
 
       # Writes preview-meta.json, with the anchor manifest derived from the PR's
       # diff here rather than in the privileged publisher, which never reads

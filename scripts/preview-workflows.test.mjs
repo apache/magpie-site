@@ -144,6 +144,18 @@ test("the browser suites build the site once, select from it and fit ASF's concu
   for (const name of ["site", "shard", "dev"]) assert.match(job(name), /^ {4}runs-on: ubuntu-latest$/m, `${name} runs on a four-CPU runner`);
 });
 
+test("the published site and its preview build from the published docs ref, the development site from main", async () => {
+  const build = await workflow("build.yml");
+  const step = (name) => build.split(/\n {6}- /).find((s) => s.startsWith(`name: ${name}\n`)) ?? "";
+  for (const name of ["Build the published site", "Build the preview site with source annotation"]) {
+    assert.match(step(name), /^ {10}MAGPIE_DOCS_BRANCH: \$\{\{ steps\.docs\.outputs\.ref \}\}$/m, name);
+    assert.match(step(name), /check-built\.mjs dist$/m, `${name} audits a release candidate's docs`);
+  }
+  assert.match(step("Sync docs from apache/magpie"), /^ {10}MAGPIE_DOCS_BRANCH: main$/m);
+  // All builds share src/content/docs, so the development site is built first.
+  assert.ok(build.indexOf("name: Build the development site\n") < build.indexOf("name: Build the published site\n"));
+});
+
 test("ci-passed, the one required check, waits for every job and always runs", async () => {
   // A job left out of its needs could fail without blocking a merge.
   const build = await workflow("build.yml");
