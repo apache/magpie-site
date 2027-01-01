@@ -173,7 +173,9 @@ jobs:
     # would let the build through. An hourly run builds only when apache/magpie
     # moved on.
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (github.event.schedule != '17 * * * *' || needs.upstream.outputs.changed == 'true') }}
-    runs-on: ubuntu-slim
+    # Not ubuntu-slim: GitHub stops its jobs at 15 minutes, which this one
+    # exceeds on a slow runner.
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       GITHUB_TOKEN: ${{ github.token }}
@@ -414,9 +416,13 @@ jobs:
   # other job, and no pull request's workflow, ever sees it. .asf.yaml creates
   # the environment; asfyaml cannot set secrets, so Infra adds the webhook.
   # Without the secret the job only warns.
+  #
+  # !cancelled(), not always(): a push to main cancels the scheduled run in
+  # progress, which fails ci-passed although nothing is broken. A job that
+  # hits its timeout does not cancel the run, so that is still reported.
   notify-failure:
     needs: [ci-passed, deploy]
-    if: ${{ always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure') }}
+    if: ${{ !cancelled() && github.event_name == 'schedule' && contains(needs.*.result, 'failure') }}
     environment: discord-notifications
     runs-on: ubuntu-slim
     timeout-minutes: 5
