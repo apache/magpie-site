@@ -2,11 +2,13 @@ import { test, expect } from './fixtures.mjs';
 import { readFileSync } from 'node:fs';
 import { measureLayout } from './layout.mjs';
 import { measureDesign } from './design.mjs';
+import { installCandidate } from '../../scripts/versions.mjs';
 
 if (!process.env.MAGPIE_TEST_MANIFEST) throw new Error('Use npm run test:browser so tests own a fresh build and server.');
 // The page is generated from the same data; the tests follow it.
 const data = JSON.parse(readFileSync('src/data/tools.json', 'utf8'));
 const neutrality = data.vendorNeutrality;
+const versionsConfig = JSON.parse(readFileSync('src/data/versions.json', 'utf8'));
 const checkLayout = async page => {
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await expect.poll(() => page.evaluate(measureLayout)).toEqual([]);
@@ -78,6 +80,9 @@ test('resources are cards that each lead to a page that exists', async ({ page }
 test('the agent picker shows the chosen agent and keeps the shared field', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('magpie-theme', 'dark'));
   await page.goto('/start/');
+  // The notice stands only while the commands install from a candidate.
+  const notice = page.locator('.start-notice'), candidate = installCandidate(versionsConfig);
+  if (candidate) await expect(notice).toContainText(candidate.ref); else await expect(notice).toHaveCount(0);
   const picker = page.locator('#start-agent'), logo = page.locator('.agent-select-logo');
   await expect(picker).toBeEnabled();
   await expect(logo).toHaveAttribute('src', '/vendor-logos/claude.png');

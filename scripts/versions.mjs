@@ -224,7 +224,8 @@ export function candidateRefs(config) {
   if (!candidate) return null;
   return {
     ref: candidate.ref,
-    follows: `Uses the ${candidate.ref} branch, where Apache Magpie ${candidate.version} is prepared: it has not passed a release vote yet.`,
+    version: candidate.version,
+    follows: `Uses the ${candidate.ref} branch.`,
     alternatives: [{ ref: "main", label: "development version" }],
   };
 }
