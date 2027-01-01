@@ -29,7 +29,7 @@ export function SiteHeader({ search = false, currentPath = "", homepage = false 
       <div className="channel-banner" role="region" aria-label="Development version notice">
         <div className="container channel-banner-inner">
           <p>
-            You are reading the documentation for the unreleased development version; for the current release see{" "}
+            You are reading the documentation for {SITE_VERSION === "main" ? "the unreleased development version" : <>the <code>{SITE_VERSION}</code> branch, where the next release is tested</>}; for the current release see{" "}
             <a href={STABLE_URL}>magpie.apache.org</a>.
           </p>
         </div>

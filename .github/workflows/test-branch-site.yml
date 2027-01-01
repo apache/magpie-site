@@ -1,0 +1,194 @@
+name: Test branch site
+
+# A third site, beside magpie.apache.org and magpie-dev: the docs and install
+# commands of the newest release test branch (vX-Y-test) in apache/magpie, at
+# the tip of that branch, for those who test the next release. For v0-9-test it
+# is https://magpie-v0-9-test.staged.apache.org/.
+#
+# It is a workflow of its own so that docs which do not build on a test branch
+# cannot hold up the two sites build.yml deploys. Nothing notifies this
+# repository of a push to apache/magpie, so `check` compares hourly and the
+# build runs only when the branch or this repository has moved.
+on:
+  schedule:
+    - cron: "47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Deploys of the site never overlap; a newer run waits for the one in progress.
+concurrency:
+  group: test-branch-site
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      branch: ${{ steps.compare.outputs.branch }}
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - name: Compare the newest test branch with its published site
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # sort -V puts v0-10-test after v0-9-test.
+          newest="$(gh api --paginate repos/apache/magpie/git/matching-refs/heads/v \
+            --jq '.[] | "\(.ref) \(.object.sha)"' \
+            | sed -n 's|^refs/heads/\(v[0-9][0-9]*-[0-9][0-9]*-test\) \([0-9a-f]\{40\}\)$|\1 \2|p' \
+            | sort -V | tail -n 1)"
+          if [ -z "${newest}" ]; then
+            echo "apache/magpie has no vX-Y-test branch"
+            echo "changed=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          branch="${newest% *}"
+          wanted="(${GITHUB_SHA}) from apache/magpie@${newest#* }"
+          # No such branch before the first deploy, which counts as changed.
+          live="$(gh api "repos/${GITHUB_REPOSITORY}/commits/publish-${branch}" --jq .commit.message || true)"
+          echo "newest test branch: ${newest}"
+          echo "published: ${live:-nothing}"
+          echo "branch=${branch}" >> "${GITHUB_OUTPUT}"
+          case "${live}" in
+            *"${wanted}"*) echo "changed=false" >> "${GITHUB_OUTPUT}" ;;
+            *) echo "changed=true" >> "${GITHUB_OUTPUT}" ;;
+          esac
+
+  build:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      magpie-source: ${{ steps.source.outputs.sha }}
+    env:
+      # MAGPIE_SITE_VERSION makes the install commands and notices name the
+      # branch (installCandidate in scripts/versions.mjs); the dev channel
+      # keeps the site out of search results and links to the current release.
+      MAGPIE_SITE_CHANNEL: dev
+      MAGPIE_SITE_VERSION: ${{ needs.check.outputs.branch }}
+      MAGPIE_DOCS_BRANCH: ${{ needs.check.outputs.branch }}
+      SITE_URL: https://magpie-${{ needs.check.outputs.branch }}.staged.apache.org
+      ASTRO_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          # No npm cache: the sync below runs a tool from the test branch, and
+          # what this job saved would be restored by the other workflows.
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The sync renders the skill token table with uv (gen-skill-tokens.mjs).
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+
+      - name: Build and audit the site
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # read-only, for gen-wrapped.mjs
+        run: |
+          npm run build
+          node scripts/quality/check-built.mjs dist --dev
+
+      # Only a full commit SHA is passed on: the deploy writes it into a commit
+      # message that `check` compares with.
+      - name: Record the apache/magpie commit
+        id: source
+        run: |
+          sha="$(cat src/data/magpie-source.txt)"
+          printf '%s' "${sha}" | grep -Eqx '[0-9a-f]{40}'
+          echo "sha=${sha}" >> "${GITHUB_OUTPUT}"
+
+      - name: Upload site artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-test-branch
+          path: dist
+          retention-days: 1
+          # .htaccess carries the 404 handler and the noindex header.
+          include-hidden-files: true
+
+  # The only job that can write. The build ran a tool from the test branch, so
+  # its output is only data here: nothing from it is run, and git takes its
+  # configuration and hooks from a repository made outside it.
+  deploy:
+    needs: [check, build]
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download site artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-test-branch
+          path: dist
+
+      - name: Commit the site
+        env:
+          GIT_DIR: ${{ runner.temp }}/publish.git
+          GIT_WORK_TREE: dist
+          BRANCH: ${{ needs.check.outputs.branch }}
+          MAGPIE_SOURCE: ${{ needs.build.outputs.magpie-source }}
+        run: |
+          if [ -n "$(find dist -iname .git -print -quit)" ]; then
+            echo "::error::the built site contains a .git entry"
+            exit 1
+          fi
+          # ASF staging serves https://magpie-<profile>.staged.apache.org/ from
+          # the branch that `whoami` names.
+          printf 'staging:\n  profile: %s\n  whoami: publish-%s\n' "${BRANCH}" "${BRANCH}" > dist/.asf.yaml
+          git init -q
+          git checkout -q -b "publish-${BRANCH}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          # `check` compares with this message, so keep its shape.
+          git commit -q -m "Publish ${BRANCH} site (${GITHUB_SHA}) from apache/magpie@${MAGPIE_SOURCE}"
+
+      - name: Push it to its staging branch
+        env:
+          GIT_DIR: ${{ runner.temp }}/publish.git
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ needs.check.outputs.branch }}
+        run: |
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "publish-${BRANCH}"
+
+  # Posted to Discord, as build.yml's notify-failure does for its scheduled
+  # runs; see there for the environment that holds the webhook. A job that hits
+  # its timeout ends "cancelled" without cancelling the run, so it is reported.
+  notify-failure:
+    needs: [check, build, deploy]
+    if: ${{ !cancelled() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    environment: discord-notifications
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Post the failure to Discord
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "${WEBHOOK}" ]; then
+            echo "::warning::DISCORD_WEBHOOK_URL is not set, so this failure was not posted to Discord"
+            exit 0
+          fi
+          printf '{"content":"The magpie-site build of the release test branch failed: %s","allowed_mentions":{"parse":[]}}' "${RUN_URL}" > payload.json
+          curl --fail-with-body -sS -H 'Content-Type: application/json' --data @payload.json "${WEBHOOK}"

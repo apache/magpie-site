@@ -17,7 +17,7 @@ test("the candidate is used only until a release exists, and never by a release 
 test("the start page installs from the candidate, and names the release for its notice", () => {
   const refs = candidateRefs({ latest: null, candidate });
   assert.equal(refs.ref, "v0-9-stable");
-  assert.equal(refs.version, "0.9.0");
+  assert.equal(refs.until, "0.9.0");
   assert.equal(refs.follows, "Uses the v0-9-stable branch.");
   assert.deepEqual(refs.alternatives.map(({ ref }) => ref), ["main"]);
   assert.equal(refs.description, "where that release is prepared");
@@ -26,6 +26,22 @@ test("the start page installs from the candidate, and names the release for its 
   const voted = candidateRefs({ latest: null, candidate: tagged });
   assert.equal(voted.follows, "Uses 0.9.0-rc1.");
   assert.equal(voted.description, "the release candidate being voted on");
+});
+
+test("a release test branch's site installs from that branch, before and after a release", () => {
+  const site = { version: "0.9", ref: "v0-9-test", test: true };
+  assert.deepEqual(installCandidate({ latest: null, candidate }, "v0-9-test"), site);
+  assert.deepEqual(installCandidate({ latest: "0.9.0" }, "v0-9-test"), site);
+  assert.deepEqual(installCandidate({ latest: null }, "v0-10-test"), { version: "0.10", ref: "v0-10-test", test: true });
+
+  const refs = candidateRefs({ latest: null, candidate }, "v0-9-test");
+  assert.equal(refs.ref, "v0-9-test");
+  assert.equal(refs.until, null);
+
+  const next = useCandidate("# Install\n\n`apache/magpie@stable`\n\nDo not install from `vX-Y-test` (`v0-9-test`, `v0-9-stable`).", site);
+  assert.match(next, /^> The commands on this page install from `v0-9-test`, where the next 0\.9 release is tested, in place of `stable`\.$/m);
+  assert.match(next, /`apache\/magpie@v0-9-test`/);
+  assert.match(next, /^Apart from `v0-9-test`, do not install from `vX-Y-test`/m);
 });
 
 test("the published docs come from the release candidate under vote, and only from it", () => {

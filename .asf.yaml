@@ -94,11 +94,12 @@ github:
             required_status_checks:
               - context: ci-passed
 
-  # The deployment environment build.yml's notify-failure job runs in, which
-  # holds the DISCORD_WEBHOOK_URL secret. Only a job naming the environment can
-  # read its secrets, and only from main: a pull request's workflow cannot. No
-  # reviewers, as the job runs unattended on the scheduled builds. asfyaml
-  # creates the environment but cannot set secrets: Infra adds the webhook.
+  # The deployment environment the notify-failure jobs of build.yml and
+  # test-branch-site.yml run in, which holds the DISCORD_WEBHOOK_URL secret.
+  # Only a job naming the environment can read its secrets, and only from main:
+  # a pull request's workflow cannot. No reviewers, as the jobs run unattended
+  # on the scheduled builds. asfyaml creates the environment but cannot set
+  # secrets: Infra adds the webhook.
   environments:
     discord-notifications:
       deployment_branch_policy:

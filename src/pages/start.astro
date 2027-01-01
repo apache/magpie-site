@@ -13,9 +13,10 @@ import { candidateRefs, installRefs, pinInstallCommands } from '../../scripts/ve
 
 const releaseVersion = !IS_DEV_SITE && SITE_VERSION ? SITE_VERSION : '';
 // Before the first release there is no `stable` to install from, so the
-// published site uses the release candidate; the development site uses main.
+// published site uses the release candidate. The development site uses main, and
+// the site of a release test branch that branch.
 const releaseRefs = installRefs(releaseVersion, import.meta.env.BASE_URL);
-const candidate = releaseRefs || IS_DEV_SITE ? null : candidateRefs(versionsConfig);
+const candidate = releaseRefs || (IS_DEV_SITE && SITE_VERSION === 'main') ? null : candidateRefs(versionsConfig, SITE_VERSION);
 const refs = releaseRefs ?? candidate;
 const installRef = refs?.ref ?? '';
 const listed = new Intl.ListFormat('en', { type: 'disjunction' });
@@ -96,7 +97,7 @@ const agents: InstallOption[] = [
   {candidate && (
     <aside class="doc-callout doc-callout-important start-notice" role="note">
       <p class="doc-callout-title">Important</p>
-      <p>Until <code>{candidate.version}</code> is released, the commands on this page install from <code>{candidate.ref}</code>, {candidate.description}. Its content has not passed a release vote, so it is not an Apache release. Please use it for testing, and <a href="https://github.com/apache/magpie/issues" target="_blank" rel="noreferrer">report any problems</a>.</p>
+      <p>{candidate.until ? <Fragment>Until <code>{candidate.until}</code> is released, the</Fragment> : 'The'} commands on this page install from <code>{candidate.ref}</code>, {candidate.description}. Its content has not passed a release vote, so it is not an Apache release. Please use it for testing, and <a href="https://github.com/apache/magpie/issues" target="_blank" rel="noreferrer">report any problems</a>.</p>
     </aside>
   )}
   <StartGuide agents={agents} client:load />

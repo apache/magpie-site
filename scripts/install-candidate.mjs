@@ -20,16 +20,17 @@ export function useCandidate(text, candidate) {
   const { version, ref } = candidate;
   const next = text.replace(STABLE_COMMAND, `$1${ref}`);
   if (next === text) return text;
+  const until = candidate.test ? "" : ` until \`${version}\` is released`;
   const note = [
     "> [!IMPORTANT]",
-    `> Until \`${version}\` is released, the commands on this page install from \`${ref}\`, ${describeCandidate(candidate)}, in place of \`stable\`.`,
+    `> ${until ? `${until.trim().replace(/^u/, "U")}, the` : "The"} commands on this page install from \`${ref}\`, ${describeCandidate(candidate)}, in place of \`stable\`.`,
     "> Its content has not passed a release vote, so it is not an Apache release.",
   ].join("\n");
   return next
     // What upstream says about the time before the release, which would
     // contradict the commands.
     .replace(/(until that is out, (?:use|install from) )`main`/g, `$1\`${ref}\``)
-    .replace(/^Do not install from (?=.*`(v\d+-\d+-stable)`)/gm, (advice, branch) => branch !== ref ? advice : `Apart from \`${ref}\` until \`${version}\` is released, do not install from `)
+    .replace(/^Do not install from (?=(.*))/gm, (advice, rest) => rest.includes(`\`${ref}\``) ? `Apart from \`${ref}\`${until}, do not install from ` : advice)
     .replace(/^# \S.*$/m, (title) => `${title}\n\n${note}`);
 }
 
@@ -56,7 +57,7 @@ function main() {
     fs.writeFileSync(file, next);
     count += 1;
   }
-  console.log(`✓ install commands use ${candidate.ref} until ${candidate.version} is released: ${count} page(s)`);
+  console.log(`✓ install commands use ${candidate.ref}: ${count} page(s)`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main();
