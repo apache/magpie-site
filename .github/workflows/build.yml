@@ -491,42 +491,44 @@ jobs:
           name: site-dev
           path: dist-dev
 
-      - name: Publish site to "publish" branch
-        if: github.ref == 'refs/heads/main'
+      # The builds run tools from apache/magpie, so their output is only data to
+      # this job, the one that can write: nothing from it is run, and git takes
+      # its configuration and hooks from repositories made outside it.
+      - name: Commit both sites
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MAGPIE_SOURCE: ${{ needs.build.outputs.magpie-source }}
         run: |
+          if [ -n "$(find dist dist-dev -iname .git -print -quit)" ]; then
+            echo "::error::a built site contains a .git entry"
+            exit 1
+          fi
+          commit_site() { # <directory> <branch> <message>
+            export GIT_DIR="${RUNNER_TEMP}/$2.git" GIT_WORK_TREE="$1"
+            git init -q
+            git checkout -q -b "$2"
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -q -m "$3"
+          }
           # Carry the ASF publish config into the generated branch so infra
-          # serves it at https://magpie.apache.org/ (whoami: publish).
+          # serves it at https://magpie.apache.org/ (whoami: publish), and the
+          # development site's config into publish-dev.
           cp .asf.yaml dist/.asf.yaml
-          cd dist
-          git init -q
-          git checkout -q -b publish
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A
+          cp .asf.dev.yaml dist-dev/.asf.yaml
           # The hourly run in this workflow reads the apache/magpie commit back
           # from this message (job `upstream`), so keep its shape.
           message="Publish site (${GITHUB_SHA::7})"
           if [ -n "${MAGPIE_SOURCE}" ]; then
             message="${message} from apache/magpie@${MAGPIE_SOURCE}"
           fi
-          git commit -q -m "${message}"
-          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" publish
+          commit_site dist publish "${message}"
+          commit_site dist-dev publish-dev "Publish dev site (${GITHUB_SHA::7})"
 
-      - name: Publish development site to "publish-dev" branch
-        if: github.ref == 'refs/heads/main'
+      - name: Push them to the "publish" and "publish-dev" branches
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Carry the ASF development site config into publish-dev.
-          cp .asf.dev.yaml dist-dev/.asf.yaml
-          cd dist-dev
-          git init -q
-          git checkout -q -b publish-dev
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Publish dev site (${GITHUB_SHA::7})"
-          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" publish-dev
+          for branch in publish publish-dev; do
+            git --git-dir="${RUNNER_TEMP}/${branch}.git" push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${branch}"
+          done
