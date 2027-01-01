@@ -194,11 +194,21 @@ test("pinInstallCommands points ref-capable harnesses at stable/branches on stab
   const codexRaw = "codex plugin marketplace add apache/magpie\ncodex plugin add magpie-setup@apache-magpie";
   assert.equal(
     pinInstallCommands("codex", codexRaw, "stable"),
-    "codex plugin marketplace add apache/magpie --ref stable\ncodex plugin add magpie-setup@apache-magpie",
+    "codex plugin marketplace add apache/magpie@stable\ncodex plugin add magpie-setup@apache-magpie",
   );
   assert.equal(
     pinInstallCommands("codex", "codex plugin marketplace add apache/magpie --ref stable\ncodex plugin add x", ""),
     "codex plugin marketplace add apache/magpie\ncodex plugin add x",
+  );
+
+  // Upstream writes the ref as @<ref>; before that it wrote none.
+  assert.equal(
+    pinInstallCommands("codex", "codex plugin marketplace add apache/magpie@stable\ncodex plugin add x", ""),
+    "codex plugin marketplace add apache/magpie\ncodex plugin add x",
+  );
+  assert.equal(
+    pinInstallCommands("codex", "codex plugin marketplace add apache/magpie@stable", "0.9.0"),
+    "codex plugin marketplace add apache/magpie@0.9.0",
   );
 
   assert.equal(
@@ -211,8 +221,10 @@ test("pinInstallCommands points ref-capable harnesses at stable/branches on stab
   );
 
   const antigravityRaw = "agy plugin install https://github.com/apache/magpie";
-  assert.equal(pinInstallCommands("antigravity", antigravityRaw, "stable"), antigravityRaw);
+  assert.equal(pinInstallCommands("antigravity", antigravityRaw, "stable"), `${antigravityRaw}/tree/stable`);
   assert.equal(pinInstallCommands("antigravity", antigravityRaw, ""), antigravityRaw);
+  assert.equal(pinInstallCommands("antigravity", `${antigravityRaw}/tree/stable`, ""), antigravityRaw);
+  assert.equal(pinInstallCommands("antigravity", `${antigravityRaw}/tree/stable`, "0.9.0"), `${antigravityRaw}/tree/0.9.0`);
 
   const cursorRaw = "https://github.com/apache/magpie";
   assert.equal(pinInstallCommands("cursor", cursorRaw, "stable"), cursorRaw);
@@ -221,14 +233,22 @@ test("pinInstallCommands points ref-capable harnesses at stable/branches on stab
   assert.throws(() => pinInstallCommands("claude", "unrecognized claude command", "stable"), /Failed to pin claude/);
   assert.throws(() => pinInstallCommands("codex", "codex install foo", "stable"), /Failed to pin codex/);
   assert.throws(() => pinInstallCommands("copilot", "https://example.com/other", "stable"), /Failed to pin copilot/);
+  assert.throws(() => pinInstallCommands("antigravity", "agy install foo", "stable"), /Failed to pin antigravity/);
+  // A ref left in place would send people to a branch that may not exist yet.
+  assert.throws(() => pinInstallCommands("codex", "codex plugin marketplace add apache/magpie#stable", ""), /Failed to unpin codex/);
+  assert.throws(() => pinInstallCommands("antigravity", `${antigravityRaw}@stable`, ""), /Failed to unpin antigravity/);
 
   const syncedInstallPath = new URL("../src/content/docs/setup/marketplace-install.md", import.meta.url);
   if (existsSync(syncedInstallPath)) {
     const body = readFileSync(syncedInstallPath, "utf8").replace(/\r\n/g, "\n");
     const cmdFor = (heading) => body.split(`## ${heading}\n`)[1]?.split("\n## ")[0]?.match(/```(?:bash|text)\n([\s\S]*?)```/)?.[1].trim();
     assert.match(pinInstallCommands("claude", cmdFor("Claude Code"), "stable"), /apache\/magpie@stable/);
-    assert.match(pinInstallCommands("codex", cmdFor("OpenAI Codex CLI"), "stable"), /codex plugin marketplace add apache\/magpie --ref stable/);
+    assert.match(pinInstallCommands("codex", cmdFor("OpenAI Codex CLI"), "stable"), /^codex plugin marketplace add apache\/magpie@stable$/m);
     assert.equal(pinInstallCommands("copilot", cmdFor("VS Code / GitHub Copilot"), "stable"), "apache/magpie#stable");
+    assert.match(pinInstallCommands("antigravity", cmdFor("Google Antigravity"), "stable"), /^agy plugin install https:\/\/github\.com\/apache\/magpie\/tree\/stable$/m);
+    for (const [id, heading] of [["claude", "Claude Code"], ["codex", "OpenAI Codex CLI"], ["antigravity", "Google Antigravity"], ["copilot", "VS Code / GitHub Copilot"]]) {
+      assert.doesNotMatch(pinInstallCommands(id, cmdFor(heading), ""), /stable/, `${id} names no release ref on the development site`);
+    }
   }
 });
 

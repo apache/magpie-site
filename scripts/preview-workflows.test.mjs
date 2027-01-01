@@ -12,7 +12,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { shardCount } from "./quality/select-tests.mjs";
 
 const workflow = async (name) =>
@@ -162,6 +162,9 @@ test("a failed scheduled run is reported from its own environment, which holds t
   const job = /^ {2}notify-failure:\n((?: *\n| {4}.*\n)+)/m.exec(build)?.[1] ?? "";
   assert.match(job, /^ {4}environment: discord-notifications$/m, "the webhook is an environment secret");
   assert.match(job, /github\.event_name == 'schedule'/, "only scheduled runs report");
+  // A run superseded by a push is cancelled as a whole, and is no failure. A
+  // job that times out does not cancel the run, so it is still reported.
+  assert.match(job, /^ {4}if: \$\{\{ !cancelled\(\) && /m, "a superseded run does not report");
   assert.match(job, /^ {4}permissions: \{\}$/m);
   // No other job names the environment, so none can read its secret.
   assert.equal(build.match(/environment: discord-notifications/g)?.length, 1);
@@ -169,4 +172,21 @@ test("a failed scheduled run is reported from its own environment, which holds t
   // .asf.yaml creates the environment, admitting main alone.
   const asf = await readFile(new URL("../.asf.yaml", import.meta.url), "utf8");
   assert.match(asf, /^ {2}environments:\n {4}discord-notifications:\n {6}deployment_branch_policy:\n {8}policies:\n {10}- name: main\n(?! {10}-)/m);
+});
+
+test("no ubuntu-slim job declares a timeout beyond the 15 minutes GitHub allows it", async () => {
+  // GitHub stops an ubuntu-slim job at 15 minutes whatever timeout-minutes
+  // says; a job that may need longer belongs on ubuntu-latest.
+  const names = (await readdir(new URL("../.github/workflows/", import.meta.url))).filter((n) => /\.ya?ml$/.test(n));
+  let slim = 0;
+  for (const name of names) {
+    const text = await workflow(name);
+    for (const [, id, job] of text.matchAll(/^ {2}([a-z][\w-]*): *\n((?: *\n| {4}.*\n)+)/gm)) {
+      if (!/^ {4}runs-on: ubuntu-slim *$/m.test(job)) continue;
+      slim += 1;
+      const minutes = /^ {4}timeout-minutes: (\d+)/m.exec(job)?.[1];
+      if (minutes) assert.ok(Number(minutes) <= 15, `${name}: ${id} declares ${minutes} minutes on ubuntu-slim`);
+    }
+  }
+  assert.ok(slim > 0, "found the ubuntu-slim jobs");
 });
