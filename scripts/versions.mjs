@@ -238,17 +238,17 @@ const HARNESS_PINNERS = {
         `$1${ref ? `apache/magpie@${ref}` : "apache/magpie"}`,
       ),
     verifyPinned: (command, ref) =>
-      new RegExp(`^/plugin marketplace add apache/magpie@${escapeRegExp(ref)}(?:\\s|$)`, "m").test(command),
+      new RegExp(`^/plugin marketplace add apache/magpie${ref ? `@${escapeRegExp(ref)}` : ""}$`, "m").test(command),
   },
-  // OpenAI Codex CLI: `--ref <ref>` (per codex-rs/cli/src/marketplace_cmd.rs in openai/codex).
+  // OpenAI Codex CLI: `apache/magpie@<ref>` (same page); `--ref <ref>` is its older spelling there.
   codex: {
     replace: (command, ref) =>
       command.replace(
-        /^(codex plugin marketplace add apache\/magpie)(?: --ref [^\s]+)?/m,
-        `$1${ref ? ` --ref ${ref}` : ""}`,
+        /^(codex plugin marketplace add apache\/magpie)(?:@[^\s]+)?(?: --ref [^\s]+)?$/m,
+        `$1${ref ? `@${ref}` : ""}`,
       ),
     verifyPinned: (command, ref) =>
-      new RegExp(`^codex plugin marketplace add apache/magpie --ref ${escapeRegExp(ref)}(?:\\s|$)`, "m").test(command),
+      new RegExp(`^codex plugin marketplace add apache/magpie${ref ? `@${escapeRegExp(ref)}` : ""}$`, "m").test(command),
   },
   // VS Code / GitHub Copilot: `owner/repo#<ref>` GitHub marketplace shorthand
   // (per https://code.visualstudio.com/docs/agents/reference/agent-plugin-reference#_marketplace-source-formats).
@@ -259,25 +259,35 @@ const HARNESS_PINNERS = {
         ref ? `apache/magpie#${ref}` : "https://github.com/apache/magpie",
       ),
     verifyPinned: (command, ref) =>
-      new RegExp(`^apache/magpie#${escapeRegExp(ref)}$`, "m").test(command),
+      new RegExp(ref ? `^apache/magpie#${escapeRegExp(ref)}$` : "^https://github.com/apache/magpie$", "m").test(command),
   },
-  // Antigravity and Cursor install flows read from the repository URL without a branch ref.
-  antigravity: { replace: (command) => command },
+  // Google Antigravity: `<repository URL>/tree/<ref>` (same page); it ignores a `#<ref>`.
+  antigravity: {
+    replace: (command, ref) =>
+      command.replace(
+        /^(agy plugin install https:\/\/github\.com\/apache\/magpie)(?:\/tree\/[^\s]+)?$/m,
+        `$1${ref ? `/tree/${ref}` : ""}`,
+      ),
+    verifyPinned: (command, ref) =>
+      new RegExp(`^agy plugin install https://github.com/apache/magpie${ref ? `/tree/${escapeRegExp(ref)}` : ""}$`, "m").test(command),
+  },
+  // Cursor's install flow reads from the repository URL without a branch ref.
   cursor: { replace: (command) => command },
 };
 
 /**
  * Pin or unpin an agent harness install command to a git ref (e.g. `stable`).
- * Throws if a ref-capable harness command cannot be pinned for a release build.
+ * Throws if a ref-capable harness command cannot be pinned for a release build,
+ * or cleared of its ref for a build from main.
  */
 export function pinInstallCommands(harnessId, command, releaseRef) {
   if (!command) return command;
   const pinner = HARNESS_PINNERS[harnessId];
   if (!pinner) return command;
   const next = pinner.replace(command, releaseRef);
-  if (releaseRef && pinner.verifyPinned && !pinner.verifyPinned(next, releaseRef)) {
+  if (pinner.verifyPinned && !pinner.verifyPinned(next, releaseRef)) {
     throw new Error(
-      `Failed to pin ${harnessId} install command to release ref ${releaseRef}; synced command format may have changed.`,
+      `Failed to ${releaseRef ? `pin ${harnessId} install command to release ref ${releaseRef}` : `unpin ${harnessId} install command`}; synced command format may have changed.`,
     );
   }
   return next;

@@ -44,7 +44,7 @@ const agents: InstallOption[] = [
     where: 'With the Codex CLI installed, run these commands in your terminal.',
     commands: pinInstallCommands('codex', commandFor('OpenAI Codex CLI'), installRef),
     detail: refs
-      ? `${refs.follows} Alternatives: ${alternatives('--ref ')}. Installs the setup, vetted-ops, and utility plugins.`
+      ? `${refs.follows} Alternatives: ${alternatives('@')}. Installs the setup, vetted-ops, and utility plugins.`
       : 'This installs the setup, vetted-ops, and utility plugins. You can ask Magpie to add the workflows you need next.',
     verify: 'Run codex plugin list to check the installation.',
     guide: '/docs/setup/marketplace-install#openai-codex-cli',
@@ -55,7 +55,7 @@ const agents: InstallOption[] = [
     where: 'With the Antigravity CLI installed, run this command in your terminal.',
     commands: pinInstallCommands('antigravity', commandFor('Google Antigravity'), installRef),
     detail: refs
-      ? `Does not take a branch ref: agy plugin install from this URL tracks main rather than ${refs.ref} (${otherRefs}). To follow a release ref, use the portable setup snapshot or clone that ref locally first and run agy plugin install on the checkout. Magpie is installed as one plugin with every skill; plugins installed in the Antigravity App sync to the CLI.`
+      ? `${refs.follows} Alternatives: ${alternatives('/tree/')}. Magpie is installed as one plugin with every skill; plugins installed in the Antigravity App sync to the CLI.`
       : 'Magpie is installed as one plugin with every skill; plugins installed in the Antigravity App sync to the CLI.',
     verify: 'Run agy plugin list to check the installation.',
     guide: '/docs/setup/marketplace-install#google-antigravity',
