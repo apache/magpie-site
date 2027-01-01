@@ -210,6 +210,26 @@ export function installRefs(version, base = "/") {
 }
 
 /**
+ * The release candidate to install from, or null. It stands in for `stable`
+ * only until the first release creates that branch: setting `latest` ends it,
+ * and a release build (`version`) never uses it.
+ */
+export function installCandidate(config, version = "") {
+  return config?.latest || parseSemver(version) ? null : (config?.candidate ?? null);
+}
+
+/** installRefs' counterpart for a site built while there is a candidate. */
+export function candidateRefs(config) {
+  const candidate = installCandidate(config);
+  if (!candidate) return null;
+  return {
+    ref: candidate.ref,
+    follows: `Uses the ${candidate.ref} branch, where Apache Magpie ${candidate.version} is prepared: it has not passed a release vote yet.`,
+    alternatives: [{ ref: "main", label: "development version" }],
+  };
+}
+
+/**
  * Resolve the release displayed on /downloads from versions.json.
  */
 export function stableDownloadRelease(config) {

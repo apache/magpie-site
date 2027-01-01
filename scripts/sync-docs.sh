@@ -122,6 +122,10 @@ else
   echo "⚠ no tools/skill-token-count in framework checkout; mode-economics.md keeps its marker"
 fi
 
+# Temporary, until the first release: see install-candidate.mjs.
+echo "→ Pointing install commands at the release candidate, if there is one"
+node "$(dirname "$0")/install-candidate.mjs" "$DEST"
+
 echo "→ Rewriting internal .md links in markdown (→ site routes / GitHub)"
 node "$(dirname "$0")/rewrite-doc-links.mjs" "$TMP" "$DEST" "${SITE_BASE:-/}"
 

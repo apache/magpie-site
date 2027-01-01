@@ -7,15 +7,18 @@ import '../styles/start.css';
 import { IS_DEV_SITE, SITE_VERSION } from '../lib/channel';
 import { siteEditUrl } from '../lib/site';
 import { withBase } from '../lib/utils';
-import { installRefs, pinInstallCommands } from '../../scripts/versions.mjs';
+import versionsConfig from '../data/versions.json';
+import { candidateRefs, installRefs, pinInstallCommands } from '../../scripts/versions.mjs';
 
 const releaseVersion = !IS_DEV_SITE && SITE_VERSION ? SITE_VERSION : '';
-const refs = installRefs(releaseVersion, import.meta.env.BASE_URL);
+// Before the first release there is no `stable` to install from, so the
+// published site uses the release candidate; the development site uses main.
+const refs = installRefs(releaseVersion, import.meta.env.BASE_URL) ?? (IS_DEV_SITE ? null : candidateRefs(versionsConfig));
 const installRef = refs?.ref ?? '';
 const listed = new Intl.ListFormat('en', { type: 'disjunction' });
 const alternatives = (prefix: string) =>
   listed.format((refs?.alternatives ?? []).map(({ ref, label }) => `${prefix}${ref} (${label})`));
-const otherRefs = listed.format((refs?.alternatives ?? []).map(({ ref }) => ref));
+const otherRefs = listed.format((refs?.alternatives ?? []).map(({ ref }) => ref).filter((ref) => ref !== 'main'));
 
 // Keep executable examples tied to the synced framework instructions.
 const install = await getEntry('docs', 'setup/marketplace-install');
@@ -66,7 +69,7 @@ const agents: InstallOption[] = [
     where: 'Open Customize → Plugins/Skills in Cursor and add Magpie from this repository.',
     commands: pinInstallCommands('cursor', 'https://github.com/apache/magpie', installRef),
     detail: refs
-      ? `Does not take a branch ref: Cursor’s plugin install UI tracks main rather than ${refs.ref} (${otherRefs}). Use the portable setup snapshot to follow a release ref, or follow Cursor’s install prompts for main.`
+      ? `Does not take a branch ref: Cursor’s plugin install UI tracks main rather than ${refs.ref}${otherRefs && ` (${otherRefs})`}. Use the portable setup snapshot to follow a release ref, or follow Cursor’s install prompts for main.`
       : 'Cursor reads the plugin package from the repository. Follow the install prompts in your editor.',
     verify: 'Then open your project and continue with the setup request below.',
     guide: '/docs/setup/marketplace-install#cursor',
