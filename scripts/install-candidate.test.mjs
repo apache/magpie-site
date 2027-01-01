@@ -13,10 +13,11 @@ test("the candidate is used only until a release exists, and never by a release 
   assert.equal(installCandidate({ latest: null }), null);
 });
 
-test("the start page installs from the candidate and says it is not a release", () => {
+test("the start page installs from the candidate, and names the release for its notice", () => {
   const refs = candidateRefs({ latest: null, candidate });
   assert.equal(refs.ref, "v0-9-stable");
-  assert.match(refs.follows, /0\.9\.0.*not passed a release vote/);
+  assert.equal(refs.version, "0.9.0");
+  assert.equal(refs.follows, "Uses the v0-9-stable branch.");
   assert.deepEqual(refs.alternatives.map(({ ref }) => ref), ["main"]);
   assert.equal(candidateRefs({ latest: "0.9.0", candidate }), null);
 });

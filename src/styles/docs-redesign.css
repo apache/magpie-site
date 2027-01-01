@@ -73,11 +73,6 @@
 .search-results span { display:block; color:var(--muted); font-size:.8125rem; margin-top:4px; text-transform:capitalize; }
 .search-status { font-size:.875rem; color:var(--muted); margin:8px 20px 18px; }
 .search-dialog-footer { padding:12px 20px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; font-size:.75rem; color:var(--muted); }
-.doc-callout { border-left:3px solid #7b9abc; background:var(--surface); padding:var(--space-4); margin:var(--space-6) 0; }
-.docs-prose .doc-callout-title { color:var(--blue); font-weight:600; margin:0 0 8px; }
-.doc-callout>:last-child { margin-bottom:0; }
-.doc-callout-tip { border-color:#87a87a; }
-.doc-callout-warning, .doc-callout-caution { border-color:#bc964d; }
 /* Mermaid diagrams are drawn at build time (scripts/markdown-mermaid.mjs),
    once per theme; show the copy that matches the page. */
 .mermaid-diagram { margin:var(--space-6) 0; }
@@ -89,7 +84,6 @@
 html[data-theme=dark] .mermaid-diagram-dark { display:block; }
 .mermaid-diagram-source { margin-top:var(--space-4); }
 .mermaid-diagram-source summary { width:fit-content; cursor:pointer; color:var(--muted); font-size:var(--text-small); }
-.doc-callout-important { border-color:#9b8eb8; }
 @media(max-width:1150px) {
   .docs-shell { grid-template-columns:220px minmax(0,1fr); }
   .docs-toc { display:none; }

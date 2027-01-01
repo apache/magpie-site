@@ -1,4 +1,4 @@
-.start-guide { max-width: 850px; }
+.start-guide, .start-notice { max-width: 850px; }
 .agent-choice { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 24px; margin-bottom: var(--space-8); }
 .agent-choice label { font-size: var(--text-body); font-weight: 550; }
 /* The agent picker: the chosen agent's mark beside a native select, with its

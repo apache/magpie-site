@@ -1,0 +1,8 @@
+/* Notices: GitHub alerts in the docs (scripts/markdown-callouts.mjs) and the
+   start page. */
+.doc-callout { border-left:3px solid #7b9abc; background:var(--surface); padding:var(--space-4); margin:var(--space-6) 0; }
+.doc-callout > .doc-callout-title { color:var(--blue); font-weight:600; margin:0 0 8px; }
+.doc-callout>:last-child { margin-bottom:0; }
+.doc-callout-tip { border-color:#87a87a; }
+.doc-callout-warning, .doc-callout-caution { border-color:#bc964d; }
+.doc-callout-important { border-color:#9b8eb8; }
