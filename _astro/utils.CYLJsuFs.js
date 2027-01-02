@@ -1,0 +1,1 @@
+var e=`/`.replace(/\/$/,``);function t(t){return t.startsWith(`http`)||t.startsWith(`mailto:`)||t.startsWith(`#`)?t:t.startsWith(`/`)?`${e}${t}`:`${e}/${t}`}export{t};
