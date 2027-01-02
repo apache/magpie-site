@@ -1,0 +1,130 @@
+{
+  "year": 2027,
+  "generatedAt": "2027-01-02T10:20:53.501Z",
+  "repos": [
+    "apache/magpie",
+    "apache/magpie-site"
+  ],
+  "contributors": {
+    "choo121600": {
+      "login": "choo121600",
+      "name": "Yeonguk Choo",
+      "merged": 2,
+      "reviews": 7,
+      "issues": 2,
+      "avatar": "/data/wrapped-avatars/choo121600.png"
+    },
+    "potiuk": {
+      "login": "potiuk",
+      "name": "Jarek Potiuk",
+      "merged": 57,
+      "reviews": 8,
+      "issues": 57,
+      "avatar": "/data/wrapped-avatars/potiuk.png"
+    },
+    "dependabot[bot]": {
+      "login": "dependabot[bot]",
+      "name": "dependabot[bot]",
+      "merged": 4,
+      "reviews": 0,
+      "issues": 4,
+      "avatar": "/data/wrapped-avatars/dependabot[bot].png"
+    },
+    "kaap10": {
+      "login": "Kaap10",
+      "name": "Vardhman Gupta",
+      "merged": 2,
+      "reviews": 42,
+      "issues": 4,
+      "avatar": "/data/wrapped-avatars/kaap10.png"
+    },
+    "sharpca": {
+      "login": "sharpca",
+      "name": "Celine",
+      "merged": 1,
+      "reviews": 2,
+      "issues": 3,
+      "avatar": "/data/wrapped-avatars/sharpca.png"
+    },
+    "github-actions[bot]": {
+      "login": "github-actions[bot]",
+      "name": "github-actions[bot]",
+      "merged": 1,
+      "reviews": 0,
+      "issues": 5,
+      "avatar": "/data/wrapped-avatars/github-actions[bot].png"
+    },
+    "anatolypopov": {
+      "login": "AnatolyPopov",
+      "name": "Anatoly Popov",
+      "merged": 3,
+      "reviews": 2,
+      "issues": 0,
+      "avatar": "/data/wrapped-avatars/anatolypopov.png"
+    },
+    "anurag-s1ngh": {
+      "login": "Anurag-S1ngh",
+      "name": "Anurag Singh",
+      "merged": 3,
+      "reviews": 7,
+      "issues": 3,
+      "avatar": "/data/wrapped-avatars/anurag-s1ngh.png"
+    },
+    "yangsijun528": {
+      "login": "YangSiJun528",
+      "name": "sijun-yang",
+      "merged": 1,
+      "reviews": 7,
+      "issues": 1,
+      "avatar": "/data/wrapped-avatars/yangsijun528.png"
+    },
+    "katalkavya96": {
+      "login": "KatalKavya96",
+      "name": "Kavya Katal",
+      "merged": 1,
+      "reviews": 38,
+      "issues": 0,
+      "avatar": "/data/wrapped-avatars/katalkavya96.png"
+    },
+    "dazuizui": {
+      "login": "DaZuiZui",
+      "name": "DaZuiZui",
+      "merged": 4,
+      "reviews": 0,
+      "issues": 0,
+      "avatar": "/data/wrapped-avatars/dazuizui.png"
+    },
+    "nisarg9189": {
+      "login": "Nisarg9189",
+      "name": "Nisarg9189",
+      "merged": 1,
+      "reviews": 2,
+      "issues": 1,
+      "avatar": "/data/wrapped-avatars/nisarg9189.png"
+    },
+    "aradhya-pawar": {
+      "login": "aradhya-pawar",
+      "name": "Aradhya Pawar",
+      "merged": 1,
+      "reviews": 1,
+      "issues": 0,
+      "avatar": "/data/wrapped-avatars/aradhya-pawar.png"
+    },
+    "aajisaka": {
+      "login": "aajisaka",
+      "name": "Akira Ajisaka",
+      "merged": 0,
+      "reviews": 1,
+      "issues": 1,
+      "avatar": "/data/wrapped-avatars/aajisaka.png"
+    },
+    "vidit-lab": {
+      "login": "Vidit-lab",
+      "name": "Vidit Shrimali",
+      "merged": 0,
+      "reviews": 0,
+      "issues": 2,
+      "avatar": "/data/wrapped-avatars/vidit-lab.png"
+    }
+  }
+}
