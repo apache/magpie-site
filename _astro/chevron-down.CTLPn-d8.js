@@ -1,0 +1,1 @@
+import{t}from"./createLucideIcon.DNgKFDqA.js";var e={name:`chevron-down`,size:24,node:[[`path`,{d:`m6 9 6 6 6-6`,key:`qrunsl`}]]};e.node;var n=t(e);export{n as t};
